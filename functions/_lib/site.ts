@@ -6,5 +6,4 @@
  * Mirrored in `src/seo/constants.ts` rather than shared, because `functions/_lib/`
  * is deliberately never imported by `src/` (see CLAUDE.md).
  */
-// TODO(seo-domain): remplacer par le domaine définitif une fois choisi.
-export const SITE_URL = 'https://clap-chapitre.pages.dev';
+export const SITE_URL = 'https://clapchapitre.com';

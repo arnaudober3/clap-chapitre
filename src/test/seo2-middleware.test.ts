@@ -79,3 +79,31 @@ describe('SEO-2 bot-prerendering middleware', () => {
     expect(response).toBe(SENTINEL);
   });
 });
+
+describe('SEO-2 canonical host redirect', () => {
+  function at(origin: string, path: string, method = 'GET'): FunctionContext {
+    return {
+      request: new Request(`${origin}${path}`, { method }),
+      env: env(),
+      next: async () => SENTINEL,
+    };
+  }
+
+  it('sends the production pages.dev host and www to the custom domain, path and query kept', async () => {
+    for (const origin of ['https://clap-chapitre.pages.dev', 'https://www.clapchapitre.com']) {
+      const res = await middleware(at(origin, '/bilan-culturel?mois=2026-07'));
+      expect(res.status).toBe(301);
+      expect(res.headers.get('location')).toBe(
+        'https://clapchapitre.com/bilan-culturel?mois=2026-07',
+      );
+    }
+  });
+
+  it('leaves preview deployments, the domain itself and non-GET requests alone', async () => {
+    expect(await middleware(at('https://abc123.clap-chapitre.pages.dev', '/films'))).toBe(SENTINEL);
+    expect(await middleware(at('https://clapchapitre.com', '/films'))).toBe(SENTINEL);
+    expect(
+      await middleware(at('https://clap-chapitre.pages.dev', '/api/comments', 'POST')),
+    ).toBe(SENTINEL);
+  });
+});

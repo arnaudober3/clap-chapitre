@@ -20,8 +20,8 @@ compatibility_date = "2026-07-01"
 [triggers]
 crons = ["*/15 * * * *"]
 
-# The production Pages URL. Not sensitive — a plain var, not a secret — but
+# The production URL (the custom domain). Not sensitive — a plain var, not a secret — but
 # worth double-checking: pointed at a preview URL by mistake, real sends would
 # carry a *.pages.dev origin in their unsubscribe/CTA links.
 [vars]
-DISPATCH_URL = "https://clap-chapitre.pages.dev/api/admin/newsletter/dispatch"
+DISPATCH_URL = "https://clapchapitre.com/api/admin/newsletter/dispatch"
