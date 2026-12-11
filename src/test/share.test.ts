@@ -3,7 +3,7 @@ import { SHARE_CHANNELS, absoluteUrl, type ShareTarget } from '../share';
 
 /** A title with a typographic apostrophe and accents — the encoding trap. */
 const target: ShareTarget = {
-  url: 'https://clap-chapitre.pages.dev/article/l-annee-de-la-pluie',
+  url: 'https://clapchapitre.com/article/l-annee-de-la-pluie',
   title: 'L’année de la pluie',
   excerpt: 'Un été qui ne finit pas.',
 };

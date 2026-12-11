@@ -22,6 +22,16 @@ import { requireDb } from './_lib/env';
 import { SITE_URL } from './_lib/site';
 import type { D1Database, FunctionContext } from './types';
 
+/**
+ * Hosts that serve the same site as SITE_URL and must hand their traffic to it,
+ * so Google indexes one address and names the site after it (on the shared
+ * `*.pages.dev` host it showed "Cloudflare"). Exact names only: a preview
+ * deployment lives at `<hash>.clap-chapitre.pages.dev` and must keep working.
+ * GET and HEAD only — a 301 turns a POST into a GET, so an old caller of a
+ * write route gets its answer rather than a silently dropped body.
+ */
+const SECONDARY_HOSTS = new Set(['clap-chapitre.pages.dev', `www.${new URL(SITE_URL).host}`]);
+
 const BOT_UA = /facebookexternalhit|Twitterbot|LinkedInBot|Slackbot|Discordbot|WhatsApp/i;
 
 interface ShellMeta {
@@ -123,6 +133,13 @@ export const onRequest = async (context: FunctionContext): Promise<Response> => 
   const fallback = next ?? (async () => new Response(null, { status: 404 }));
 
   const url = new URL(request.url);
+  if (
+    SECONDARY_HOSTS.has(url.host) &&
+    (request.method === 'GET' || request.method === 'HEAD')
+  ) {
+    return Response.redirect(`${SITE_URL}${url.pathname}${url.search}`, 301);
+  }
+
   const isArticle = /^\/article\/[^/]+$/.test(url.pathname);
   const isBilan = url.pathname === '/bilan-culturel';
   if (!isArticle && !isBilan) return fallback();
