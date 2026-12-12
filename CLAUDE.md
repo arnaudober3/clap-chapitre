@@ -418,18 +418,3 @@ Cross-page reusable primitives live in `src/components/ui/` (barrel-exported fro
   its framing, so a new tile cannot get `background-image` without
   `background-size`. The empty string falls through to each tile's own neutral
   placeholder.
-
-## Ticket workflow
-
-Used by /ticket, /pr and /deployed. Fill in the values marked TODO.
-
-- Linear team: Treasure health (key TH)
-- Base branch: TODO (e.g. main)
-- Sessions run in Claude Code on the cloud: one branch per issue, named by its ID; no worktrees
-- Setup commands: TODO (e.g. `pnpm install`) — never a command that waits for input
-- Checks before commit: `npm lint`, `npm test`, `npm build`
-- Language: analysis, PR descriptions and Linear comments in English
-- Status after deploy to staging: "In Review"
-- Deploy message on the issue: "Deployed on staging." + Cap video link
-- Health data: never log, print or commit real health data or secrets; use fixtures
-- Never merge a PR, never deploy, never change an issue's status except in /deployed
