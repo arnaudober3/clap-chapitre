@@ -164,6 +164,16 @@ class FakeIntersectionObserver {
   constructor(callback: (entries: Entry[]) => void) {
     fire = callback;
   }
+  // Not unused: useReveal calls all three, and the tests read `observed`.
+  observe(el: Element) {
+    if (!observed.includes(el)) observed.push(el);
+  }
+  unobserve(el: Element) {
+    observed = observed.filter((other) => other !== el);
+  }
+  disconnect() {
+    observed = [];
+  }
 }
 
 /**

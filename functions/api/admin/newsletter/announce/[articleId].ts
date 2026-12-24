@@ -35,7 +35,7 @@ export const onRequestPost: Handler = async ({ request, env, params }) => {
     const article = await db
       .prepare(
         `SELECT id, medium, title, hook, excerpt, cover
-           FROM articles WHERE id = ? AND status = 'published'`,
+           FROM published_articles WHERE id = ?`,
       )
       .bind(articleId)
       .first();

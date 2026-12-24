@@ -10,7 +10,7 @@
 
 /* ---- Header ----
    Mobile hands this block to the shell's top bar (design 8b): the section name
-   and the "32 avis · 2 brouillons" line live there, so repeating them here
+   and the "32 articles · 2 brouillons" line live there, so repeating them here
    would cost a screenful for nothing. */
 .header {
   display: none;
@@ -31,7 +31,7 @@
 
 .subtitle {
   font-size: 12.5px;
-  color: var(--muted-2);
+  color: var(--body);
   margin: 5px 0 0;
 }
 
@@ -96,7 +96,7 @@
   padding: 6px 13px;
   font-family: inherit;
   font-size: 12.5px;
-  color: var(--muted-2);
+  color: var(--body);
   cursor: pointer;
   white-space: nowrap;
 }
@@ -186,11 +186,12 @@
   display: grid;
   /* minmax(0, …) so the nowrap hook line can be ellipsed instead of widening
      the card past the viewport. */
-  grid-template-columns: 12px minmax(0, 1fr) auto;
+  grid-template-columns: 12px minmax(0, 1fr);
   grid-template-areas:
-    "stripe meta status"
-    "stripe title title"
-    "stripe stats stats";
+    "stripe medium"
+    "stripe title"
+    "stripe sections"
+    "stripe stats";
   gap: 5px 12px;
   align-items: center;
   background: var(--surface-card);
@@ -251,19 +252,15 @@
   font-family: var(--font-serif), serif;
   font-style: italic;
   font-size: 12.5px;
-  color: var(--faint);
+  color: var(--body);
   margin-top: 2px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.metaGroup {
-  grid-area: meta;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
+.mediumCell {
+  grid-area: medium;
 }
 
 .chip {
@@ -276,16 +273,28 @@
   white-space: nowrap;
 }
 
-.dateCell {
-  font-size: 10.5px;
-  color: var(--faint);
-  white-space: nowrap;
+.sectionsGroup {
+  grid-area: sections;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 3px 0;
 }
 
-/* A draft has no date: the card drops the placeholder, the table keeps its
-   column filled with the em dash. */
-.dateEmpty {
-  display: none;
+.sectionCell {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sectionName {
+  font-size: 11.5px;
+  color: var(--body);
+}
+
+.sectionEmpty {
+  font-size: 12px;
+  color: var(--body);
 }
 
 .statsGroup {
@@ -305,14 +314,6 @@
 .cellEmpty {
   color: var(--faint);
   font-weight: 400;
-}
-
-.statusCell {
-  grid-area: status;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  justify-self: end;
 }
 
 .pill {
@@ -403,19 +404,20 @@
   .tableHead,
   .row {
     display: grid;
-    grid-template-columns: 12px 1fr 96px 92px 62px 58px 62px 84px;
+    grid-template-columns: 12px minmax(0, 1fr) 62px 84px 84px 84px 56px 40px 50px;
     grid-template-areas: none;
     gap: 0 12px;
     align-items: center;
   }
 
   /* The named areas are gone — cells fall back to DOM order, which is exactly
-     the column order: stripe, titre, médium, date, vues, ♥, comm., statut. */
+     the column order: stripe, titre, médium, critique, opinion, résumé, vues, ♥,
+     comm. */
   .stripe,
   .titleCell,
-  .metaGroup,
-  .statsGroup,
-  .statusCell {
+  .mediumCell,
+  .sectionsGroup,
+  .statsGroup {
     grid-area: auto;
   }
 
@@ -424,7 +426,7 @@
     font-size: 10px;
     letter-spacing: 0.09em;
     text-transform: uppercase;
-    color: var(--faint);
+    color: var(--body);
     font-weight: 600;
     border-bottom: 1px solid var(--border-2);
   }
@@ -450,7 +452,7 @@
   }
 
   /* The mobile grouping wrappers dissolve so their cells join the row grid. */
-  .metaGroup,
+  .sectionsGroup,
   .statsGroup {
     display: contents;
   }
@@ -462,14 +464,15 @@
     text-overflow: ellipsis;
   }
 
-  .dateCell {
-    font-size: 12.5px;
-    color: var(--muted-2);
-  }
-
-  .dateEmpty {
-    display: block;
-    color: var(--faint);
+  /* The column head says it on the table — still there for a screen reader, the
+     head being hidden from it. */
+  .sectionName {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .numberCell {
@@ -487,10 +490,6 @@
   /* "vues" / "comm." / "♥" only label the figures on the stacked card. */
   .cellUnit {
     display: none;
-  }
-
-  .statusCell {
-    justify-content: flex-end;
   }
 
   .fab {

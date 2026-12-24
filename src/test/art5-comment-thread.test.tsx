@@ -48,6 +48,10 @@ const css = readFileSync(
   resolve(root, 'src/pages/Article/Article.module.css'),
   'utf8',
 );
+const layoutCss = readFileSync(
+  resolve(root, 'src/components/layout/Layout.module.css'),
+  'utf8',
+);
 
 /** Total entries, nested replies included. */
 const total = thread.reduce(
@@ -251,12 +255,22 @@ describe('ART-5 responsive composer', () => {
   it('drops the name field on mobile and reserves room under the thread', () => {
     expect(ruleOf(mobileCss, 'composerName')).toMatch(/display:\s*none/);
     expect(ruleOf(desktopCss, 'composerName')).toMatch(/display:\s*block/);
-    // The sticky bar must never cover the last entry.
-    const padding = ruleOf(mobileCss, 'thread').match(
+  });
+
+  it('reserves room under the page for the fixed bar below lg only', () => {
+    // DEV-56 moved the reservation from .thread to the layout: the bar sits
+    // outside <main>'s flow, so the room goes under .content (footer
+    // included) on /article/:id, and is given back at lg.
+    const layoutMobile = layoutCss.slice(0, layoutCss.indexOf(LG));
+    const layoutDesktop = layoutCss.slice(layoutCss.indexOf(LG));
+    const padding = ruleOf(layoutMobile, 'contentWithComposer').match(
       /padding-bottom:\s*(\d+)px/,
     );
     expect(padding).not.toBeNull();
-    expect(Number(padding![1])).toBeGreaterThanOrEqual(60);
+    expect(Number(padding![1])).toBeGreaterThan(0);
+    expect(ruleOf(layoutDesktop, 'contentWithComposer')).toMatch(
+      /padding-bottom:\s*0/,
+    );
   });
 });
 

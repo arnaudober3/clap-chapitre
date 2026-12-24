@@ -23,6 +23,73 @@
   margin-top: 24px;
 }
 
+/* With tabs, the column opens on them: closer to the hero, tighter below. */
+.columnTabbed {
+  gap: 26px;
+  margin-top: 18px;
+}
+
+/* What the selected tab shows — or the avis itself when there are no tabs. */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+  min-width: 0;
+}
+
+/* ---- Opinion / résumé: the rich text ---- */
+.rich {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  font-family: var(--font-serif), sans-serif;
+  font-size: 17px;
+  line-height: 1.7;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.rich p {
+  margin: 0;
+  color: inherit;
+}
+
+.rich h2 {
+  margin: 14px 0 0;
+  font-size: 26px;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
+.rich blockquote {
+  margin: 10px 0;
+  padding-left: 18px;
+  border-left: 3px solid var(--gold);
+  font-size: 23px;
+  font-style: italic;
+  line-height: 1.4;
+}
+
+.rich ul {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding-left: 22px;
+}
+
+.rich a {
+  text-decoration: underline;
+}
+
+.rich hr {
+  width: 100%;
+  margin: 10px 0;
+  border: none;
+  border-top: 1px solid var(--border);
+}
+
 /* ---- Not-found state (AT-6) ---- */
 .notFound {
   margin: 40px 0 12px;
@@ -749,6 +816,11 @@
   .column {
     gap: 36px;
     margin-top: 30px;
+  }
+
+  .columnTabbed {
+    gap: 26px;
+    margin-top: 36px;
   }
 
   .breadcrumb {

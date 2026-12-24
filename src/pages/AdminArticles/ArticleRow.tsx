@@ -1,21 +1,51 @@
 import { Link } from 'react-router-dom';
-import type { Article } from '../../../shared/content';
+import type { SectionKind, SectionStates } from '../../../shared/content';
+import type { AdminArticleItem } from '../../api/admin';
 import { MEDIUM_ACCENT, MEDIUM_CHIP_LABEL } from '../../media';
-import { frNumber, shortDate } from '../../format';
+import { frNumber } from '../../format';
+import { SECTION_KINDS, SECTION_LABEL, sectionStateLabel } from '../../sections';
 import styles from './AdminArticles.module.css';
 
 /** Placeholder for the figures a draft doesn't have yet. */
 const EMPTY = '—';
 
 /**
+ * Where one section stands. The column head names it on the table; the stacked
+ * card has no head, so the cell carries its own label there — and to a screen
+ * reader on both.
+ */
+function SectionCell({
+  kind,
+  state,
+}: {
+  kind: SectionKind;
+  state: SectionStates[SectionKind];
+}) {
+  return (
+    <span className={styles.sectionCell} data-testid={`section-state-${kind}`}>
+      <span className={styles.sectionName}>{SECTION_LABEL[kind]} </span>
+      {state === 'empty' ? (
+        <span className={styles.sectionEmpty} role="img" aria-label="Vide">
+          {EMPTY}
+        </span>
+      ) : (
+        <span className={state === 'draft' ? `${styles.pill} ${styles.pillDraft}` : styles.pill}>
+          {sectionStateLabel(kind, state)}
+        </span>
+      )}
+    </span>
+  );
+}
+
+/**
  * One catalogue entry. A single DOM serves both designs: a dense grid row at lg
- * (8a) and a stacked card below it (8b) — the `metaGroup` / `statsGroup`
+ * (8a) and a stacked card below it (8b) — the `sectionsGroup` / `statsGroup`
  * wrappers collapse via `display: contents` on desktop so their children join
  * the row grid directly. The title link is stretched over the whole row, so
- * clicking anywhere opens the editor; a draft row is highlighted, drops its
- * figures, and shows its "Modifié…" line instead of the hook.
+ * clicking anywhere opens the editor; the row of an article with nothing online
+ * is highlighted, drops its figures, and shows its "Modifié…" line instead of the hook.
  */
-export default function ArticleRow({ item }: { item: Article }) {
+export default function ArticleRow({ item }: { item: AdminArticleItem }) {
   const draft = item.status === 'draft';
 
   return (
@@ -35,13 +65,14 @@ export default function ArticleRow({ item }: { item: Article }) {
         </span>
       </span>
 
-      <span className={styles.metaGroup}>
-        <span className={styles.mediumCell}>
-          <span className={styles.chip}>{MEDIUM_CHIP_LABEL[item.medium]}</span>
-        </span>
-        <span className={draft ? `${styles.dateCell} ${styles.dateEmpty}` : styles.dateCell}>
-          {item.status === 'draft' ? EMPTY : shortDate(item.publishedAt)}
-        </span>
+      <span className={styles.mediumCell}>
+        <span className={styles.chip}>{MEDIUM_CHIP_LABEL[item.medium]}</span>
+      </span>
+
+      <span className={styles.sectionsGroup}>
+        {SECTION_KINDS.map((kind) => (
+          <SectionCell key={kind} kind={kind} state={item.sections[kind]} />
+        ))}
       </span>
 
       <span className={styles.statsGroup}>
@@ -66,12 +97,6 @@ export default function ArticleRow({ item }: { item: Article }) {
         <span className={styles.numberCell}>
           {draft ? EMPTY : frNumber(item.comments)}
           <span className={styles.cellUnit}> comm.</span>
-        </span>
-      </span>
-
-      <span className={styles.statusCell}>
-        <span className={draft ? `${styles.pill} ${styles.pillDraft}` : styles.pill}>
-          {draft ? 'Brouillon' : 'Publié'}
         </span>
       </span>
     </li>

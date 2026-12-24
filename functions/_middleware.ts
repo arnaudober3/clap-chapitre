@@ -84,7 +84,7 @@ function renderShell(meta: ShellMeta): string {
 
 async function articleMeta(db: D1Database, id: string): Promise<ShellMeta | null> {
   const row = await db
-    .prepare(`SELECT title, excerpt, cover FROM articles WHERE id = ? AND status = 'published'`)
+    .prepare(`SELECT title, excerpt, cover FROM published_articles WHERE id = ?`)
     .bind(id)
     .first<{ title: string; excerpt: string; cover: string }>();
   if (!row) return null;
@@ -113,8 +113,8 @@ async function bilanMeta(db: D1Database, mois: string | null): Promise<ShellMeta
   const cover = await db
     .prepare(
       `SELECT a.cover FROM bilan_avis ba
-         JOIN articles a ON a.id = ba.article_id
-        WHERE ba.bilan_id = ? AND a.status = 'published'
+         JOIN published_articles a ON a.id = ba.article_id
+        WHERE ba.bilan_id = ?
         ORDER BY ba.position LIMIT 1`,
     )
     .bind(row.id)

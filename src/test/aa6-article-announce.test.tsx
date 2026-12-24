@@ -79,7 +79,7 @@ describe('AA-6 announcing an avis from its editor', () => {
     expect(await screen.findByText(/Enregistré/)).toBeInTheDocument();
     expect(await announcements()).toBe(0);
 
-    await user.click(screen.getByRole('button', { name: 'Publier' }));
+    await user.click(screen.getByRole('button', { name: 'Publier la critique' }));
     expect(await within(block).findByText('Annonce envoyée à 2 abonné·es.')).toBeInTheDocument();
     expect(await announcements()).toBe(1);
   });

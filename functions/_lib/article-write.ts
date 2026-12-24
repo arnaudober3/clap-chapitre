@@ -11,7 +11,7 @@
  */
 import { reorder } from './write';
 import type { ArticleInput } from './inputs';
-import type { Publication } from './write';
+import type { ArticlePublication } from './sections';
 import type { D1Database, D1PreparedStatement } from '../types';
 
 /** Columns written by both paths, in one order, bound the same way. */
@@ -22,6 +22,7 @@ const COLUMNS = [
   'cover',
   'status',
   'published_at',
+  'critique_held',
   'updated_at',
   'hook',
   'for_those_who',
@@ -38,7 +39,7 @@ const COLUMNS = [
  * binding the string "undefined". This is the inverse of `optionalText` in
  * `rows.ts`, which turns the same NULL back into an absent property.
  */
-function values(input: ArticleInput, publication: Publication, updatedAt: string): unknown[] {
+function values(input: ArticleInput, publication: ArticlePublication, updatedAt: string): unknown[] {
   return [
     input.title,
     input.medium,
@@ -46,6 +47,7 @@ function values(input: ArticleInput, publication: Publication, updatedAt: string
     input.cover,
     publication.status,
     publication.published_at,
+    publication.critique_held,
     updatedAt,
     input.hook ?? null,
     input.forThoseWho ?? null,
@@ -90,7 +92,7 @@ export function insertArticle(
   db: D1Database,
   id: string,
   input: ArticleInput,
-  publication: Publication,
+  publication: ArticlePublication,
   updatedAt: string,
 ): D1PreparedStatement[] {
   const columns = ['id', ...COLUMNS];
@@ -101,6 +103,7 @@ export function insertArticle(
          VALUES (${columns.map(() => '?').join(', ')})`,
       )
       .bind(id, ...values(input, publication, updatedAt)),
+    ...sectionStatements(db, id, publication),
     ...relatedStatements(db, id, input),
   ];
 }
@@ -109,7 +112,7 @@ export function updateArticle(
   db: D1Database,
   id: string,
   input: ArticleInput,
-  publication: Publication,
+  publication: ArticlePublication,
   updatedAt: string,
 ): D1PreparedStatement[] {
   return [
@@ -119,7 +122,27 @@ export function updateArticle(
           WHERE id = ?`,
       )
       .bind(...values(input, publication, updatedAt), id),
+    ...sectionStatements(db, id, publication),
     ...relatedStatements(db, id, input),
+  ];
+}
+
+/** The opinion and the résumé, rewritten wholesale: an omitted one is gone. */
+function sectionStatements(
+  db: D1Database,
+  id: string,
+  publication: ArticlePublication,
+): D1PreparedStatement[] {
+  return [
+    db.prepare('DELETE FROM article_sections WHERE article_id = ?').bind(id),
+    ...publication.sections.map((section) =>
+      db
+        .prepare(
+          `INSERT INTO article_sections (article_id, kind, excerpt, body, status, published_at)
+           VALUES (?, ?, ?, ?, ?, ?)`,
+        )
+        .bind(id, section.kind, section.excerpt, section.body, section.status, section.published_at),
+    ),
   ];
 }
 

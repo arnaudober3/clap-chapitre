@@ -63,11 +63,11 @@ describe('AA-4 article form — creation', () => {
 
     // Both columns are NOT NULL with no sensible default. Caught in the form so
     // the editor reads plain French rather than a 422 naming a wire field.
-    await user.click(screen.getByRole('button', { name: 'Publier' }));
+    await user.click(screen.getByRole('button', { name: 'Publier la critique' }));
     expect(await screen.findByText('Il manque le titre.')).toBeInTheDocument();
 
     await user.type(screen.getByLabelText('Titre'), 'Une nuit blanche');
-    await user.click(screen.getByRole('button', { name: 'Publier' }));
+    await user.click(screen.getByRole('button', { name: 'Publier la critique' }));
     expect(await screen.findByText('Choisissez une catégorie.')).toBeInTheDocument();
   });
 
@@ -106,7 +106,7 @@ describe('AA-4 article form — creation', () => {
 
     await user.type(screen.getByLabelText('Titre'), 'Une nuit blanche');
     await user.click(screen.getByRole('button', { name: 'Film' }));
-    await user.click(screen.getByRole('button', { name: 'Publier' }));
+    await user.click(screen.getByRole('button', { name: 'Publier la critique' }));
     await screen.findByText('Une nuit blanche');
 
     const row = await db
@@ -182,8 +182,8 @@ describe('AA-4 article form — editing', () => {
 
     // A published avis has nothing left to publish — the primary action is the
     // way back out. Nothing distinguished the two before this.
-    expect(screen.queryByRole('button', { name: 'Publier' })).toBeNull();
-    await user.click(screen.getByRole('button', { name: 'Dépublier' }));
+    expect(screen.queryByRole('button', { name: 'Publier la critique' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Dépublier la critique' }));
 
     expect(await screen.findByText('Enregistré')).toBeInTheDocument();
     const row = await db
@@ -201,8 +201,8 @@ describe('AA-4 article form — editing', () => {
 
     // Two steps: the button sits beside "Enregistrer", so one stray click must
     // not be enough.
-    await user.click(screen.getByRole('button', { name: 'Supprimer' }));
-    expect(screen.getByText('Supprimer cet avis ?')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Supprimer l’article' }));
+    expect(screen.getByText('Supprimer cet article ?')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Confirmer la suppression' }));
 
     await screen.findByTestId('admin-articles-page');
@@ -216,10 +216,10 @@ describe('AA-4 article form — editing', () => {
     renderAt(`/admin/articles/${avis.id}`);
     await screen.findByTestId('admin-new-article-page');
 
-    await user.click(screen.getByRole('button', { name: 'Supprimer' }));
+    await user.click(screen.getByRole('button', { name: 'Supprimer l’article' }));
     await user.click(screen.getByRole('button', { name: 'Annuler' }));
 
-    expect(screen.getByRole('button', { name: 'Supprimer' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Supprimer l’article' })).toBeInTheDocument();
     const row = await db.prepare('SELECT id FROM articles WHERE id = ?').bind(avis.id).first();
     expect(row).not.toBeNull();
   });

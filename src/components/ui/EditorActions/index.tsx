@@ -44,6 +44,9 @@ export interface EditorActionsProps {
    * would describe something that does not exist.
    */
   saveLabel?: string;
+  /** Same for the two other buttons, when one screen publishes several things. */
+  publishLabel?: string;
+  deleteButtonLabel?: string;
   'data-testid'?: string;
 }
 
@@ -57,6 +60,8 @@ export default function EditorActions({
   onDelete,
   deleteLabel = 'ce contenu',
   saveLabel,
+  publishLabel,
+  deleteButtonLabel = 'Supprimer',
   'data-testid': testId = 'editor-actions',
 }: EditorActionsProps) {
   // Two-step rather than `window.confirm`: the native dialog is untestable
@@ -88,7 +93,7 @@ export default function EditorActions({
           onClick={() => setConfirming(true)}
           disabled={pending}
         >
-          Supprimer
+          {deleteButtonLabel}
         </button>
       )}
 
@@ -132,7 +137,7 @@ export default function EditorActions({
           onClick={onPublish}
           disabled={pending}
         >
-          {published ? 'Dépublier' : 'Publier'}
+          {publishLabel ?? (published ? 'Dépublier' : 'Publier')}
         </button>
       )}
     </div>

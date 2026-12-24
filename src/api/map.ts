@@ -9,22 +9,35 @@
  * Pure functions: no hooks, no fetch, nothing to mock in a test.
  */
 import { editedLabel, longDate } from '../format';
+import { readingTime } from '../richtext';
 import type {
   Article,
   Bilan,
   Comment,
   PublishedArticle,
   PublishedBilan,
+  Section,
   WireArticle,
   WireBilan,
   WireComment,
   WirePublishedArticle,
   WirePublishedBilan,
+  WireSection,
 } from '../../shared/content';
 
 /** A live avis: its ISO date becomes "18 juillet 2026". */
 export function toPublishedArticle(wire: WirePublishedArticle): PublishedArticle {
   return { ...wire, date: longDate(wire.publishedAt) };
+}
+
+/** A published opinion or résumé, with the byline its tab gives the hero. */
+export function toSection(wire: WireSection): Section {
+  return {
+    kind: wire.kind,
+    body: wire.body,
+    date: longDate(wire.publishedAt),
+    readingTime: readingTime(wire.body),
+  };
 }
 
 /**

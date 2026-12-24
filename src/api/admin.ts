@@ -13,10 +13,12 @@ import { toArticle, toBilan, toPublishedArticle } from './map';
 import type { ArticleQuery, BilanQuery } from '../content/query';
 import type { Draft, KpiStat, LeaderboardEntry, Period, TrendPoint } from '../content/dashboard';
 import type {
+  AdminSection,
   Article,
   Bilan,
   DraftBilan,
   PublishedArticle,
+  SectionStates,
   WireArticle,
   WireBilan,
   WirePublishedArticle,
@@ -45,25 +47,31 @@ function articleParams(query: ArticleQuery, page: number): string {
   return params.toString();
 }
 
+/** A row of the listing: the avis, and where each of its sections stands. */
+export type AdminArticleItem = Article & { sections: SectionStates };
+
 export interface AdminArticleList {
-  items: Article[];
+  items: AdminArticleItem[];
   total: number;
   page: number;
   perPage: number;
-  /** The unfiltered totals of the "32 avis · 2 brouillons" line. */
+  /** The unfiltered totals of the "32 articles · 2 brouillons" line. */
   catalogue: { total: number; drafts: number };
 }
 
 export function useAdminArticles(query: ArticleQuery, page: number): Mapped<AdminArticleList> {
   const result = useApi<{
-    items: WireArticle[];
+    items: Array<WireArticle & { sections: SectionStates }>;
     total: number;
     page: number;
     perPage: number;
     catalogue: { total: number; drafts: number };
   }>(`/api/admin/articles?${articleParams(query, page)}`, ADMIN);
 
-  return useMapped(result, (payload) => ({ ...payload, items: payload.items.map(toArticle) }));
+  return useMapped(result, (payload) => ({
+    ...payload,
+    items: payload.items.map((item) => ({ ...toArticle(item), sections: item.sections })),
+  }));
 }
 
 /**
@@ -71,7 +79,11 @@ export function useAdminArticles(query: ArticleQuery, page: number): Mapped<Admi
  * announced to the subscribers — an ISO instant, or `undefined` if never.
  */
 export interface AdminArticle {
+  /** `status` is the whole article's: published as soon as one section is. */
   article: Article;
+  critiqueStatus: 'draft' | 'published';
+  /** The opinion and the résumé, those that exist. */
+  sections: AdminSection[];
   announcedAt?: string;
   /** Whether this deployment offers proof copies — local and Preview only. */
   testSends: boolean;
@@ -79,12 +91,20 @@ export interface AdminArticle {
 
 /** One avis for the editor — a draft included, which the public route refuses. */
 export function useAdminArticle(id: string | undefined): Mapped<AdminArticle> {
-  const result = useApi<{ article: WireArticle; announcedAt: string | null; testSends?: boolean }>(
+  const result = useApi<{
+    article: WireArticle;
+    critiqueStatus: 'draft' | 'published';
+    sections: AdminSection[];
+    announcedAt: string | null;
+    testSends?: boolean;
+  }>(
     id ? `/api/admin/articles/${encodeURIComponent(id)}` : null,
     ADMIN,
   );
   return useMapped(result, (payload) => ({
     article: toArticle(payload.article),
+    critiqueStatus: payload.critiqueStatus,
+    sections: payload.sections,
     announcedAt: payload.announcedAt ?? undefined,
     testSends: payload.testSends === true,
   }));
