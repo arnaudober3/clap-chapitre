@@ -10,7 +10,7 @@
  * stylesheets, so every rule here is inline.
  */
 import { hmacSha256Hex } from './crypto';
-import type { Medium } from '../../shared/content';
+import type { Medium, SectionKind } from '../../shared/content';
 
 /** How many coups de cœur the e-mail carries — a teaser, not the whole bilan. */
 export const HIGHLIGHTS_IN_EMAIL = 2;
@@ -236,11 +236,27 @@ export function renderEmailHtml(
 }
 
 /* -------------------------------------------------------------------------- *
- * The avis announcement — one e-mail per avis, sent at most once
+ * The announcement — one e-mail per section of an article, each sent at most once
  * -------------------------------------------------------------------------- */
 
-export interface AvisAnnouncement {
+const NEW_SECTION: Record<SectionKind, string> = {
+  critique: 'Nouvelle critique',
+  opinion: 'Nouvelle opinion',
+  resume: 'Nouveau résumé',
+};
+
+export interface AnnouncementSource {
   id: string;
+  kind: SectionKind;
+  medium: string;
+  title: string;
+  /** The section's Accroche — or, without one, the opening of its text. */
+  hook: string;
+  /** An R2 key, or ''. */
+  cover: string;
+}
+
+export interface Announcement {
   medium: Medium;
   eyebrow: string;
   title: string;
@@ -250,25 +266,21 @@ export interface AvisAnnouncement {
   articleUrl: string;
 }
 
-/** Builds the announcement from one `articles` row. */
-export function buildAvisAnnouncement(row: Row, siteOrigin: string): AvisAnnouncement {
-  const id = text(row.id);
-  const medium = text(row.medium) as Medium;
-  const title = text(row.title);
-  const cover = text(row.cover);
+export function buildAnnouncement(source: AnnouncementSource, siteOrigin: string): Announcement {
+  const medium = source.medium as Medium;
   return {
-    id,
     medium,
-    eyebrow: `Nouvel avis · ${MEDIUM_CHIP_LABEL[medium] ?? medium}`,
-    title,
-    hook: text(row.hook) || text(row.excerpt),
-    coverUrl: cover ? `${siteOrigin}/api/media/${cover}` : '',
-    subject: `Clap et chapitre — Nouvel avis : ${title}`,
-    articleUrl: `${siteOrigin}/article/${encodeURIComponent(id)}`,
+    eyebrow: `${NEW_SECTION[source.kind]} · ${MEDIUM_CHIP_LABEL[medium] ?? medium}`,
+    title: source.title,
+    hook: source.hook,
+    coverUrl: source.cover ? `${siteOrigin}/api/media/${source.cover}` : '',
+    subject: `Clap et chapitre — ${NEW_SECTION[source.kind]} : ${source.title}`,
+    // The page opens on this tab.
+    articleUrl: `${siteOrigin}/article/${encodeURIComponent(source.id)}?section=${source.kind}`,
   };
 }
 
-export function renderAvisEmailHtml(announcement: AvisAnnouncement, unsubscribeUrl: string): string {
+export function renderAnnouncementHtml(announcement: Announcement, unsubscribeUrl: string): string {
   const card = `
                 <div style="font:600 12px/1.4 Georgia,serif;text-transform:uppercase;
                             letter-spacing:.04em;color:${MEDIUM_ACCENT[announcement.medium] ?? '#b0502f'};">

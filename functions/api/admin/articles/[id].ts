@@ -52,13 +52,12 @@ export const onRequestGet: Handler = async ({ request, env, params }) => {
 
     if (!row) return notFound();
 
-    // Whether the avis was already mailed out — the editor shows « Abonné·es
-    // prévenu·es le … » instead of the checkbox. `null`, not absent: the wire
-    // says "never announced" rather than leaving it to a missing key.
-    const announcement = await db
-      .prepare('SELECT sent_at FROM article_announcements WHERE article_id = ?')
+    // Which sections were already mailed out, and when — the editor shows the date
+    // instead of the checkbox. A section never sent has no key.
+    const announced = await db
+      .prepare('SELECT kind, sent_at FROM article_announcements WHERE article_id = ?')
       .bind(id)
-      .first<{ sent_at: string }>();
+      .all<{ kind: string; sent_at: string }>();
 
     const sections = await db
       .prepare('SELECT kind, status, excerpt, body FROM article_sections WHERE article_id = ? ORDER BY kind')
@@ -79,7 +78,7 @@ export const onRequestGet: Handler = async ({ request, env, params }) => {
       },
       critiqueStatus: critiqueStatus(row as Row),
       sections: sections.results.map(rowToAdminSection),
-      announcedAt: announcement?.sent_at ?? null,
+      announcedAt: Object.fromEntries(announced.results.map((row) => [row.kind, row.sent_at])),
       // Whether the "Envoyer un test" field shows — local and Preview only.
       testSends: testSendsEnabled(env),
     });

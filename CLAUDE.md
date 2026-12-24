@@ -79,13 +79,16 @@ and unsubscribe for real (`/api/newsletter/subscribe`, `/api/newsletter/
 unsubscribe`, the latter reached from `/desinscription?token=...`); the admin
 can send now, send a test to a private address, or schedule a send for later
 (Europe/Paris local time, converted to UTC — `functions/_lib/schedule.ts`).
-A published avis can also be **announced** — one
-e-mail per avis, at most once, ever (`article_announcements`, keyed on the avis,
-claimed *before* sending; only a send where nothing went out gives the slot
-back). It is never a side effect of a save: the editor ticks « Prévenir les
-abonné·es » and the form calls `announce/:articleId` *after* a save that leaves
-the avis published, so a misclicked Publier mails nobody and a failed mail
-never fails a save. **The avis proof copy is local and Preview only**:
+A published section can also be **announced** — one e-mail
+per critique, opinion or résumé, carrying its Accroche and never its text
+(`functions/_lib/announcement.ts`), at most once each, ever
+(`article_announcements`, keyed on the avis and the section, claimed *before*
+sending; only a send where nothing went out gives the slot back). It is never a
+side effect of a save: the editor ticks « Envoyer … aux abonné·es » and the form
+calls `announce/:articleId` *after* a save that leaves **the section on screen**
+published, so a misclicked Publier mails nobody and a failed mail never fails a
+save. Its link opens the page
+on that tab (`?section=`). **The avis proof copy is local and Preview only**:
 `announce-test/:articleId` answers 404 unless `NEWSLETTER_TEST_SENDS=1`, and
 `GET /api/admin/articles/:id` carries `testSends` so the field disappears with
 it — production leaves the variable unset. The bilan's `test/:bilanId` is not
@@ -170,7 +173,7 @@ POST   /api/admin/newsletter/test/:bilanId                      sends one proof 
 POST   /api/admin/newsletter/schedule/:bilanId                  books a future send → 201 | 422 | 409
 DELETE /api/admin/newsletter/schedule/:bilanId                  cancels a booking → 204
 POST   /api/admin/newsletter/dispatch                           fires due sends; X-Cron-Secret, not the admin JWT
-POST   /api/admin/newsletter/announce/:articleId                mails one avis to every subscriber, once → 201 | 404 | 409 | 502
+POST   /api/admin/newsletter/announce/:articleId                mails one { section } to every subscriber, once → 201 | 404 | 409 | 502
 POST   /api/admin/newsletter/announce-test/:articleId           one proof copy of that announcement → 200 (404 without NEWSLETTER_TEST_SENDS)
 ```
 
@@ -305,7 +308,8 @@ audience events (`view_hits`, `share_hits`) the dashboard now reads, and
 `article_announcements` (no foreign key: the history outlives a deleted avis), and
 `migrations/0007_sections.sql` adds `article_sections`, `articles.critique_held` and
 the `published_articles` view, and `migrations/0008_coups-de-coeur.sql` rewords two
-default texts and `migrations/0009_courrier-du-mois.sql` a third. Its decisions, worth knowing before changing a query:
+default texts and `migrations/0009_courrier-du-mois.sql` a third, and
+`migrations/0010_annonce-par-section.sql` keys the announcements on the section. Its decisions, worth knowing before changing a query:
 
 - **One `articles` table** for the feed avis and the bilan ones alike. The
   prototype kept two sets, which is why an avis could be reachable at

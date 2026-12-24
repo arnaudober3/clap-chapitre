@@ -1,6 +1,6 @@
 /**
- * The "Annonce" block of the avis editor: a ticked box mails the subscribers
- * once the avis is saved published — never on a draft, never twice.
+ * The "Annonce" block of the avis editor: a ticked box mails the section on
+ * screen once it is saved published — never on a draft, never twice.
  */
 import { beforeEach, describe, it, expect } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
@@ -44,7 +44,7 @@ describe('AA-6 announcing an avis from its editor', () => {
     renderAt('/admin/articles/un-dernier-ete');
 
     const block = await screen.findByTestId('article-announce');
-    const box = within(block).getByRole('checkbox', { name: 'Prévenir les abonné·es' });
+    const box = within(block).getByRole('checkbox', { name: 'Envoyer la critique aux abonné·es' });
     expect(box).not.toBeChecked();
 
     await user.click(screen.getByRole('button', { name: /^Enregistrer/ }));
@@ -57,12 +57,12 @@ describe('AA-6 announcing an avis from its editor', () => {
     renderAt('/admin/articles/un-dernier-ete');
 
     const block = await screen.findByTestId('article-announce');
-    await user.click(within(block).getByRole('checkbox', { name: 'Prévenir les abonné·es' }));
+    await user.click(within(block).getByRole('checkbox', { name: 'Envoyer la critique aux abonné·es' }));
     expect(within(block).getByText('L’e-mail partira à l’enregistrement.')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /^Enregistrer/ }));
-    expect(await within(block).findByText('Annonce envoyée à 2 abonné·es.')).toBeInTheDocument();
-    expect(within(block).getByText(/Abonné·es prévenu·es le/)).toBeInTheDocument();
+    expect(await within(block).findByText('E-mail envoyé à 2 abonné·es.')).toBeInTheDocument();
+    expect(within(block).getByText(/E-mail envoyé aux abonné·es le/)).toBeInTheDocument();
     expect(within(block).queryByRole('checkbox')).not.toBeInTheDocument();
     expect(await announcements()).toBe(1);
   });
@@ -72,7 +72,7 @@ describe('AA-6 announcing an avis from its editor', () => {
     renderAt('/admin/articles/contre-champs');
 
     const block = await screen.findByTestId('article-announce');
-    await user.click(within(block).getByRole('checkbox', { name: 'Prévenir les abonné·es' }));
+    await user.click(within(block).getByRole('checkbox', { name: 'Envoyer la critique aux abonné·es' }));
     expect(within(block).getByText('L’e-mail partira à la publication.')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /^Enregistrer/ }));
@@ -80,7 +80,7 @@ describe('AA-6 announcing an avis from its editor', () => {
     expect(await announcements()).toBe(0);
 
     await user.click(screen.getByRole('button', { name: 'Publier la critique' }));
-    expect(await within(block).findByText('Annonce envoyée à 2 abonné·es.')).toBeInTheDocument();
+    expect(await within(block).findByText('E-mail envoyé à 2 abonné·es.')).toBeInTheDocument();
     expect(await announcements()).toBe(1);
   });
 
@@ -98,7 +98,37 @@ describe('AA-6 announcing an avis from its editor', () => {
     renderAt('/admin/articles/un-dernier-ete');
 
     const block = await screen.findByTestId('article-announce');
-    expect(within(block).getByText('Abonné·es prévenu·es le 18 juil. 2026 à 10:00.')).toBeInTheDocument();
+    expect(within(block).getByText('E-mail envoyé aux abonné·es le 18 juil. 2026 à 10:00.')).toBeInTheDocument();
     expect(within(block).queryByRole('checkbox')).not.toBeInTheDocument();
+  });
+
+  it('sends each section from its own tab', async () => {
+    await db.exec(`
+      INSERT INTO article_sections (article_id, kind, excerpt, body, status, published_at)
+      VALUES ('un-dernier-ete', 'opinion', 'A', 'Texte.', 'published', '2026-07-20');
+      INSERT INTO article_announcements (article_id, kind, subject, title, sent_at, recipient_count)
+      VALUES ('un-dernier-ete', 'critique', 'S', 'Un dernier été', '2026-07-18 08:00:00', 2);
+    `);
+    const user = userEvent.setup();
+    renderAt('/admin/articles/un-dernier-ete');
+    const block = await screen.findByTestId('article-announce');
+    expect(within(block).queryByRole('checkbox')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: /Opinion/ }));
+    await user.click(within(block).getByRole('checkbox', { name: 'Envoyer l’opinion aux abonné·es' }));
+
+    // Ticked on another tab than the one being saved: nothing leaves unseen.
+    await user.click(screen.getByRole('tab', { name: /Critique/ }));
+    await user.click(screen.getByRole('button', { name: /^Enregistrer/ }));
+    expect(await screen.findByText(/Enregistré/)).toBeInTheDocument();
+    expect(await announcements()).toBe(1);
+
+    await user.click(screen.getByRole('tab', { name: /Opinion/ }));
+    await user.click(screen.getByRole('button', { name: /^Enregistrer/ }));
+    expect(await within(block).findByText('E-mail envoyé à 2 abonné·es.')).toBeInTheDocument();
+    expect(await announcements()).toBe(2);
+
+    await user.click(screen.getByRole('tab', { name: /Résumé/ }));
+    expect(within(block).getByRole('checkbox', { name: 'Envoyer le résumé aux abonné·es' })).not.toBeChecked();
   });
 });

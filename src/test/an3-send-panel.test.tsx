@@ -220,7 +220,8 @@ describe('AN-3 SubscribersPanel', () => {
   const sends: NewsletterSendRecord[] = [
     {
       kind: 'bilan',
-      id: 'bilan-de-juin',
+      section: null,
+    id: 'bilan-de-juin',
       bilanId: '2026-06',
       articleId: '',
       title: 'Bilan de juin',

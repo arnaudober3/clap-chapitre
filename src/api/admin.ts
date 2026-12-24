@@ -22,6 +22,7 @@ import type {
   WireArticle,
   WireBilan,
   WirePublishedArticle,
+  SectionKind,
 } from '../../shared/content';
 
 const ADMIN = { admin: true } as const;
@@ -75,8 +76,8 @@ export function useAdminArticles(query: ArticleQuery, page: number): Mapped<Admi
 }
 
 /**
- * One avis as the editor opens it: the avis itself, plus whether it was ever
- * announced to the subscribers — an ISO instant, or `undefined` if never.
+ * One avis as the editor opens it: the avis itself, plus when each section was
+ * mailed to the subscribers — a UTC instant, no key for one that never was.
  */
 export interface AdminArticle {
   /** `status` is the whole article's: published as soon as one section is. */
@@ -84,7 +85,7 @@ export interface AdminArticle {
   critiqueStatus: 'draft' | 'published';
   /** The opinion and the résumé, those that exist. */
   sections: AdminSection[];
-  announcedAt?: string;
+  announcedAt: Partial<Record<SectionKind, string>>;
   /** Whether this deployment offers proof copies — local and Preview only. */
   testSends: boolean;
 }
@@ -95,7 +96,7 @@ export function useAdminArticle(id: string | undefined): Mapped<AdminArticle> {
     article: WireArticle;
     critiqueStatus: 'draft' | 'published';
     sections: AdminSection[];
-    announcedAt: string | null;
+    announcedAt: Partial<Record<SectionKind, string>>;
     testSends?: boolean;
   }>(
     id ? `/api/admin/articles/${encodeURIComponent(id)}` : null,
@@ -105,7 +106,7 @@ export function useAdminArticle(id: string | undefined): Mapped<AdminArticle> {
     article: toArticle(payload.article),
     critiqueStatus: payload.critiqueStatus,
     sections: payload.sections,
-    announcedAt: payload.announcedAt ?? undefined,
+    announcedAt: payload.announcedAt,
     testSends: payload.testSends === true,
   }));
 }
@@ -258,13 +259,15 @@ export interface NewsletterStats {
 
 /**
  * A real send — "Derniers envois": a monthly edition (`kind: 'bilan'`) or an
- * avis announcement (`kind: 'avis'`, whose `bilanId` is empty).
+ * article's section (`kind: 'avis'`, whose `bilanId` is empty).
  */
 export interface NewsletterSendRecord {
   kind: 'bilan' | 'avis';
   id: string;
   bilanId: string;
   articleId: string;
+  /** Which section went out; null for a monthly edition. */
+  section: SectionKind | null;
   title: string;
   subject: string;
   sentAt: string;

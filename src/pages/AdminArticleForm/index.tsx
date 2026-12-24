@@ -9,7 +9,7 @@ import { ApiError } from '../../api/client';
 import { useMutation } from '../../api/useMutation';
 import { useSaved } from '../../api/useSaved';
 import {
-  announceArticle,
+  announceSection,
   deleteArticle,
   saveArticle,
   type ArticlePayload,
@@ -87,7 +87,7 @@ function ArticleForm({
   article,
   critiqueStatus = 'draft',
   sections = [],
-  announcedAt: initialAnnouncedAt,
+  announcedAt: initialAnnouncedAt = {},
   testSends = false,
 }: {
   article?: Article;
@@ -96,8 +96,8 @@ function ArticleForm({
   sections?: AdminSection[];
   /** Whether this deployment offers proof copies — local and Preview only. */
   testSends?: boolean;
-  /** When the avis was mailed to the subscribers, if it ever was. */
-  announcedAt?: string;
+  /** When each section was mailed to the subscribers, for those that were. */
+  announcedAt?: Partial<Record<SectionKind, string>>;
 }) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -145,9 +145,10 @@ function ArticleForm({
   /** Whether the pending edits reach something readers already see. */
   const [liveEdit, setLiveEdit] = useState(false);
   const [invalid, setInvalid] = useState<string>();
-  const [notify, setNotify] = useState(false);
+  /** The sections ticked to be mailed on their next published save. */
+  const [notify, setNotify] = useState<Partial<Record<SectionKind, boolean>>>({});
   const [announcedAt, setAnnouncedAt] = useState(initialAnnouncedAt);
-  const [announceOutcome, setAnnounceOutcome] = useState<string>();
+  const [announceOutcome, setAnnounceOutcome] = useState<{ kind: SectionKind; text: string }>();
   const [announcing, setAnnouncing] = useState(false);
 
   const save = useMutation(saveArticle);
@@ -257,10 +258,10 @@ function ArticleForm({
     setLiveEdit(!unchanged() && online);
 
     // After the save, never instead of it: the avis is stored whatever the
-    // mail does. Only an article with something online is announced — a ticked
-    // draft waits for its first publication.
-    if (notify && !announcedAt && online) {
-      await announce(result.id);
+    // mail does. Only the section on screen, and only once online: a ticked draft
+    // waits for its publication, and a tick on another tab for a save from there.
+    if (notify[active] && !announcedAt[active] && status === 'published') {
+      await announce(result.id, active);
     }
     // A new avis has no id in the URL yet; land on its own editor rather than
     // leaving the form thinking it is still creating. That remounts the form from
@@ -271,24 +272,22 @@ function ArticleForm({
     }
   }
 
-  async function announce(id: string) {
+  async function announce(id: string, kind: SectionKind) {
+    const untick = () => setNotify((previous) => ({ ...previous, [kind]: false }));
     setAnnouncing(true);
     setAnnounceOutcome(undefined);
     try {
-      const sent = await announceArticle(id);
-      setAnnouncedAt(sent.sentAt);
-      setNotify(false);
-      setAnnounceOutcome(
-        sent.failureCount > 0
-          ? `Annonce envoyée à ${sent.recipientCount} abonné·es, ${sent.failureCount} en échec.`
-          : `Annonce envoyée à ${sent.recipientCount} abonné·es.`,
-      );
+      const sent = await announceSection(id, kind);
+      setAnnouncedAt((previous) => ({ ...previous, [kind]: sent.sentAt }));
+      untick();
+      const failures = sent.failureCount > 0 ? `, ${sent.failureCount} en échec` : '';
+      setAnnounceOutcome({ kind, text: `E-mail envoyé à ${sent.recipientCount} abonné·es${failures}.` });
     } catch (error) {
       if (error instanceof ApiError && error.status === 409) {
-        setNotify(false);
-        setAnnounceOutcome('Cet avis avait déjà été annoncé.');
+        untick();
+        setAnnounceOutcome({ kind, text: 'Cet e-mail était déjà parti.' });
       } else {
-        setAnnounceOutcome('L’annonce n’a pas pu partir. L’avis est bien enregistré.');
+        setAnnounceOutcome({ kind, text: 'L’e-mail n’a pas pu partir. Le texte est bien enregistré.' });
       }
     } finally {
       setAnnouncing(false);
@@ -435,12 +434,13 @@ function ArticleForm({
           }}
         >
           <AnnounceBlock
+            kind={active}
             articleId={article?.id}
-            published={live}
-            announcedAt={announcedAt}
-            notify={notify}
-            onNotifyChange={setNotify}
-            outcome={announceOutcome}
+            published={statuses[active] === 'published'}
+            announcedAt={announcedAt[active]}
+            notify={notify[active] ?? false}
+            onNotifyChange={(next) => setNotify((previous) => ({ ...previous, [active]: next }))}
+            outcome={announceOutcome?.kind === active ? announceOutcome.text : undefined}
             testSends={testSends}
           />
         </FormSidebar>
