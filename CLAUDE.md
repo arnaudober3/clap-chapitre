@@ -80,16 +80,14 @@ unsubscribe`, the latter reached from `/desinscription?token=...`); the admin
 can send now, send a test to a private address, or schedule a send for later
 (Europe/Paris local time, converted to UTC — `functions/_lib/schedule.ts`).
 A published section can also be **announced** — one e-mail
-per critique, opinion or résumé, carrying its Accroche and its whole text
+per critique, opinion or résumé, carrying its Accroche and never its text
 (`functions/_lib/announcement.ts`), at most once each, ever
 (`article_announcements`, keyed on the avis and the section, claimed *before*
 sending; only a send where nothing went out gives the slot back). It is never a
 side effect of a save: the editor ticks « Envoyer … aux abonné·es » and the form
 calls `announce/:articleId` *after* a save that leaves **the section on screen**
 published, so a misclicked Publier mails nobody and a failed mail never fails a
-save. The e-mail parses the text with the page's own parsers (`src/richtext.ts`,
-`src/critique.ts`), the one place `functions/` imports from `src/`: pure code, and
-the direction that never brings a secret near the client. Its link opens the page
+save. Its link opens the page
 on that tab (`?section=`). **The avis proof copy is local and Preview only**:
 `announce-test/:articleId` answers 404 unless `NEWSLETTER_TEST_SENDS=1`, and
 `GET /api/admin/articles/:id` carries `testSends` so the field disappears with

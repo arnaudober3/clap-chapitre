@@ -4,7 +4,7 @@
  *
  * A proof of one section's e-mail to one private address. Writes nothing: it
  * neither appears in "Derniers envois" nor uses up the section's one real send.
- * It carries the text as last saved. A draft can be proofed too — checking the e-mail before
+ * It carries the Accroche as last saved. A draft can be proofed too — checking the e-mail before
  * publishing is the point. Same footer caveat as `test/[bilanId].ts`.
  *
  * Local and Preview only: without `NEWSLETTER_TEST_SENDS=1` the route answers

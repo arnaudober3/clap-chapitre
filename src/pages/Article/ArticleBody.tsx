@@ -1,7 +1,70 @@
 import { Fragment } from 'react';
-import { critiqueBlocks, tokenize, type CritiqueBlock, type Segment } from '../../critique';
 import type { Article } from '../../../shared/content';
 import styles from './Article.module.css';
+
+type Block = { type: 'text'; content: string } | { type: 'quote'; content: string } | { type: 'hr' };
+
+type Segment =
+  | { text: string }
+  | { text: string; bold: true }
+  | { text: string; italic: true }
+  | { text: string; bold: true; italic: true };
+
+/** Split a string into non-empty, trimmed paragraphs. */
+function split(source: string): string[] {
+  return source
+    .split('\n\n')
+    .map((paragraph) => paragraph.trim())
+    .filter((paragraph) => paragraph.length > 0);
+}
+
+/** Classify paragraphs into blocks (text, quote, hr). */
+function classify(paragraphs: string[]): Block[] {
+  return paragraphs.map((paragraph) => {
+    if (/^-{3,}$/.test(paragraph)) {
+      return { type: 'hr' };
+    }
+    if (paragraph.startsWith('> ')) {
+      const lines = paragraph.split('\n').map(line => line.replace(/^> /, ''));
+      return { type: 'quote', content: lines.join('\n') };
+    }
+    return { type: 'text', content: paragraph };
+  });
+}
+
+/** Tokenize inline markdown (bold and italic). */
+function tokenize(text: string): Segment[] {
+  const segments: Segment[] = [];
+  let lastIndex = 0;
+  // Test gras+italique *** FIRST, then gras **, then italique *
+  const regex = /\*\*\*(.+?)\*\*\*|\*\*(.+?)\*\*|\*(.+?)\*/g;
+
+  let match;
+  while ((match = regex.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      segments.push({ text: text.slice(lastIndex, match.index) });
+    }
+
+    if (match[1]) {
+      // Gras + italique
+      segments.push({ text: match[1], bold: true, italic: true });
+    } else if (match[2]) {
+      // Gras
+      segments.push({ text: match[2], bold: true });
+    } else {
+      // Italique
+      segments.push({ text: match[3], italic: true });
+    }
+
+    lastIndex = regex.lastIndex;
+  }
+
+  if (lastIndex < text.length) {
+    segments.push({ text: text.slice(lastIndex) });
+  }
+
+  return segments.length > 0 ? segments : [{ text }];
+}
 
 /** Render segments with inline styling (bold/italic). */
 function renderSegments(segments: Segment[]) {
@@ -28,11 +91,12 @@ function renderSegments(segments: Segment[]) {
 }
 
 /** The blocks to render for an avis, falling back to excerpt if needed. */
-function blocksOf(article: Article): CritiqueBlock[] {
-  const fromBody = critiqueBlocks(article.body ?? '');
+function blocksOf(article: Article): Block[] {
+  const fromBody = split(article.body ?? '');
   // The hero already shows the Accroche: only an excerpt that differs is worth it.
   const fallback = article.excerpt === article.hook ? '' : article.excerpt;
-  return fromBody.length > 0 ? fromBody : critiqueBlocks(fallback);
+  const paragraphs = fromBody.length > 0 ? fromBody : split(fallback);
+  return classify(paragraphs);
 }
 
 /**

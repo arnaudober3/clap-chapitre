@@ -3,7 +3,7 @@
  *   → 201 { recipientCount, failureCount, sentAt } | 404 | 409 | 422 | 502
  *
  * Mails one section of an article — critique, opinion or résumé — to every
- * subscribed address: its Accroche and its whole text. Never fired by a save:
+ * subscribed address: its Accroche and a link to it. Never fired by a save:
  * the editor ticks the box and the form calls this *after* the section is stored
  * and published — so a misclick on Publier mails nobody, and a failed send never
  * fails a save.

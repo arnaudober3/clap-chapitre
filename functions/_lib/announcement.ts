@@ -1,10 +1,8 @@
 /**
- * One section of an article, read for its e-mail: its Accroche and its text, as
- * last saved. Shared by the real send and the proof copy, so a proof cannot show
+ * One section of an article, read for its e-mail: its Accroche, as last saved. Shared by the real send and the proof copy, so a proof cannot show
  * something else than what would go out.
  */
 import { buildAnnouncement, type Announcement } from './newsletter-email';
-import { writtenAccroche } from '../../src/sections';
 import type { SectionKind } from '../../shared/content';
 import type { D1Database } from '../types';
 
@@ -23,14 +21,14 @@ export async function loadAnnouncement(
     kind === 'critique'
       ? await db
           .prepare(
-            `SELECT id, medium, title, cover, hook, excerpt, body FROM articles
+            `SELECT id, medium, title, cover, hook, excerpt FROM articles
               WHERE id = ?${publishedOnly ? " AND status = 'published' AND critique_held = 0" : ''}`,
           )
           .bind(articleId)
           .first()
       : await db
           .prepare(
-            `SELECT a.id, a.medium, a.title, a.cover, NULL AS hook, s.excerpt, s.body
+            `SELECT a.id, a.medium, a.title, a.cover, NULL AS hook, s.excerpt
                FROM article_sections s
                JOIN articles a ON a.id = s.article_id
               WHERE s.article_id = ? AND s.kind = ?${publishedOnly ? " AND s.status = 'published'" : ''}`,
@@ -39,17 +37,13 @@ export async function loadAnnouncement(
           .first();
   if (!row) return null;
 
-  const title = String(row.title ?? '');
-  const body = String(row.body ?? '');
   return buildAnnouncement(
     {
       id: String(row.id),
       kind,
       medium: String(row.medium ?? ''),
-      title,
-      // A stand-in excerpt is the opening of the text, which follows in full.
-      hook: String(row.hook ?? '') || writtenAccroche(String(row.excerpt ?? ''), body, title),
-      body,
+      title: String(row.title ?? ''),
+      hook: String(row.hook ?? '') || String(row.excerpt ?? ''),
       cover: String(row.cover ?? ''),
     },
     siteOrigin,

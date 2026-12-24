@@ -240,53 +240,26 @@ describe('NL-6 the e-mail itself', () => {
     id: 'un-ete', medium: 'film', title: 'Un <été>', hook: 'Accroche & co', cover: 'cover-abc.jpg',
   };
 
-  it('carries the critique, formatted like the page and escaped', () => {
-    const mail = buildAnnouncement(
-      { ...source, kind: 'critique', body: 'Un **grand** *film*.\n\n> Cité\n\n---\n\n<script>x</script>' },
-      SITE,
-    );
+  it('names the type and carries its Accroche, escaped', () => {
+    const mail = buildAnnouncement({ ...source, kind: 'critique' }, SITE);
     expect(mail.eyebrow).toBe('Nouvelle critique · Film');
     const html = renderAnnouncementHtml(mail, `${SITE}/desinscription?token=t`);
     expect(html).toContain(`${SITE}/article/un-ete?section=critique`);
     expect(html).toContain(`${SITE}/api/media/cover-abc.jpg`);
     expect(html).toContain('Un &lt;été&gt;');
     expect(html).toContain('Accroche &amp; co');
-    expect(html).toContain('Un <strong>grand</strong> <em>film</em>.');
-    expect(html).toMatch(/<blockquote[^>]*>Cité<\/blockquote>/);
-    expect(html).toContain('<hr');
-    expect(html).toContain('&lt;script&gt;');
-    expect(html).not.toContain('<script>');
     expect(html).toContain('Se désabonner');
-  });
-
-  it('carries an opinion or a résumé, with links that work from an inbox', () => {
-    const mail = buildAnnouncement(
-      {
-        ...source,
-        kind: 'resume',
-        body: '## Le début\n\n- un\n- deux\n\nVoir _ici_ : [l’avis](/article/x) et [là](https://a.test/?b=1&c=2)',
-      },
-      SITE,
+    expect(buildAnnouncement({ ...source, kind: 'resume' }, SITE).subject).toBe(
+      'Clap et chapitre — Nouveau résumé : Un <été>',
     );
-    expect(mail.subject).toBe('Clap et chapitre — Nouveau résumé : Un <été>');
-    expect(mail.bodyHtml).toMatch(/<h2[^>]*>Le début<\/h2>/);
-    expect(mail.bodyHtml).toMatch(/<li[^>]*>un<\/li><li[^>]*>deux<\/li>/);
-    expect(mail.bodyHtml).toContain('<em>ici</em>');
-    expect(mail.bodyHtml).toContain(`href="${SITE}/article/x"`);
-    expect(mail.bodyHtml).toContain('href="https://a.test/?b=1&amp;c=2"');
   });
 
-  it('reads the section asked for, and never repeats a text that has no Accroche', async () => {
+  it('takes the Accroche of the section asked for, and leaves its text on the site', async () => {
     db.exec(SECTIONS);
-    const load = (kind: 'critique' | 'opinion' | 'resume') =>
-      loadAnnouncement(db, 'un-dernier-ete', kind, SITE, { publishedOnly: false });
-    expect(await load('opinion')).toMatchObject({
-      hook: 'Accroche opinion',
-      bodyHtml: expect.stringContaining('Le texte <strong>fort</strong> de l’opinion.'),
-    });
-    expect((await load('resume'))?.bodyHtml).toContain('Toute l’histoire.');
-
-    db.exec("UPDATE article_sections SET excerpt = 'Toute l’histoire.' WHERE kind = 'resume'");
-    expect((await load('resume'))?.hook).toBe('');
+    const mail = await loadAnnouncement(db, 'un-dernier-ete', 'opinion', SITE, { publishedOnly: true });
+    expect(mail?.hook).toBe('Accroche opinion');
+    const html = renderAnnouncementHtml(mail!, `${SITE}/desinscription?token=t`);
+    expect(html).toContain('Accroche opinion');
+    expect(html).not.toContain('Le texte');
   });
 });

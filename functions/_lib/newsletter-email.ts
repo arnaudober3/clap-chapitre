@@ -10,8 +10,6 @@
  * stylesheets, so every rule here is inline.
  */
 import { hmacSha256Hex } from './crypto';
-import { emailBody } from './email-body';
-import { escapeHtml } from './html';
 import type { Medium, SectionKind } from '../../shared/content';
 
 /** How many coups de cœur the e-mail carries — a teaser, not the whole bilan. */
@@ -88,6 +86,14 @@ export function buildEdition(bilan: Row, avis: Row[], siteOrigin: string): Email
 /** The per-recipient unsubscribe token — the same HMAC the subscribe/unsubscribe routes use. */
 export function unsubscribeToken(emailAddress: string, secret: string): Promise<string> {
   return hmacSha256Hex(secret, emailAddress);
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
 }
 
 /** The masthead logo — shared by the monthly edition and the avis announcement. */
@@ -244,10 +250,8 @@ export interface AnnouncementSource {
   kind: SectionKind;
   medium: string;
   title: string;
-  /** The section's Accroche, '' when none was written. */
+  /** The section's Accroche — or, without one, the opening of its text. */
   hook: string;
-  /** Its text, in the section's own markup. */
-  body: string;
   /** An R2 key, or ''. */
   cover: string;
 }
@@ -257,8 +261,6 @@ export interface Announcement {
   eyebrow: string;
   title: string;
   hook: string;
-  /** Already escaped — see `email-body.ts`. */
-  bodyHtml: string;
   coverUrl: string;
   subject: string;
   articleUrl: string;
@@ -271,7 +273,6 @@ export function buildAnnouncement(source: AnnouncementSource, siteOrigin: string
     eyebrow: `${NEW_SECTION[source.kind]} · ${MEDIUM_CHIP_LABEL[medium] ?? medium}`,
     title: source.title,
     hook: source.hook,
-    bodyHtml: emailBody(source.kind, source.body, siteOrigin),
     coverUrl: source.cover ? `${siteOrigin}/api/media/${source.cover}` : '',
     subject: `Clap et chapitre — ${NEW_SECTION[source.kind]} : ${source.title}`,
     // The page opens on this tab.
@@ -300,8 +301,7 @@ export function renderAnnouncementHtml(announcement: Announcement, unsubscribeUr
                          ${escapeHtml(announcement.hook)}
                        </p>`
                     : ''
-                }
-                ${announcement.bodyHtml}${ctaButton(announcement.articleUrl, 'Lire sur le site →')}`;
+                }${ctaButton(announcement.articleUrl, 'Lire l’avis →')}`;
 
   return renderShell(announcement.subject, card, unsubscribeUrl, announcement.articleUrl);
 }

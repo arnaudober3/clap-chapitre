@@ -57,7 +57,7 @@ export default function AnnounceBlock({
           status === 422
             ? 'Adresse invalide.'
             : status === 404
-              ? 'Rien à envoyer : enregistrez d’abord ce texte.'
+              ? 'Rien à envoyer : enregistrez d’abord cet onglet.'
               : 'L’envoi du test a échoué.',
       });
     } finally {
