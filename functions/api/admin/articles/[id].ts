@@ -65,8 +65,18 @@ export const onRequestGet: Handler = async ({ request, env, params }) => {
       .bind(id)
       .all();
 
+    // The form holds no field for these, but its PUT replaces the whole avis: what
+    // it is not given here, it would erase on the next save. Drafts included.
+    const related = await db
+      .prepare('SELECT related_id, note FROM article_related WHERE article_id = ? ORDER BY position')
+      .bind(id)
+      .all<{ related_id: string; note: string }>();
+
     return json({
-      article: rowToArticle(row as Row),
+      article: {
+        ...rowToArticle(row as Row),
+        related: related.results.map((link) => ({ id: link.related_id, note: link.note })),
+      },
       critiqueStatus: critiqueStatus(row as Row),
       sections: sections.results.map(rowToAdminSection),
       announcedAt: announcement?.sent_at ?? null,
