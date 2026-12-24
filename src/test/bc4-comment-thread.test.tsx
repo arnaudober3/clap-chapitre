@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import CommentThread from '../pages/BilanCulturel/CommentThread';
@@ -118,9 +118,11 @@ VALUES ('c-bilan-2','bilan','2026-07',NULL,'Léa',0,'Merci !','2026-08-03',4,2);
     await user.type(screen.getByLabelText('Votre réponse'), 'Merci à vous !');
     await user.click(screen.getByRole('button', { name: 'Répondre' }));
 
-    expect(await screen.findByText('Merci à vous !')).toBeInTheDocument();
+    // The count, not the text: until the reply lands, the composer's own
+    // textarea already holds those words.
     // Camille's existing reply, plus the new one under Léa's comment.
-    expect(screen.getAllByText('autrice')).toHaveLength(2);
+    await waitFor(() => expect(screen.getAllByText('autrice')).toHaveLength(2));
+    expect(screen.getByText('Merci à vous !')).toBeInTheDocument();
     // Approved immediately: it renders without ever going through moderation.
     expect(screen.queryByText(/sera publié après relecture/)).toBeNull();
   });

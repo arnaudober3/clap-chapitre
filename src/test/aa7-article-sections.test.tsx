@@ -116,6 +116,6 @@ describe('AA-7 section tabs', () => {
 
     expect(await tab(/^Résumé\s*Brouillon$/)).toHaveAttribute('aria-selected', 'true');
     expect(await tab(/^Critique\s*Vide$/)).toBeInTheDocument();
-    expect(await stored('tout-neuf')).toHaveLength(1);
+    await waitFor(async () => expect(await stored('tout-neuf')).toHaveLength(1));
   });
 });

@@ -141,7 +141,7 @@ describe('AN-4 AdminNewsletterPage', () => {
     await pickSource(user, sourceLabel(other));
 
     await expectStatus('Prête');
-    expect(screen.getByRole('button', { name: 'Envoyer maintenant' })).toBeEnabled();
+    expect(await screen.findByRole('button', { name: 'Envoyer maintenant' })).toBeEnabled();
     expect(
       within(screen.getByTestId('newsletter-sends')).getAllByRole('listitem'),
     ).toHaveLength(1);
@@ -188,7 +188,7 @@ describe('AN-4 AdminNewsletterPage', () => {
 
     await pickSource(user, sourceLabel(other));
     await expectStatus('Prête');
-    await user.click(screen.getByRole('button', { name: 'Programmer' }));
+    await user.click(await screen.findByRole('button', { name: 'Programmer' }));
     expect(screen.getByLabelText('Date')).toHaveValue(proposedSlotFor(other).date);
 
     // Going back finds the first month still booked.
