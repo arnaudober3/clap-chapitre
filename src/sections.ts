@@ -1,3 +1,4 @@
+import { teaser } from './richtext';
 import type { SectionKind, SectionStates } from '../shared/content';
 
 /**
@@ -27,4 +28,24 @@ export function sectionStateLabel(
   if (state === 'empty') return 'Vide';
   if (state === 'draft') return 'Brouillon';
   return kind === 'resume' ? 'Publié' : 'Publiée';
+}
+
+/**
+ * The sentence that introduces an article wherever only one fits: cards, shares,
+ * search results. The Accroche; `excerpt` stands in for an article without one,
+ * and is what an article introduced by its opinion or its résumé carries.
+ */
+export function accrocheOf(article: { hook?: string; excerpt: string }): string {
+  return article.hook ?? article.excerpt;
+}
+
+/** What `excerpt` stores when no Accroche was written: the opening of the text. */
+export function standIn(body: string, title: string): string {
+  // The critique marks its italic with `*`, which `plainText` leaves alone.
+  return teaser(body.replace(/\*/g, '')) || title.trim();
+}
+
+/** A stored `excerpt`, unless it is only a stand-in: nobody wrote it. */
+export function writtenAccroche(excerpt: string, body: string, title: string): string {
+  return excerpt === standIn(body, title) || excerpt === title ? '' : excerpt;
 }

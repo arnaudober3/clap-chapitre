@@ -60,10 +60,12 @@ const draft = aBilan({
   ],
 });
 
+let db: Awaited<ReturnType<typeof useTestDb>>;
+
 beforeEach(async () => {
   // A new bilan covers last month: in September, August.
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-09-10T12:00:00Z') });
-  await useTestDb(DRAFT);
+  db = await useTestDb(DRAFT);
 });
 
 afterEach(() => {
@@ -232,6 +234,19 @@ describe('AB-5 bilan form — editing the month in progress', () => {
 
     expect(first).toHaveValue('Un autre titre');
     expect(second).toHaveValue(draft.avis[1].title);
+  });
+
+  it('leaves nothing of an Accroche cleared from its card', async () => {
+    const user = userEvent.setup();
+    renderAt(`/admin/bilans/${draft.id}`);
+    await screen.findByTestId('admin-bilan-form-page');
+    await user.clear(screen.getAllByLabelText('Accroche')[2]);
+    await user.click(screen.getByRole('button', { name: /^Enregistrer/ }));
+    await waitFor(async () =>
+      expect(
+        await db.prepare("SELECT hook, excerpt FROM articles WHERE id = 'l-annee-de-la-pluie'").first(),
+      ).toEqual({ hook: null, excerpt: 'Le livre avance au rythme des averses.' }),
+    );
   });
 
   it('opens the avis picker from the add button', async () => {

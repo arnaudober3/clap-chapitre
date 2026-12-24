@@ -31,7 +31,7 @@ trend's points, from those tables at read time.
 **An article has three sections — critique, opinion, résumé — each written and
 published on its own.** The critique *is* the avis row (`articles`: hook, body,
 "pour ceux qui"); the opinion and the résumé live in `article_sections`, a
-sentence and a rich text each. `articles.status`/`published_at` describe the
+Accroche and a rich text each. `articles.status`/`published_at` describe the
 **whole article**: live as soon as one section is, dated by the first published
 one in the order critique, opinion, résumé — the one that also gives the cards
 their excerpt. `critique_held = 1` marks an article that is live without its
@@ -44,6 +44,13 @@ on the tab on screen, and a save always sends all three.
 is what masks a held critique's texts; a public query on the table would leak a
 draft. The back-office does the opposite, and must: a bilan save writes back what
 it read, so masked values would erase the critique being written.
+
+**The Accroche is the one sentence that introduces an article** — cards, home,
+shares, search results, e-mails (`accrocheOf` in `src/sections.ts`). It is
+`articles.hook` for the critique and `article_sections.excerpt` for the other two.
+`articles.excerpt` has no field any more: a save fills it with the Accroche or,
+failing that, the opening of the text, because it is NOT NULL and feeds the cards
+of an article that has none.
 
 The rich text is a Markdown subset (`src/richtext.ts`: `## `, `- `, `> `, `---`,
 `**`, `_`, `[text](url)`), parsed to a tree that `RichText` renders and the editor

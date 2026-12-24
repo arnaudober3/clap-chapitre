@@ -34,7 +34,7 @@ describe('SEO-3 document head per route', () => {
     await screen.findByRole('heading', { level: 1, name: avis.title });
 
     expect(document.title).toBe(`${avis.title} · Clap et chapitre`);
-    expect(metaContent('meta[name="description"]')).toBe(avis.excerpt);
+    expect(metaContent('meta[name="description"]')).toBe(avis.hook);
     expect(document.querySelector('link[rel="canonical"]')).toHaveAttribute(
       'href',
       `${SITE_URL}/article/${avis.id}`,

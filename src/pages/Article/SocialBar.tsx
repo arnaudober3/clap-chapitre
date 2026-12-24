@@ -1,3 +1,4 @@
+import { accrocheOf } from '../../sections';
 import { useLike } from '../../api/useLike';
 import { ShareMenu } from '../../components/ui';
 import type { Article } from '../../../shared/content';
@@ -34,7 +35,7 @@ export default function SocialBar({ article }: { article: Article }) {
 
       <ShareMenu
         title={article.title}
-        excerpt={article.excerpt}
+        excerpt={accrocheOf(article)}
         targetType="article"
         targetId={article.id}
         triggerClassName={styles.sharePill}

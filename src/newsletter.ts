@@ -11,6 +11,7 @@
  */
 import type { Bilan, Medium } from '../shared/content';
 import { MEDIUM_CHIP_LABEL } from './media';
+import { accrocheOf } from './sections';
 import { ofMonth, shortDate } from './format';
 
 /** One coup de cœur as the e-mail renders it. */
@@ -20,7 +21,7 @@ export interface NewsletterHighlight {
   /** Eyebrow above the title, e.g. "Film · coup de cœur". */
   label: string;
   title: string;
-  /** The avis' hook, or its excerpt when it has none. */
+  /** The avis' Accroche. */
   hook: string;
   /** Cover art — an R2 object key, or '' for no image yet. */
   cover: string;
@@ -88,7 +89,7 @@ export function editionFor(bilan: Bilan): NewsletterEdition {
       medium: avis.medium,
       label: `${MEDIUM_CHIP_LABEL[avis.medium]} · coup de cœur`,
       title: avis.title,
-      hook: avis.hook ?? avis.excerpt,
+      hook: accrocheOf(avis),
       cover: avis.cover,
     })),
   };

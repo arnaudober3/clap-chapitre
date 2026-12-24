@@ -43,9 +43,13 @@ describe('ART-10 section tabs', () => {
     ]);
     expect(screen.getByRole('tab', { selected: true })).toHaveTextContent('Critique');
     expect(screen.getByTestId('article-for-those-who')).toBeInTheDocument();
+    expect(screen.getByText(/^Et si le dernier été/)).toBeInTheDocument();
 
     await user.click(screen.getByRole('tab', { name: 'Résumé' }));
     expect(screen.getByRole('tabpanel', { name: 'Résumé' })).toHaveTextContent('Texte resume');
+    // Its own Accroche, in place of the critique's.
+    expect(screen.getByText('Phrase resume')).toBeInTheDocument();
+    expect(screen.queryByText(/^Et si le dernier été/)).toBeNull();
     expect(screen.queryByTestId('article-body')).toBeNull();
     expect(screen.queryByTestId('article-for-those-who')).toBeNull();
     expect(screen.getByText('Publié le 22 juillet 2026 · 1 min de lecture')).toBeInTheDocument();

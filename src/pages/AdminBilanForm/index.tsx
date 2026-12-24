@@ -12,6 +12,7 @@ import { useSaved } from '../../api/useSaved';
 import { toArticle } from '../../api/map';
 import { EditorActions, PageError, PageLoading } from '../../components/ui';
 import { monthName } from '../../format';
+import { standIn, writtenAccroche } from '../../sections';
 import type { Bilan, PublishedArticle, WireArticle } from '../../../shared/content';
 import styles from './AdminBilanForm.module.css';
 
@@ -22,7 +23,8 @@ function toHighlight(item: PublishedArticle): Highlight {
     medium: item.medium,
     title: item.title,
     excerpt: item.excerpt,
-    hook: item.hook ?? '',
+    // As in the article editor: an older avis' sentence is its Accroche.
+    hook: item.hook ?? writtenAccroche(item.excerpt, item.body ?? '', item.title),
     body: item.body ?? '',
     relatedTitle: item.relatedTo?.title ?? '',
     relatedNote: item.relatedTo?.note ?? '',
@@ -138,7 +140,10 @@ function BilanForm({
       edits: highlights.map((item) => ({
         id: item.id,
         title: item.title.trim(),
-        excerpt: item.excerpt,
+        // Follows the Accroche, or clearing it here would leave the old one on
+        // the cards. Empty means a critique nobody has started: it stays so.
+        excerpt:
+          item.hook.trim() || (item.excerpt && standIn(item.body, item.title)),
         hook: item.hook.trim() || undefined,
         forThoseWho: item.forThoseWho.trim() || undefined,
         body: item.body.trim() || undefined,

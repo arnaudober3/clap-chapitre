@@ -21,8 +21,13 @@ import {
   SectionTabs,
   sectionPanelProps,
 } from '../../components/ui';
-import { teaser } from '../../richtext';
-import { SECTION_KINDS, SECTION_OBJECT, sectionStateLabel } from '../../sections';
+import {
+  SECTION_KINDS,
+  SECTION_OBJECT,
+  sectionStateLabel,
+  standIn,
+  writtenAccroche,
+} from '../../sections';
 import type {
   AdminSection,
   Article,
@@ -51,18 +56,18 @@ function joinMeta(meta: MetaFields): string {
 }
 
 type Status = 'draft' | 'published';
-type SectionText = { excerpt: string; body: string };
+type SectionText = { hook: string; body: string };
 
 const SECONDARY: readonly SecondaryKind[] = ['opinion', 'resume'];
 
 /** What an opinion and a résumé word differently in the same two fields. */
-const SECTION_HINTS: Record<SecondaryKind, { excerpt: string; body: string }> = {
+const SECTION_HINTS: Record<SecondaryKind, SectionText> = {
   opinion: {
-    excerpt: 'La phrase qui présente l’opinion dans les listes…',
+    hook: 'La question qui ouvre l’opinion…',
     body: 'Dis ce que tu en as pensé…',
   },
   resume: {
-    excerpt: 'La phrase qui présente le résumé dans les listes…',
+    hook: 'La question qui ouvre le résumé…',
     body: 'Raconte l’œuvre, du début à la fin…',
   },
 };
@@ -99,20 +104,29 @@ function ArticleForm({
   const editing = article !== undefined;
 
   const [title, setTitle] = useState(article?.title ?? '');
-  const [hook, setHook] = useState(article?.hook ?? '');
+  // An older avis may only have the « phrase de présentation » this form no
+  // longer has: it becomes its Accroche rather than vanishing from the screen.
+  const [hook, setHook] = useState(
+    () =>
+      article?.hook ??
+      writtenAccroche(article?.excerpt ?? '', article?.body ?? '', article?.title ?? ''),
+  );
   const [body, setBody] = useState(article?.body ?? '');
   const [forThoseWho, setForThoseWho] = useState(article?.forThoseWho ?? '');
   const [medium, setMedium] = useState<Medium | undefined>(article?.medium);
   const [meta, setMeta] = useState<MetaFields>(splitMeta(article?.genreMeta));
   const [cover, setCover] = useState(article?.cover ?? '');
-  const [excerpt, setExcerpt] = useState(article?.excerpt ?? '');
   const { saved, touch, watch, setSaved } = useSaved();
   /** The article this form created, while it is still on the "nouveau" address. */
   const [createdId, setCreatedId] = useState<string>();
   const [texts, setTexts] = useState<Record<SecondaryKind, SectionText>>(() => {
     const stored = (kind: SecondaryKind): SectionText => {
       const entry = sections.find((section) => section.kind === kind);
-      return { excerpt: entry?.excerpt ?? '', body: entry?.body ?? '' };
+      const text = entry?.body ?? '';
+      return {
+        hook: writtenAccroche(entry?.excerpt ?? '', text, article?.title ?? ''),
+        body: text,
+      };
     };
     return { opinion: stored('opinion'), resume: stored('resume') };
   });
@@ -140,7 +154,7 @@ function ArticleForm({
   const remove = useMutation(deleteArticle);
 
   const live = SECTION_KINDS.some((kind) => statuses[kind] === 'published');
-  const critiqueWritten = [hook, excerpt, body, forThoseWho].some((value) => value.trim());
+  const critiqueWritten = [hook, body, forThoseWho].some((value) => value.trim());
 
   /**
    * Any edit invalidates the "Enregistré" line — it describes the last save.
@@ -172,7 +186,7 @@ function ArticleForm({
     const written =
       kind === 'critique'
         ? critiqueWritten
-        : Boolean(texts[kind].excerpt.trim() || texts[kind].body.trim());
+        : Boolean(texts[kind].hook.trim() || texts[kind].body.trim());
     return written ? 'draft' : 'empty';
   }
 
@@ -197,21 +211,20 @@ function ArticleForm({
     return {
       title: title.trim(),
       medium,
-      // The excerpt is what feeds and cards show. Falling back to the hook beats
-      // refusing the save over a field the design does not put on this screen.
-      // A critique nobody has started stays empty, or its tab would claim a draft.
+      // Never empty on a live article: without an Accroche, cards and e-mails
+      // open on the text. A critique nobody has started stays empty, or its tab
+      // would claim a draft.
       excerpt:
-        excerpt.trim() ||
         hook.trim() ||
-        (critiqueWritten || next.critique === 'published' ? title.trim() : ''),
+        (critiqueWritten || next.critique === 'published' ? standIn(body, title) : ''),
       cover,
       status: next.critique,
       sections: SECONDARY.map((kind) => ({
         kind,
         status: next[kind],
         excerpt:
-          texts[kind].excerpt.trim() ||
-          (next[kind] === 'published' ? teaser(texts[kind].body) || title.trim() : ''),
+          texts[kind].hook.trim() ||
+          (next[kind] === 'published' ? standIn(texts[kind].body, title) : ''),
         body: texts[kind].body.trim(),
       })),
       hook: hook.trim() || undefined,
@@ -382,19 +395,6 @@ function ArticleForm({
                   />
                 </div>
 
-                <div className={styles.field}>
-                  <label className={styles.label} htmlFor="article-excerpt">
-                    Phrase de présentation
-                  </label>
-                  <input
-                    id="article-excerpt"
-                    className={styles.hookInput}
-                    value={excerpt}
-                    onChange={(event) => touched(setExcerpt, 'critique')(event.target.value)}
-                    placeholder="La phrase qui accompagne l’avis dans les grilles…"
-                  />
-                </div>
-
                 <BodyEditor value={body} onChange={touched(setBody, 'critique')} />
 
                 <div className={styles.field}>
@@ -415,7 +415,7 @@ function ArticleForm({
                 key={active}
                 kind={active}
                 text={texts[active]}
-                onExcerptChange={editText(active, 'excerpt')}
+                onHookChange={editText(active, 'hook')}
                 onBodyChange={editText(active, 'body')}
               />
             )}
@@ -449,30 +449,30 @@ function ArticleForm({
   );
 }
 
-/** An opinion's or a résumé's panel: the sentence, then the text. */
+/** An opinion's or a résumé's panel: the Accroche, then the text. */
 function SectionFields({
   kind,
   text,
-  onExcerptChange,
+  onHookChange,
   onBodyChange,
 }: {
   kind: SecondaryKind;
   text: SectionText;
-  onExcerptChange: (value: string) => void;
+  onHookChange: (value: string) => void;
   onBodyChange: (value: string) => void;
 }) {
   return (
     <>
       <div className={styles.field}>
-        <label className={styles.label} htmlFor="section-excerpt">
-          Phrase de présentation
+        <label className={styles.label} htmlFor="section-hook">
+          Accroche
         </label>
         <input
-          id="section-excerpt"
+          id="section-hook"
           className={styles.hookInput}
-          value={text.excerpt}
-          onChange={(event) => onExcerptChange(event.target.value)}
-          placeholder={SECTION_HINTS[kind].excerpt}
+          value={text.hook}
+          onChange={(event) => onHookChange(event.target.value)}
+          placeholder={SECTION_HINTS[kind].hook}
         />
       </div>
       <RichTextEditor

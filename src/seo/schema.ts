@@ -3,6 +3,7 @@
  * `src/api/map.ts` centralises the wire→render mapping: one place shapes the
  * data, so a schema.org field doesn't drift between two pages that both emit it.
  */
+import { accrocheOf } from '../sections';
 import type { Medium, PublishedArticle } from '../../shared/content';
 import { SITE_URL } from './constants';
 
@@ -27,7 +28,7 @@ export function reviewSchema(article: PublishedArticle, image: string | undefine
     '@context': 'https://schema.org',
     '@type': 'Review',
     headline: article.title,
-    reviewBody: article.excerpt,
+    reviewBody: accrocheOf(article),
     datePublished: article.publishedAt,
     author: { '@type': 'Person', name: article.author },
     itemReviewed: { '@type': REVIEW_ITEM_TYPE[article.medium], name: article.title },

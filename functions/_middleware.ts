@@ -84,7 +84,7 @@ function renderShell(meta: ShellMeta): string {
 
 async function articleMeta(db: D1Database, id: string): Promise<ShellMeta | null> {
   const row = await db
-    .prepare(`SELECT title, excerpt, cover FROM published_articles WHERE id = ?`)
+    .prepare(`SELECT title, coalesce(hook, excerpt) AS excerpt, cover FROM published_articles WHERE id = ?`)
     .bind(id)
     .first<{ title: string; excerpt: string; cover: string }>();
   if (!row) return null;

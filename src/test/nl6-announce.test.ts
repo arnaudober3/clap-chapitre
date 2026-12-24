@@ -54,6 +54,15 @@ const announce = (articleId: string, options?: Parameters<typeof call>[2]) =>
   call(announceRoute, { articleId }, options);
 
 describe('NL-6 announcing an avis', () => {
+  it('opens on the Accroche of the section that introduces the article', () => {
+    const row = { id: 'x', medium: 'film', title: 'X', cover: '', excerpt: 'Accroche opinion' };
+    const hookOf = (hook: string | null) =>
+      buildAvisAnnouncement({ ...row, hook }, 'https://exemple.fr').hook;
+    expect(hookOf('Accroche critique')).toBe('Accroche critique');
+    // Live through its opinion alone: the view masks the critique's.
+    expect(hookOf(null)).toBe('Accroche opinion');
+  });
+
   it('mails every subscribed address and records the announcement', async () => {
     const response = await announce('un-dernier-ete');
     expect(response.status).toBe(201);

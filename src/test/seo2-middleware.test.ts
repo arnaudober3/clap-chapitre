@@ -45,9 +45,7 @@ describe('SEO-2 bot-prerendering middleware', () => {
 
     const body = await response.text();
     expect(body).toContain('<title>Un dernier été · Clap et chapitre</title>');
-    expect(body).toContain(
-      'Un huis clos solaire où chaque silence pèse plus lourd que les mots.',
-    );
+    expect(body).toContain('Et si le dernier été n’était jamais vraiment le dernier ?');
     // The seed's cover is '' — omitted, not a placeholder.
     expect(body).not.toContain('og:image');
   });

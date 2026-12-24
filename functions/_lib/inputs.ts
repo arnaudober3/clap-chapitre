@@ -77,7 +77,7 @@ export function readArticleInput(body: Record<string, unknown>): ArticleInput {
     cover: coverKey(body),
     status,
     sections: readSections(body),
-    hook: optionalText(body, 'hook', { max: 300 }),
+    hook: optionalText(body, 'hook', { max: 600 }),
     forThoseWho: optionalText(body, 'forThoseWho', { max: 300 }),
     body: optionalText(body, 'body', { max: 40_000 }),
     genreMeta: optionalText(body, 'genreMeta', { max: 200 }),
@@ -190,7 +190,7 @@ function readEdits(body: Record<string, unknown>): BilanCardEdit[] {
       // Required to be sent, but may be empty: an article whose critique is not
       // written yet can still sit in a month through its opinion or its résumé.
       excerpt: entry.excerpt === '' ? '' : text(entry, 'excerpt', { max: 600 }),
-      hook: optionalText(entry, 'hook', { max: 300 }),
+      hook: optionalText(entry, 'hook', { max: 600 }),
       forThoseWho: optionalText(entry, 'forThoseWho', { max: 300 }),
       body: optionalText(entry, 'body', { max: 40_000 }),
       relatedTo:

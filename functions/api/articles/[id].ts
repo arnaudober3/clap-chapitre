@@ -109,7 +109,7 @@ export const onRequestGet: Handler = async ({ request, env, params }) => {
       // The opinion and the résumé, once released. Drafts stay in the back-office.
       db
         .prepare(
-          `SELECT kind, body, published_at FROM article_sections
+          `SELECT kind, excerpt, body, published_at FROM article_sections
             WHERE article_id = ? AND status = 'published' ORDER BY kind`,
         )
         .bind(id),
@@ -133,6 +133,7 @@ export const onRequestGet: Handler = async ({ request, env, params }) => {
         (row): WireSection => ({
           kind: row.kind as SecondaryKind,
           publishedAt: String(row.published_at),
+          excerpt: String(row.excerpt),
           body: String(row.body),
         }),
       ),

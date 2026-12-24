@@ -143,7 +143,7 @@ export function useArticleView(id: string | undefined): Mapped<ArticleView> {
   return useMapped(query, (payload) => ({
     article: toPublishedArticle(payload.article),
     hasCritique: payload.hasCritique,
-    sections: payload.sections.map(toSection),
+    sections: payload.sections.map((entry) => toSection(entry, payload.article.title)),
     related: payload.related.map((item) => ({ ...toPublishedArticle(item), note: item.note })),
     prev: payload.prev ? toPublishedArticle(payload.prev) : undefined,
     next: payload.next ? toPublishedArticle(payload.next) : undefined,

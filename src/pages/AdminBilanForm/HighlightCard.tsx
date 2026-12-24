@@ -10,10 +10,8 @@ export interface Highlight {
   medium: Medium;
   title: string;
   /**
-   * Carried, not edited. The card does not show it — design 6d has no summary
-   * field — but `articles.excerpt` is NOT NULL, and saving the bilan writes the
-   * card back to the avis. Dropping it here would blank the line every feed and
-   * grid on the public site renders.
+   * As stored, not edited: '' tells a critique nobody has started. Saving
+   * derives the new one from the Accroche — see `payload` in `index.tsx`.
    */
   excerpt: string;
   hook: string;

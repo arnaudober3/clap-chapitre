@@ -1,12 +1,6 @@
 import { useRef } from 'react';
+import Toolbar, { type Tool } from './Toolbar';
 import styles from './AdminArticleForm.module.css';
-
-const TOOLS = [
-  { glyph: 'B', label: 'Gras', className: styles.toolBold },
-  { glyph: 'I', label: 'Italique', className: styles.toolItalic },
-  { glyph: '"', label: 'Citation', className: undefined },
-  { glyph: '↔', label: 'Séparateur', className: styles.toolWide },
-];
 
 function applyWrap(
   text: string,
@@ -65,18 +59,18 @@ export default function BodyEditor({
 }) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  const handleToolClick = (tool: (typeof TOOLS)[number]) => {
+  const handleToolClick = (tool: Tool) => {
     const textarea = textareaRef.current;
     if (!textarea) return;
 
     const { selectionStart, selectionEnd } = textarea;
     let result: [string, number, number];
 
-    if (tool.label === 'Gras') {
+    if (tool === 'bold') {
       result = applyWrap(value, selectionStart, selectionEnd, '**');
-    } else if (tool.label === 'Italique') {
+    } else if (tool === 'italic') {
       result = applyWrap(value, selectionStart, selectionEnd, '*');
-    } else if (tool.label === 'Citation') {
+    } else if (tool === 'quote') {
       result = applyBlock(value, selectionStart, selectionEnd, '> ');
     } else {
       result = applyBlock(value, selectionStart, selectionEnd, '---');
@@ -97,19 +91,7 @@ export default function BodyEditor({
         <label className={styles.label} htmlFor="article-body">
           Corps de l’avis
         </label>
-        <div className={styles.toolbar}>
-          {TOOLS.map((tool) => (
-            <button
-              key={tool.label}
-              type="button"
-              className={tool.className ? `${styles.tool} ${tool.className}` : styles.tool}
-              aria-label={tool.label}
-              onClick={() => handleToolClick(tool)}
-            >
-              {tool.glyph}
-            </button>
-          ))}
-        </div>
+        <Toolbar onTool={handleToolClick} />
       </div>
       <textarea
         ref={textareaRef}

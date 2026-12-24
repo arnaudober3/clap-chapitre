@@ -1,3 +1,4 @@
+import { accrocheOf } from '../../sections';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useArticleView } from '../../api/content';
@@ -116,7 +117,7 @@ export default function ArticlePage() {
     <article className={styles.page} data-testid="article-page" data-anim="stagger">
       <Seo
         title={article.title}
-        description={article.excerpt}
+        description={accrocheOf(article)}
         path={`/article/${article.id}`}
         image={image}
         type="article"
@@ -125,7 +126,12 @@ export default function ArticlePage() {
       <ArticleHero
         article={
           section
-            ? { ...article, date: section.date, readingTime: section.readingTime }
+            ? {
+                ...article,
+                hook: section.hook,
+                date: section.date,
+                readingTime: section.readingTime,
+              }
             : article
         }
         bilan={bilan}
