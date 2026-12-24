@@ -31,13 +31,13 @@ describe('TB-2 admin shell', () => {
     expect(screen.getAllByText('Espace admin').length).toBeGreaterThan(0);
   });
 
-  it('shows a 0 badge for Articles and Bilans culturels when the catalogue is empty', async () => {
+  it('shows a 0 badge for Articles and Coups de cœur when the catalogue is empty', async () => {
     renderAt('/admin');
     const articlesLinks = await screen.findAllByRole('link', { name: /^Articles/ });
     for (const link of articlesLinks) {
       expect(within(link).getByText('0')).toBeInTheDocument();
     }
-    const bilansLinks = screen.getAllByRole('link', { name: /^Bilans culturels/ });
+    const bilansLinks = screen.getAllByRole('link', { name: /^Coups de cœur/ });
     for (const link of bilansLinks) {
       expect(within(link).getByText('0')).toBeInTheDocument();
     }

@@ -13,7 +13,7 @@ import type { PublishedBilan } from '../../../shared/content';
 import styles from './AdminBilans.module.css';
 
 /**
- * Admin "Bilans culturels" listing (design 9a desktop → 9b mobile). Bilans are
+ * Admin "Coups de cœur" listing (design 9a desktop → 9b mobile). Bilans are
  * monthly, so the month in progress gets a card of its own above a listing of
  * the published months — it is the thing the editor comes back to, and a card
  * tells it apart at a glance where a table row would not.
@@ -31,13 +31,14 @@ export default function AdminBilansPage() {
   const draft = data?.draft;
   // A bilan covers a month, and a month is only written once: while one is in
   // progress there is nothing to start, so the page offers no way to — the card
-  // above the listing already leads back to it.
-  const canCreate = draft === undefined;
+  // above the listing already leads back to it. Nor is there once last month has
+  // its bilan: the next one opens when this month is over.
+  const canCreate = draft === undefined && data?.next !== undefined;
   // "depuis mai 2025" — the endpoint sends figures, the French is built here.
   const since = counts.since
     ? `${monthName(counts.since.month).toLowerCase()} ${counts.since.year}`
     : '—';
-  const subtitle = `${counts.published} bilans publiés · depuis ${since}`;
+  const subtitle = `${counts.published} mois publiés · depuis ${since}`;
   // On mobile the shell's top bar carries this line instead (design 9b), where
   // the backlog matters more than the start date.
   useAdminPageKicker(`${counts.published} publiés · ${counts.drafts} en cours`);
@@ -58,15 +59,15 @@ export default function AdminBilansPage() {
     <section className={styles.page} data-testid="admin-bilans-page" data-anim="stagger">
       <div className={styles.header}>
         <div>
-          <h1 className={styles.title}>Bilans culturels</h1>
+          <h1 className={styles.title}>Coups de cœur</h1>
           <p className={styles.subtitle}>{subtitle}</p>
         </div>
         {canCreate && (
-          <Link to="/admin/bilans/nouveau" className={styles.newButton}>
+          <Link to="/admin/coups-de-coeur/nouveau" className={styles.newButton}>
             <span className={styles.newButtonPlus} aria-hidden="true">
               +
             </span>
-            Nouveau bilan
+            Nouveaux coups de cœur
           </Link>
         )}
       </div>
@@ -79,7 +80,7 @@ export default function AdminBilansPage() {
       {status === 'error' && <PageError onRetry={reload} />}
 
       {status === 'ready' && (rows.length === 0 ? (
-        <p className={styles.empty}>Aucun bilan ne correspond à cette recherche.</p>
+        <p className={styles.empty}>Aucun mois ne correspond à cette recherche.</p>
       ) : (
         <>
           <div className={styles.tableHead} aria-hidden="true">
@@ -104,14 +105,14 @@ export default function AdminBilansPage() {
             pageCount={pageCount}
             shown={rows.length}
             total={total}
-            noun="bilan"
+            noun="mois"
             onPageChange={setPage}
           />
         </>
       ))}
 
       {canCreate && (
-        <Link to="/admin/bilans/nouveau" className={styles.fab} aria-label="Nouveau bilan">
+        <Link to="/admin/coups-de-coeur/nouveau" className={styles.fab} aria-label="Nouveaux coups de cœur">
           +
         </Link>
       )}

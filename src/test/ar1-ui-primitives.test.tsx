@@ -57,14 +57,14 @@ describe('AR-1 SectionHeader', () => {
   it('renders eyebrow + heading + trailing when all three are provided', () => {
     render(
       <SectionHeader
-        eyebrow="Bilan culturel"
-        heading="Tous les bilans"
+        eyebrow="Coups de cœur"
+        heading="Tous les coups de cœur"
         trailing="3 bilans"
       />,
     );
-    expect(screen.getByText('Bilan culturel')).toBeInTheDocument();
+    expect(screen.getByText('Coups de cœur')).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { name: 'Tous les bilans' }),
+      screen.getByRole('heading', { name: 'Tous les coups de cœur' }),
     ).toBeInTheDocument();
     expect(screen.getByText('3 bilans')).toBeInTheDocument();
   });

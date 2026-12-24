@@ -1,15 +1,17 @@
 import { NewsletterBlock } from '../../components/ui';
 
 /**
- * Home's "Le courrier du mois" newsletter band: the shared Salon dark card in
- * its centred 'band' layout. The form is inert — see <NewsletterBlock>.
+ * Home's newsletter band: the shared Salon dark card in its centred 'band'
+ * layout. The copy names the two e-mails a subscriber gets — the monthly bilan
+ * and the announced avis. Not every avis is announced (the editor chooses), so
+ * it must not promise each one.
  */
 export default function Newsletter() {
   return (
     <NewsletterBlock
       variant="band"
-      title="Le courrier du mois"
-      copy="Une lettre par mois, et un mot à chaque nouvel avis : les avis marquants, les découvertes et les histoires à ne pas manquer."
+      title="Votre prochain coup de cœur, par e-mail"
+      copy="Les coups de cœur chaque mois et, entre deux, de nouveaux avis."
       placeholder="votre@email.fr"
       cta="S’abonner"
     />

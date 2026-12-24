@@ -104,9 +104,9 @@ export function anApropos(over: Partial<AProposContent> = {}): AProposContent {
     portraitImage: '',
     bio: [
       'Je tiens ce carnet depuis quatre ans.',
-      'Chaque fin de mois, je rassemble ce qui a compté dans un bilan.',
+      'Chaque fin de mois, je rassemble mes coups de cœur.',
     ],
-    bioEmphasis: ['un bilan'],
+    bioEmphasis: ['mes coups de cœur'],
     quote: '« Un avis n’est jamais qu’une conversation. »',
     statsTitle: 'Cette année',
     stats: [
@@ -131,9 +131,9 @@ export function aMeSuivre(over: Partial<MeSuivreContent> = {}): MeSuivreContent 
     intro:
       'Choisissez votre endroit préféré — je poste au fil de l’eau sur les réseaux, et je résume tout une fois par mois dans la newsletter.',
     newsletter: {
-      eyebrow: 'La newsletter',
+      eyebrow: 'Par e-mail',
       title: 'Le courrier du mois',
-      copy: 'Le bilan complet, les coups de cœur et une reco rien que pour vous.',
+      copy: 'Tous les coups de cœur du mois et une reco rien que pour vous.',
       placeholder: 'votre@email.fr',
       cta: 'S’abonner',
     },
@@ -215,12 +215,12 @@ INSERT INTO page_apropos (id,eyebrow,greeting,name,intro,bio,bio_emphasis,quote,
 VALUES (1,'À propos','Bonjour, moi c’est','Marie-Zoé','J’écris sur ce que je regarde.',
  'Je tiens ce carnet depuis quatre ans.
 
-Chaque fin de mois, je rassemble ce qui a compté dans un bilan.','un bilan','« Un avis n’est jamais qu’une conversation. »','Cette année','On garde le contact ?','Le bilan du mois arrive dans votre boîte.','Me suivre →','/me-suivre');
+Chaque fin de mois, je rassemble mes coups de cœur.','mes coups de cœur','« Un avis n’est jamais qu’une conversation. »','Cette année','On garde le contact ?','Le bilan du mois arrive dans votre boîte.','Me suivre →','/me-suivre');
 
 INSERT INTO apropos_stats (position,label,value) VALUES (1,'Films & séries',63),(2,'Livres',24);
 
 INSERT INTO page_mesuivre (id,eyebrow,title,intro,newsletter_eyebrow,newsletter_title,newsletter_copy,newsletter_placeholder,newsletter_cta)
-VALUES (1,'Me suivre','On garde le contact','Choisissez votre endroit préféré — je poste au fil de l’eau sur les réseaux, et je résume tout une fois par mois dans la newsletter.','La newsletter','Le courrier du mois','Le bilan complet, les coups de cœur et une reco rien que pour vous.','votre@email.fr','S’abonner');
+VALUES (1,'Me suivre','On garde le contact','Choisissez votre endroit préféré — je poste au fil de l’eau sur les réseaux, et je résume tout une fois par mois dans la newsletter.','Par e-mail','Le courrier du mois','Tous les coups de cœur du mois et une reco rien que pour vous.','votre@email.fr','S’abonner');
 
 INSERT INTO mesuivre_socials (key,position,name,handle,glyph,url,cta)
 VALUES ('threads',1,'Threads','@mariezoe · réactions à chaud','@','https://www.threads.net/@mariezoe','Suivre'),

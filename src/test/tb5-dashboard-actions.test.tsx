@@ -99,7 +99,7 @@ describe('TB-5 dashboard actions', () => {
     renderDashboard();
     expect(await screen.findByRole('link', { name: 'Envoyer' })).toHaveAttribute(
       'href',
-      '/admin/newsletter',
+      '/admin/courrier-du-mois',
     );
   });
 

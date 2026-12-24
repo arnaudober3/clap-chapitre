@@ -35,7 +35,7 @@ describe('DEV-52 mobile drawer nav', () => {
     const dialog = within(await openDrawer());
 
     expect(dialog.getByRole('link', { name: 'Accueil' })).toHaveAttribute('href', '/');
-    for (const label of ['Bilan culturel', 'À propos', 'Me suivre']) {
+    for (const label of ['Coups de cœur', 'À propos', 'Me suivre']) {
       expect(dialog.getByRole('link', { name: label })).toBeInTheDocument();
     }
     for (const label of MEDIA) {

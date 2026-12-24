@@ -39,7 +39,7 @@ describe('AR-3 YearSection', () => {
     const latestCard = within(grid)
       .getAllByTestId('month-card')
       .find((c) =>
-        c.getAttribute('href') === `/bilan-culturel?mois=${latestBilan().id}`,
+        c.getAttribute('href') === `/coups-de-coeur?mois=${latestBilan().id}`,
       );
     expect(latestCard).toBeDefined();
     expect(
@@ -58,7 +58,7 @@ describe('AR-3 YearSection', () => {
     );
     const header = screen.getByTestId('year-header');
     expect(header).toHaveAttribute('aria-expanded', 'false');
-    expect(header).toHaveTextContent(`${currentYear.months.length} bilans`);
+    expect(header).toHaveTextContent(`${currentYear.months.length} mois`);
     expect(screen.queryByTestId('year-grid')).not.toBeInTheDocument();
     expect(screen.queryByTestId('month-card')).not.toBeInTheDocument();
   });

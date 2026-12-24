@@ -110,7 +110,7 @@ describe('ART-8 ShareMenu', () => {
       const link = within(menu).getByRole('menuitem', { name: entry.label });
       expect(link).toHaveAttribute(
         'href',
-        entry.href({ url: shareUrl, title: avis.title, excerpt: avis.excerpt }),
+        entry.href({ url: shareUrl, title: avis.title, excerpt: avis.hook }),
       );
       expect(link.getAttribute('href')).toContain(encodeURIComponent(shareUrl));
       if (entry.external) {

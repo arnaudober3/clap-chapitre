@@ -15,7 +15,7 @@ describe('AB-2 BilansToolbar', () => {
     const user = userEvent.setup();
     const { onChange } = renderToolbar();
 
-    await user.type(screen.getByLabelText('Rechercher un bilan'), 'mai');
+    await user.type(screen.getByLabelText('Rechercher un mois'), 'mai');
     expect(onChange).toHaveBeenCalledWith({ search: 'm' });
     expect(onChange).toHaveBeenCalledTimes(3);
   });
@@ -47,6 +47,6 @@ describe('AB-2 BilansToolbar', () => {
   it('reflects the query it is given', () => {
     renderToolbar({ sort: 'oldest', search: 'décembre' });
     expect(screen.getByRole('button', { name: /Plus anciens/ })).toBeInTheDocument();
-    expect(screen.getByLabelText('Rechercher un bilan')).toHaveValue('décembre');
+    expect(screen.getByLabelText('Rechercher un mois')).toHaveValue('décembre');
   });
 });

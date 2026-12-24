@@ -7,7 +7,7 @@ import styles from "./BilanCulturelArchives.module.css";
  * An archive month card: a bordered --surface card whose top is a collage of up
  * to 3 gradient PosterThumb tiles, and whose body is the serif monthLabel, an
  * `N avis` count, and — only when isLatest — a "dernier" pill. The whole card
- * deep-links to the bilan (`/bilan-culturel?mois=<id>`), not to an article. A
+ * deep-links to the bilan (`/coups-de-coeur?mois=<id>`), not to an article. A
  * month with fewer than 3 avis renders only the covers available; 0 avis renders
  * no thumbnails.
  *
@@ -28,7 +28,7 @@ export default function MonthCard({
 
   return (
     <Link
-      to={`/bilan-culturel?mois=${bilan.id}`}
+      to={`/coups-de-coeur?mois=${bilan.id}`}
       className={styles.monthCard}
       data-testid="month-card"
     >

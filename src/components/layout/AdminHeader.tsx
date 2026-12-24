@@ -169,7 +169,7 @@ export default function AdminHeader() {
         if (item.to === '/admin/articles') {
           return { ...item, badge: articles?.catalogue.total ?? 0 };
         }
-        if (item.to === '/admin/bilans') {
+        if (item.to === '/admin/coups-de-coeur') {
           return { ...item, badge: bilans?.catalogue.published ?? 0 };
         }
         return item;

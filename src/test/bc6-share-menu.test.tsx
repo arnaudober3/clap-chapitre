@@ -20,7 +20,7 @@ beforeEach(() => {
   useTestDb(SEED + OLDER);
 });
 
-function renderBilan(path = '/bilan-culturel') {
+function renderBilan(path = '/coups-de-coeur') {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <BilanCulturelPage />
@@ -39,7 +39,7 @@ describe('BC-6 ShareMenu', () => {
     renderBilan();
     const menu = await openMenu(user);
     const active = latestBilan();
-    const url = `${window.location.origin}/bilan-culturel?mois=${active.id}`;
+    const url = `${window.location.origin}/coups-de-coeur?mois=${active.id}`;
 
     // The channels, plus the leading "Copier le lien" action.
     expect(within(menu).getAllByRole('menuitem')).toHaveLength(
@@ -56,12 +56,12 @@ describe('BC-6 ShareMenu', () => {
 
   it('shares the month named in the URL when one is given', async () => {
     const user = userEvent.setup();
-    renderBilan(`/bilan-culturel?mois=${older.id}`);
+    renderBilan(`/coups-de-coeur?mois=${older.id}`);
     const menu = await openMenu(user);
 
     const link = within(menu).getByRole('menuitem', { name: 'Facebook' });
     expect(link.getAttribute('href')).toContain(
-      encodeURIComponent(`/bilan-culturel?mois=${older.id}`),
+      encodeURIComponent(`/coups-de-coeur?mois=${older.id}`),
     );
     expect(link.getAttribute('href')).not.toContain(
       encodeURIComponent(`mois=${latestBilan().id}`),

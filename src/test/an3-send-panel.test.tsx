@@ -88,9 +88,9 @@ describe('AN-3 newsletter panels', () => {
     expect(screen.getByText('La base de données est indisponible.')).toBeInTheDocument();
   });
 
-  it('reads "Envoyée" and is disabled once the edition has gone out', () => {
+  it('reads "Envoyé" and is disabled once the edition has gone out', () => {
     renderSendPanel({ sent: true });
-    const button = screen.getByRole('button', { name: 'Envoyée' });
+    const button = screen.getByRole('button', { name: 'Envoyé' });
     expect(button).toBeDisabled();
     expect(screen.queryByRole('button', { name: 'Envoyer maintenant' })).toBeNull();
     // Nothing left to test or to book once it is gone.
@@ -202,7 +202,7 @@ describe('AN-3 newsletter panels', () => {
     const scheduledAt = '2026-07-03 07:00:00'; // UTC — 09:00 Paris in July.
     const props = renderSendPanel({ schedule: { scheduledAt } });
     expect(
-      screen.getByText(new RegExp(`Programmée pour le ${instantLabel(scheduledAt)}`)),
+      screen.getByText(new RegExp(`Programmé pour le ${instantLabel(scheduledAt)}`)),
     ).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Annuler' }));
@@ -211,7 +211,7 @@ describe('AN-3 newsletter panels', () => {
 
   it('drops the booking line once the edition has been sent', () => {
     renderSendPanel({ schedule: { scheduledAt: '2026-07-03 07:00:00' }, sent: true });
-    expect(screen.queryByText(/Programmée pour le/)).toBeNull();
+    expect(screen.queryByText(/Programmé pour le/)).toBeNull();
   });
 });
 

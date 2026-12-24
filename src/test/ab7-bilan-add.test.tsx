@@ -52,9 +52,9 @@ VALUES ('2026-07',2026,7,'Juillet','Un mois','','draft','2026-07-20T09:00:00Z',0
 async function renderEditor() {
   useTestDb(SEED_SQL);
   const result = render(
-    <MemoryRouter initialEntries={['/admin/bilans/2026-07']}>
+    <MemoryRouter initialEntries={['/admin/coups-de-coeur/2026-07']}>
       <Routes>
-        <Route path="/admin/bilans/:id" element={<AdminBilanFormPage />} />
+        <Route path="/admin/coups-de-coeur/:id" element={<AdminBilanFormPage />} />
       </Routes>
     </MemoryRouter>,
   );

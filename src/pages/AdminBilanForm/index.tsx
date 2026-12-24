@@ -4,7 +4,7 @@ import HighlightCard, { type Highlight, type HighlightPatch } from './HighlightC
 import AddHighlightPicker from './AddHighlightPicker';
 import { moveByOne, moveTo } from '../../reorder';
 import { useAdminPageKicker } from '../../components/layout/adminPageMeta';
-import { useAdminBilan, useNextBilanMonth } from '../../api/admin';
+import { useAdminBilan, useNextBilanMonth, type BilanMonth } from '../../api/admin';
 import { apiGet } from '../../api/client';
 import { deleteBilan, saveBilan } from '../../api/mutations';
 import { useMutation } from '../../api/useMutation';
@@ -12,6 +12,7 @@ import { useSaved } from '../../api/useSaved';
 import { toArticle } from '../../api/map';
 import { EditorActions, PageError, PageLoading } from '../../components/ui';
 import { monthName } from '../../format';
+import { standIn, writtenAccroche } from '../../sections';
 import type { Bilan, PublishedArticle, WireArticle } from '../../../shared/content';
 import styles from './AdminBilanForm.module.css';
 
@@ -22,7 +23,8 @@ function toHighlight(item: PublishedArticle): Highlight {
     medium: item.medium,
     title: item.title,
     excerpt: item.excerpt,
-    hook: item.hook ?? '',
+    // As in the article editor: an older avis' sentence is its Accroche.
+    hook: item.hook ?? writtenAccroche(item.excerpt, item.body ?? '', item.title),
     body: item.body ?? '',
     relatedTitle: item.relatedTo?.title ?? '',
     relatedNote: item.relatedTo?.note ?? '',
@@ -32,7 +34,7 @@ function toHighlight(item: PublishedArticle): Highlight {
 
 /**
  * Admin bilan editor (design 6d desktop → 7c mobile), used for both
- * `/admin/bilans/nouveau` (empty) and `/admin/bilans/:id` (prefilled). Nothing
+ * `/admin/coups-de-coeur/nouveau` (empty) and `/admin/coups-de-coeur/:id` (prefilled). Nothing
  * is persisted in this prototype: the fields are local state and the primary
  * action simply navigates away.
  */
@@ -41,8 +43,8 @@ function BilanForm({
   nextMonth,
 }: {
   bilan?: Bilan;
-  /** The month a new bilan would cover. Absent when the catalogue is empty. */
-  nextMonth?: { id: string; year: number; month: number };
+  /** The month a new bilan covers. Absent when editing. */
+  nextMonth?: BilanMonth;
 }) {
   const navigate = useNavigate();
   const editing = bilan !== undefined;
@@ -73,8 +75,7 @@ function BilanForm({
   useAdminPageKicker(state);
 
   // The month is never typed: an existing bilan carries its own, and a new one
-  // covers the month after the newest on file. An empty catalogue has neither,
-  // and the header simply drops the suffix rather than inventing a date.
+  // covers last month.
   const month = bilan ?? nextMonth;
   const monthLabel = bilan ? bilan.monthLabel : month ? monthName(month.month) : '';
   const monthSuffix = month ? `· ${monthLabel.toLowerCase()} ${month.year}` : '';
@@ -139,7 +140,10 @@ function BilanForm({
       edits: highlights.map((item) => ({
         id: item.id,
         title: item.title.trim(),
-        excerpt: item.excerpt,
+        // Follows the Accroche, or clearing it here would leave the old one on
+        // the cards. Empty means a critique nobody has started: it stays so.
+        excerpt:
+          item.hook.trim() || (item.excerpt && standIn(item.body, item.title)),
         hook: item.hook.trim() || undefined,
         forThoseWho: item.forThoseWho.trim() || undefined,
         body: item.body.trim() || undefined,
@@ -155,7 +159,7 @@ function BilanForm({
       return;
     }
     if (!title.trim()) {
-      setInvalid('Il manque le titre du bilan.');
+      setInvalid('Il manque le titre du mois.');
       return;
     }
     setInvalid(undefined);
@@ -169,13 +173,13 @@ function BilanForm({
     setCreatedId(result.id);
     // The new address remounts the form from what was stored: not while it holds
     // an edit the save did not carry. The next save moves there instead.
-    if (!editing && unchanged()) navigate(`/admin/bilans/${result.id}`, { replace: true });
+    if (!editing && unchanged()) navigate(`/admin/coups-de-coeur/${result.id}`, { replace: true });
   }
 
   async function destroy() {
     if (!bilan) return;
     if (await remove.run(bilan.id).then(() => true, () => false)) {
-      navigate('/admin/bilans');
+      navigate('/admin/coups-de-coeur');
     }
   }
 
@@ -183,12 +187,12 @@ function BilanForm({
     <section className={styles.page} data-testid="admin-bilan-form-page" data-anim="stagger">
       <div className={styles.topbar}>
         <div className={styles.breadcrumb}>
-          <Link to="/admin/bilans" className={styles.breadcrumbLink}>
-            Bilans culturels
+          <Link to="/admin/coups-de-coeur" className={styles.breadcrumbLink}>
+            Coups de cœur
           </Link>
           <span aria-hidden="true">›</span>
           <span className={styles.breadcrumbCurrent}>
-            {editing ? bilan.title : 'Nouveau bilan'}
+            {editing ? bilan.title : 'Nouveaux coups de cœur'}
           </span>
         </div>
         <div className={styles.topbarActions}>
@@ -213,7 +217,7 @@ function BilanForm({
                 : () => void submit('published')
             }
             onDelete={editing ? destroy : undefined}
-            deleteLabel="ce bilan"
+            deleteLabel="ce mois"
             data-testid="bilan-actions"
           />
         </div>
@@ -222,7 +226,7 @@ function BilanForm({
       <div className={styles.body} data-anim="stagger">
         <div className={styles.field}>
           <label className={styles.label} htmlFor="bilan-title">
-            Titre du bilan
+            Titre du mois
             <span className={styles.labelSuffix}> {monthSuffix}</span>
           </label>
           <input
@@ -233,7 +237,7 @@ function BilanForm({
               setTitle(event.target.value);
               touch();
             }}
-            placeholder="Titre du bilan"
+            placeholder="Titre du mois"
           />
         </div>
 
@@ -287,10 +291,10 @@ function BilanForm({
 
         <div className={styles.newsletter}>
           <div className={styles.newsletterText}>
-            <p className={styles.newsletterTitle}>Générer la newsletter depuis ce bilan</p>
+            <p className={styles.newsletterTitle}>Générer le courrier du mois depuis ces coups de cœur</p>
             <p className={styles.newsletterCopy}>Un résumé automatique, à relire avant l’envoi.</p>
           </div>
-          <Link to="/admin/newsletter" className={styles.newsletterCta}>
+          <Link to="/admin/courrier-du-mois" className={styles.newsletterCta}>
             Créer<span className={styles.newsletterCtaLong}> le résumé</span> →
           </Link>
         </div>
@@ -301,7 +305,7 @@ function BilanForm({
 
 /**
  * Route entry: resolves `:id` against the bilan catalogue.
- * `/admin/bilans/nouveau` has no id and renders an empty editor, which still
+ * `/admin/coups-de-coeur/nouveau` has no id and renders an empty editor, which still
  * needs one thing from the server — the month it would cover. An unknown id
  * falls back to the listing.
  *
@@ -317,11 +321,13 @@ export default function AdminBilanFormPage() {
   if (!id) {
     if (next.status === 'loading' || next.status === 'idle') return <PageLoading />;
     if (next.status === 'error') return <PageError onRetry={next.reload} />;
+    // Last month is already written: nothing to start.
+    if (!next.data) return <Navigate to="/admin/coups-de-coeur" replace />;
     return <BilanForm nextMonth={next.data} />;
   }
 
   if (status === 'loading' || status === 'idle') return <PageLoading />;
-  if (notFound) return <Navigate to="/admin/bilans" replace />;
+  if (notFound) return <Navigate to="/admin/coups-de-coeur" replace />;
   if (!bilan) return <PageError onRetry={reload} />;
   return <BilanForm key={bilan.id} bilan={bilan} />;
 }

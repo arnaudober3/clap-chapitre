@@ -120,7 +120,7 @@ export default function AddHighlightPicker({
       {open && (
         <div className={styles.pickerPanel} role="listbox" aria-label="Choisir un avis à mettre en avant">
           {isEmpty ? (
-            <p className={styles.pickerEmpty}>Tous les avis sont déjà dans le bilan.</p>
+            <p className={styles.pickerEmpty}>Tous les avis sont déjà dans vos coups de cœur.</p>
           ) : (
             <>
               <div className={styles.pickerHeader}>

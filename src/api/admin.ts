@@ -110,6 +110,13 @@ export function useAdminArticle(id: string | undefined): Mapped<AdminArticle> {
   }));
 }
 
+/** A month with no bilan yet; `id` is 'AAAA-MM'. */
+export interface BilanMonth {
+  id: string;
+  year: number;
+  month: number;
+}
+
 export interface AdminBilanList {
   items: Bilan[];
   total: number;
@@ -117,6 +124,8 @@ export interface AdminBilanList {
   perPage: number;
   /** The month in progress, shown as its own card above the table. */
   draft?: DraftBilan;
+  /** The month a new bilan would cover — absent when there is none to start. */
+  next?: BilanMonth;
   catalogue: {
     published: number;
     drafts: number;
@@ -135,6 +144,7 @@ export function useAdminBilans(query: BilanQuery, page: number): Mapped<AdminBil
     page: number;
     perPage: number;
     draft: WireBilan | null;
+    next: BilanMonth | null;
     catalogue: { published: number; drafts: number; since: { year: number; month: number } | null };
   }>(`/api/admin/bilans?${params}`, ADMIN);
 
@@ -145,6 +155,7 @@ export function useAdminBilans(query: BilanQuery, page: number): Mapped<AdminBil
       items: payload.items.map(toBilan),
       // The endpoint only ever puts a draft there, but the type is the union.
       draft: draft?.status === 'draft' ? draft : undefined,
+      next: payload.next ?? undefined,
       catalogue: { ...payload.catalogue, since: payload.catalogue.since ?? undefined },
     };
   });
@@ -158,16 +169,9 @@ export function useAdminBilan(id: string | undefined): Mapped<Bilan> {
   return useMapped(result, (payload) => toBilan(payload.bilan));
 }
 
-/**
- * The month a new bilan would cover: the one after the newest bilan on file,
- * or — before any bilan exists — the oldest published avis's own month.
- *
- * Absent only when there is no bilan *and* no published avis to count from,
- * since guessing from the server's clock would make the form say something
- * different depending on when it was opened.
- */
-export function useNextBilanMonth(): Mapped<{ id: string; year: number; month: number } | undefined> {
-  const result = useApi<{ next: { id: string; year: number; month: number } | null }>(
+/** The month a new bilan would cover: last month. Absent once it has its bilan. */
+export function useNextBilanMonth(): Mapped<BilanMonth | undefined> {
+  const result = useApi<{ next: BilanMonth | null }>(
     '/api/admin/bilans/next',
     ADMIN,
   );

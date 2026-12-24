@@ -23,13 +23,13 @@ function renderSwitcher() {
 }
 
 describe('BC-2 MonthSwitcher', () => {
-  it('renders the "<monthLabel> <year>" H1 and a "Tous les bilans" link to /bilan-culturel/archives', () => {
+  it('renders the "<monthLabel> <year>" H1 and a "Tous les coups de cœur" link to /coups-de-coeur/archives', () => {
     const active = renderSwitcher();
     expect(bilans.length).toBeGreaterThanOrEqual(3);
     const h1 = screen.getByRole('heading', { level: 1 });
     expect(h1).toHaveTextContent(`${active.monthLabel} ${active.year}`);
-    const all = screen.getByRole('link', { name: /Tous les bilans/ });
-    expect(all).toHaveAttribute('href', '/bilan-culturel/archives');
+    const all = screen.getByRole('link', { name: /Tous les coups de cœur/ });
+    expect(all).toHaveAttribute('href', '/coups-de-coeur/archives');
   });
 
   it('renders one pill per OTHER month (linking to ?mois=<id>) and never the active month', () => {
@@ -39,7 +39,7 @@ describe('BC-2 MonthSwitcher', () => {
       const pill = screen.getByRole('link', {
         name: new RegExp(`${bilan.monthLabel} ${bilan.year}`),
       });
-      expect(pill).toHaveAttribute('href', `/bilan-culturel?mois=${bilan.id}`);
+      expect(pill).toHaveAttribute('href', `/coups-de-coeur?mois=${bilan.id}`);
     }
     // The active month is the H1, not a pill link.
     expect(

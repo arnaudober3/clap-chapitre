@@ -93,7 +93,9 @@ function renderSegments(segments: Segment[]) {
 /** The blocks to render for an avis, falling back to excerpt if needed. */
 function blocksOf(article: Article): Block[] {
   const fromBody = split(article.body ?? '');
-  const paragraphs = fromBody.length > 0 ? fromBody : split(article.excerpt);
+  // The hero already shows the Accroche: only an excerpt that differs is worth it.
+  const fallback = article.excerpt === article.hook ? '' : article.excerpt;
+  const paragraphs = fromBody.length > 0 ? fromBody : split(fallback);
   return classify(paragraphs);
 }
 

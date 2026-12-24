@@ -63,14 +63,14 @@ describe('SC-5 routing', () => {
     expect(within(page).queryByRole('heading', { level: 1 })).toBeNull();
   });
 
-  it('renders the Bilan culturel page inside the Layout for /bilan-culturel', async () => {
-    renderAt('/bilan-culturel');
+  it('renders the Coups de cœur page inside the Layout for /coups-de-coeur', async () => {
+    renderAt('/coups-de-coeur');
     // Layout chrome present (brand "et"), plus the real design-2a page. Per the
-    // design, "Bilan culturel" is an eyebrow (not a heading) — the H1 is the month.
+    // design, "Coups de cœur" is an eyebrow (not a heading) — the H1 is the month.
     expect(screen.getAllByText('et').length).toBeGreaterThan(0);
     const page = screen.getByTestId('bilan-culturel-page');
-    // "Bilan culturel" also appears as a nav link in the Layout — scope to the page eyebrow.
-    expect(await within(page).findByText('Bilan culturel')).toBeInTheDocument();
+    // "Coups de cœur" also appears as a nav link in the Layout — scope to the page eyebrow.
+    expect(await within(page).findByText('Coups de cœur')).toBeInTheDocument();
   });
 
   it('renders the AvisArchives archive inside the Layout for /archives', async () => {
@@ -82,14 +82,14 @@ describe('SC-5 routing', () => {
     ).toBeInTheDocument();
   });
 
-  it('renders the BilanCulturelArchives page inside the Layout for /bilan-culturel/archives', async () => {
-    renderAt('/bilan-culturel/archives');
+  it('renders the BilanCulturelArchives page inside the Layout for /coups-de-coeur/archives', async () => {
+    renderAt('/coups-de-coeur/archives');
     // Layout chrome present (brand "et"), plus the real design-2b page. Per the
-    // design, "Bilan culturel" is an eyebrow — the H1 is "Tous les bilans".
+    // design, "Coups de cœur" is an eyebrow — the H1 is "Tous les coups de cœur".
     expect(screen.getAllByText('et').length).toBeGreaterThan(0);
     const page = screen.getByTestId('bilan-culturel-archives-page');
     expect(
-      within(page).getByRole('heading', { level: 1, name: 'Tous les bilans' }),
+      within(page).getByRole('heading', { level: 1, name: 'Tous les coups de cœur' }),
     ).toBeInTheDocument();
   });
 

@@ -58,9 +58,9 @@ describe('AN-2 EmailPreview', () => {
 
   it('sends the reader to the month it was generated from', () => {
     renderPreview();
-    expect(screen.getByRole('link', { name: /Lire le bilan complet/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /Voir tous les coups de cœur/ })).toHaveAttribute(
       'href',
-      `/bilan-culturel?mois=${edition.id}`,
+      `/coups-de-coeur?mois=${edition.id}`,
     );
   });
 

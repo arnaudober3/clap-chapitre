@@ -1,6 +1,6 @@
 /** The editor's three tabs, each published on its own. */
 import { beforeEach, describe, expect, it } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import AdminArticleFormPage from '../pages/AdminArticleForm';
@@ -78,7 +78,7 @@ describe('AA-7 section tabs', () => {
     const user = userEvent.setup();
     renderAt('/admin/articles/un-dernier-ete');
     await user.click(await tab(/^Résumé/));
-    await user.type(screen.getByLabelText('Phrase de présentation'), 'Toute l’histoire.');
+    await user.type(screen.getByLabelText('Accroche'), 'Toute l’histoire.');
     write('<h2>La maison</h2><p>Il était une fois.</p>');
     await user.click(screen.getByRole('button', { name: 'Enregistrer le brouillon' }));
     await waitFor(async () =>
@@ -95,6 +95,48 @@ describe('AA-7 section tabs', () => {
     await user.click(await tab(/^Résumé/));
     const box = screen.getByRole('textbox', { name: 'Texte' });
     expect(within(box).getByRole('heading', { name: 'La maison' })).toBeInTheDocument();
+  });
+
+  it('offers the Accroche and the same formatting bar on the three tabs', async () => {
+    const user = userEvent.setup();
+    renderAt('/admin/articles/un-dernier-ete');
+    for (const name of [/^Critique/, /^Opinion/, /^Résumé/]) {
+      await user.click(await tab(name));
+      expect(screen.getByLabelText('Accroche')).toBeInTheDocument();
+      expect(screen.queryByLabelText('Phrase de présentation')).toBeNull();
+      const bar = screen.getByRole('toolbar', { name: 'Mise en forme' });
+      expect(within(bar).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual([
+        'Gras', 'Italique', 'Citation', 'Séparateur',
+      ]);
+    }
+  });
+
+  it('takes an older avis’ sentence as its Accroche', async () => {
+    const user = userEvent.setup();
+    renderAt('/admin/articles/contre-champs');
+    expect(await screen.findByLabelText('Accroche')).toHaveValue('Notes en cours.');
+    await user.click(screen.getByRole('button', { name: 'Enregistrer le brouillon' }));
+    await waitFor(async () =>
+      expect(
+        await db.prepare("SELECT hook, excerpt FROM articles WHERE id = 'contre-champs'").first(),
+      ).toEqual({ hook: 'Notes en cours.', excerpt: 'Notes en cours.' }),
+    );
+  });
+
+  it('never shows the opening of a text as if it were an Accroche', async () => {
+    const user = userEvent.setup();
+    renderAt('/admin/articles/contre-champs');
+    await user.clear(await screen.findByLabelText('Accroche'));
+    await user.type(screen.getByPlaceholderText('Écrivez l’avis…'), 'Une *belle* série.');
+    await user.click(screen.getByRole('button', { name: 'Enregistrer le brouillon' }));
+    await waitFor(async () =>
+      expect(
+        await db.prepare("SELECT hook, excerpt FROM articles WHERE id = 'contre-champs'").first(),
+      ).toEqual({ hook: null, excerpt: 'Une belle série.' }),
+    );
+    cleanup();
+    renderAt('/admin/articles/contre-champs');
+    expect(await screen.findByLabelText('Accroche')).toHaveValue('');
   });
 
   it('does not call it a draft save when live edits go along', async () => {

@@ -22,7 +22,7 @@ const NAV_LABELS = [
   'Séries',
   'Livres',
   'Docs',
-  'Bilan culturel',
+  'Coups de cœur',
   'À propos',
   'Me suivre',
 ];

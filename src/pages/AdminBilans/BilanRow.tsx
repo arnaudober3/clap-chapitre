@@ -17,7 +17,7 @@ export default function BilanRow({ bilan }: { bilan: PublishedBilan }) {
   return (
     <li className={styles.row} data-testid="admin-bilan-row">
       <span className={styles.titleCell}>
-        <Link to={`/admin/bilans/${bilan.id}`} className={styles.rowTitle}>
+        <Link to={`/admin/coups-de-coeur/${bilan.id}`} className={styles.rowTitle}>
           {bilan.monthLabel} {bilan.year} - {bilan.title}
         </Link>
         {bilan.mood && <span className={styles.rowSub}>{bilan.mood}</span>}
