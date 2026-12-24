@@ -4,7 +4,7 @@ import HighlightCard, { type Highlight, type HighlightPatch } from './HighlightC
 import AddHighlightPicker from './AddHighlightPicker';
 import { moveByOne, moveTo } from '../../reorder';
 import { useAdminPageKicker } from '../../components/layout/adminPageMeta';
-import { useAdminBilan, useNextBilanMonth } from '../../api/admin';
+import { useAdminBilan, useNextBilanMonth, type BilanMonth } from '../../api/admin';
 import { apiGet } from '../../api/client';
 import { deleteBilan, saveBilan } from '../../api/mutations';
 import { useMutation } from '../../api/useMutation';
@@ -41,8 +41,8 @@ function BilanForm({
   nextMonth,
 }: {
   bilan?: Bilan;
-  /** The month a new bilan would cover. Absent when the catalogue is empty. */
-  nextMonth?: { id: string; year: number; month: number };
+  /** The month a new bilan covers. Absent when editing. */
+  nextMonth?: BilanMonth;
 }) {
   const navigate = useNavigate();
   const editing = bilan !== undefined;
@@ -73,8 +73,7 @@ function BilanForm({
   useAdminPageKicker(state);
 
   // The month is never typed: an existing bilan carries its own, and a new one
-  // covers the month after the newest on file. An empty catalogue has neither,
-  // and the header simply drops the suffix rather than inventing a date.
+  // covers last month.
   const month = bilan ?? nextMonth;
   const monthLabel = bilan ? bilan.monthLabel : month ? monthName(month.month) : '';
   const monthSuffix = month ? `· ${monthLabel.toLowerCase()} ${month.year}` : '';
@@ -317,6 +316,8 @@ export default function AdminBilanFormPage() {
   if (!id) {
     if (next.status === 'loading' || next.status === 'idle') return <PageLoading />;
     if (next.status === 'error') return <PageError onRetry={next.reload} />;
+    // Last month is already written: nothing to start.
+    if (!next.data) return <Navigate to="/admin/bilans" replace />;
     return <BilanForm nextMonth={next.data} />;
   }
 

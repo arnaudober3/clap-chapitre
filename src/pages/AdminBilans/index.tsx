@@ -31,8 +31,9 @@ export default function AdminBilansPage() {
   const draft = data?.draft;
   // A bilan covers a month, and a month is only written once: while one is in
   // progress there is nothing to start, so the page offers no way to — the card
-  // above the listing already leads back to it.
-  const canCreate = draft === undefined;
+  // above the listing already leads back to it. Nor is there once last month has
+  // its bilan: the next one opens when this month is over.
+  const canCreate = draft === undefined && data?.next !== undefined;
   // "depuis mai 2025" — the endpoint sends figures, the French is built here.
   const since = counts.since
     ? `${monthName(counts.since.month).toLowerCase()} ${counts.since.year}`

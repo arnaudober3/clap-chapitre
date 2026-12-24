@@ -191,6 +191,10 @@ accepting slightly different things.
   `UNIQUE (bilan_id, position)`, `mesuivre_socials` a UNIQUE `position`: moving a
   row into an occupied slot aborts the statement. `reorder()` deletes then
   re-inserts, inside `batch()` — D1's only transaction.
+- **A new bilan covers last month**, on the Paris calendar (`_lib/bilan-month.ts`):
+  the one written in February is January's, whatever is already on file. Once
+  that month has its bilan there is nothing to start, and the listing drops its
+  "Nouveau bilan" button until the month is over.
 - Saving a bilan **also writes into `articles`**: its cards edit the avis inline.
   It never touches their medium, cover or publication, so a month cannot
   unpublish an avis as a side effect.

@@ -1,10 +1,10 @@
-import { beforeEach, describe, it, expect } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { render, screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import AdminBilanFormPage from '../pages/AdminBilanForm';
 import AdminBilansPage from '../pages/AdminBilans';
-import { aBilan, anArticle } from './fixtures';
+import { aBilan, anArticle, SEED } from './fixtures';
 import { useTestDb } from './api-server';
 
 /**
@@ -61,7 +61,13 @@ const draft = aBilan({
 });
 
 beforeEach(async () => {
+  // A new bilan covers last month: in September, August.
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-09-10T12:00:00Z') });
   await useTestDb(DRAFT);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 function renderAt(path: string) {
@@ -115,8 +121,6 @@ describe('AB-5 bilan form — creation', () => {
 
   it('creates the month it was offered, at its AAAA-MM id', async () => {
     const user = userEvent.setup();
-    // The file's own seed, which puts a draft month at 2026-07 — so the month
-    // on offer for a new bilan is the one after it.
     const db = await useTestDb(DRAFT);
     renderAt('/admin/bilans/nouveau');
     await screen.findByTestId('admin-bilan-form-page');
@@ -124,8 +128,7 @@ describe('AB-5 bilan form — creation', () => {
     await user.type(screen.getByLabelText(/Titre du bilan/), 'Le mois des départs');
     await user.click(screen.getByRole('button', { name: 'Publier' }));
 
-    // The month is never typed: it is the one after the newest on file, which
-    // SEED puts at 2026-07.
+    // The month is never typed: it is last month.
     await waitFor(async () => {
       const row = await db
         .prepare("SELECT title, year, month, status FROM bilans WHERE id = '2026-08'")
@@ -137,6 +140,27 @@ describe('AB-5 bilan form — creation', () => {
         status: 'published',
       });
     });
+  });
+});
+
+describe('AB-5 bilan form — last month already written', () => {
+  beforeEach(async () => {
+    await useTestDb(SEED); // July, published
+  });
+
+  it('goes back to the listing, which offers nothing to start', async () => {
+    vi.setSystemTime(new Date('2026-08-10T12:00:00Z'));
+    renderAt('/admin/bilans/nouveau');
+
+    expect(await screen.findByTestId('admin-bilans-page')).toBeInTheDocument();
+    await screen.findAllByTestId('admin-bilan-row');
+    expect(screen.queryAllByRole('link', { name: 'Nouveau bilan' })).toHaveLength(0);
+  });
+
+  it('is offered again once the month is over', async () => {
+    renderAt('/admin/bilans');
+    await screen.findAllByTestId('admin-bilan-row');
+    expect(screen.getAllByRole('link', { name: 'Nouveau bilan' })).not.toHaveLength(0);
   });
 });
 

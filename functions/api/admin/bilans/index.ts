@@ -1,11 +1,14 @@
 /**
- * GET  /api/admin/bilans → 200 { items, total, page, perPage, draft, catalogue }
+ * GET  /api/admin/bilans → 200 { items, total, page, perPage, draft, next, catalogue }
  * POST /api/admin/bilans → 201 { id } | 409
  *
  * The back-office bilans listing. `items` holds only published months: the month
  * in progress gets its own card above the table, so it is returned separately as
  * `draft` rather than being paginated in with the rest — and it must not
  * disappear when the editor searches.
+ *
+ * `next` is the month a new bilan would cover, or null when there is none to
+ * start — the page then offers no way to.
  *
  * `catalogue.since` is the oldest published month, which the page renders as
  * "depuis mai 2025". It travels as `{ month, year }`, not as that sentence: the
@@ -14,6 +17,7 @@
  * Behind the admin JWT.
  */
 import { requireAdminDb } from '../../../_lib/admin';
+import { nextBilanMonth } from '../../../_lib/bilan-month';
 import { cardEdits, insertBilan, mediaOf, selection } from '../../../_lib/bilan-write';
 import { BodyError, MalformedBody, readJson } from '../../../_lib/body';
 import {
@@ -92,6 +96,8 @@ export const onRequestGet: Handler = async ({ request, env }) => {
       db.prepare('SELECT bilan_id, medium, count FROM bilan_counts'),
     ]);
 
+    const next = await nextBilanMonth(db);
+
     const chips = groupCounts(counts.results);
     const summary = catalogue.results[0] ?? {};
     // Ids are 'AAAA-MM', so the smallest string is the oldest month — no date
@@ -106,6 +112,7 @@ export const onRequestGet: Handler = async ({ request, env }) => {
       draft: draft.results[0]
         ? rowToBilan(draft.results[0], chips.get(String(draft.results[0].id)) ?? {})
         : null,
+      next,
       catalogue: {
         published: Number(summary.published ?? 0),
         drafts: Number(summary.drafts ?? 0),
