@@ -43,13 +43,13 @@ describe('ART-2 breadcrumb', () => {
     renderHero(bilanAvis, juillet);
     const nav = breadcrumb();
 
-    const lead = within(nav).getByRole('link', { name: 'Bilan culturel' });
-    expect(lead).toHaveAttribute('href', '/bilan-culturel');
+    const lead = within(nav).getByRole('link', { name: 'Coups de cœur' });
+    expect(lead).toHaveAttribute('href', '/coups-de-coeur');
 
     const month = within(nav).getByRole('link', {
       name: `${juillet.monthLabel} ${juillet.year}`,
     });
-    expect(month).toHaveAttribute('href', `/bilan-culturel?mois=${juillet.id}`);
+    expect(month).toHaveAttribute('href', `/coups-de-coeur?mois=${juillet.id}`);
 
     // The medium crumb is plain text, not a link.
     const current = within(nav).getByText('Films');
@@ -64,14 +64,14 @@ describe('ART-2 breadcrumb', () => {
     expect(links).toHaveLength(1);
     expect(links[0]).toHaveTextContent('Films');
     expect(links[0]).toHaveAttribute('href', '/archives/films');
-    expect(within(nav).queryByText('Bilan culturel')).toBeNull();
+    expect(within(nav).queryByText('Coups de cœur')).toBeNull();
   });
 
   it('points the mobile back link at the same target as the month crumb', () => {
     const { unmount } = renderHero(bilanAvis, juillet);
     expect(
       screen.getByRole('link', { name: `‹ ${juillet.monthLabel} ${juillet.year}` }),
-    ).toHaveAttribute('href', `/bilan-culturel?mois=${juillet.id}`);
+    ).toHaveAttribute('href', `/coups-de-coeur?mois=${juillet.id}`);
     unmount();
 
     renderHero(feedAvis);

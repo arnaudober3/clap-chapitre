@@ -21,23 +21,28 @@ function renderAt(path: string) {
 }
 
 describe('AN-5 admin newsletter routing', () => {
-  it('renders the newsletter inside the admin shell at /admin/newsletter', async () => {
-    renderAt('/admin/newsletter');
+  it('renders the newsletter inside the admin shell at /admin/courrier-du-mois', async () => {
+    renderAt('/admin/courrier-du-mois');
     expect(await screen.findByTestId('admin-newsletter-page')).toBeInTheDocument();
     expect(screen.queryByTestId('admin-not-found-page')).toBeNull();
     expect(screen.queryByTestId('not-found-page')).toBeNull();
   });
 
-  it('marks the rail entry as the current section', async () => {
+  it('follows the address it had as "Newsletter"', async () => {
     renderAt('/admin/newsletter');
+    expect(await screen.findByTestId('admin-newsletter-page')).toBeInTheDocument();
+  });
+
+  it('marks the rail entry as the current section', async () => {
+    renderAt('/admin/courrier-du-mois');
     const active = screen
-      .getAllByRole('link', { name: 'Newsletter' })
+      .getAllByRole('link', { name: 'Courrier du mois' })
       .filter((link) => link.getAttribute('aria-current') === 'page');
     expect(active.length).toBeGreaterThan(0);
   });
 
   it('hands the edition month to the shell top bar for mobile', async () => {
-    renderAt('/admin/newsletter');
+    renderAt('/admin/courrier-du-mois');
     const header = within(screen.getByRole('banner'));
     expect(
       await header.findAllByText(`Édition ${editionLabel(aBilan())}`),

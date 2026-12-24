@@ -88,13 +88,13 @@ describe('ART-6 ArticlePage', () => {
     ).toBeInTheDocument();
     const nav = screen.getByRole('navigation', { name: 'Fil d’Ariane' });
     expect(
-      within(nav).getByRole('link', { name: 'Bilan culturel' }),
-    ).toHaveAttribute('href', '/bilan-culturel');
+      within(nav).getByRole('link', { name: 'Coups de cœur' }),
+    ).toHaveAttribute('href', '/coups-de-coeur');
     expect(
       within(nav).getByRole('link', {
         name: `${juillet.monthLabel} ${juillet.year}`,
       }),
-    ).toHaveAttribute('href', `/bilan-culturel?mois=${juillet.id}`);
+    ).toHaveAttribute('href', `/coups-de-coeur?mois=${juillet.id}`);
   });
 
   it('re-renders in place when a related card is clicked', async () => {

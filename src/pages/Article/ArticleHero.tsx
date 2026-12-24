@@ -39,7 +39,7 @@ export default function ArticleHero({
   const archiveHref = `/archives/${MEDIUM_TO_SEGMENT[article.medium]}`;
   // The mobile back link targets the same place as the second desktop crumb —
   // the owning month, or the medium archive for a feed-only avis.
-  const backHref = bilan ? `/bilan-culturel?mois=${bilan.id}` : archiveHref;
+  const backHref = bilan ? `/coups-de-coeur?mois=${bilan.id}` : archiveHref;
   const backLabel = bilan
     ? `${bilan.monthLabel} ${bilan.year}`
     : archiveLabel(article.medium);
@@ -49,8 +49,8 @@ export default function ArticleHero({
       <nav className={styles.breadcrumb} aria-label="Fil d’Ariane">
         {bilan ? (
           <>
-            <Link className={styles.crumbLead} to="/bilan-culturel">
-              Bilan culturel
+            <Link className={styles.crumbLead} to="/coups-de-coeur">
+              Coups de cœur
             </Link>
             <span className={styles.crumbSep} aria-hidden="true">
               ›

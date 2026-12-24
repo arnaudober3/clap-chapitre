@@ -1,5 +1,6 @@
+import { accrocheOf } from '../../sections';
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useArticleView } from '../../api/content';
 import { mediaUrl } from '../../api/mutations';
 import { useSetActiveMedium } from '../../components/layout/activeMedium';
@@ -39,6 +40,8 @@ import styles from './Article.module.css';
  */
 export default function ArticlePage() {
   const { id } = useParams<{ id: string }>();
+  // Set by the e-mails: the tab they were sent for.
+  const linked = useSearchParams()[0].get('section');
   // Kept with the article it was made on, so the next avis opens on its first tab.
   const [choice, setChoice] = useState<{ id?: string; kind: SectionKind }>();
   const { data, status, notFound, reload } = useArticleView(id);
@@ -99,7 +102,7 @@ export default function ArticlePage() {
   const selected =
     choice && choice.id === id && kinds.includes(choice.kind)
       ? choice.kind
-      : (kinds[0] ?? 'critique');
+      : (kinds.find((kind) => kind === linked) ?? kinds[0] ?? 'critique');
   const section = sections.find((entry) => entry.kind === selected);
   const tabbed = sections.length > 0;
   const image = article.cover ? `${SITE_URL}${mediaUrl(article.cover)}` : undefined;
@@ -116,7 +119,7 @@ export default function ArticlePage() {
     <article className={styles.page} data-testid="article-page" data-anim="stagger">
       <Seo
         title={article.title}
-        description={article.excerpt}
+        description={accrocheOf(article)}
         path={`/article/${article.id}`}
         image={image}
         type="article"
@@ -125,7 +128,12 @@ export default function ArticlePage() {
       <ArticleHero
         article={
           section
-            ? { ...article, date: section.date, readingTime: section.readingTime }
+            ? {
+                ...article,
+                hook: section.hook,
+                date: section.date,
+                readingTime: section.readingTime,
+              }
             : article
         }
         bilan={bilan}

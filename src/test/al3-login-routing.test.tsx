@@ -32,7 +32,7 @@ describe('AL-3 admin route guard', () => {
   });
 
   it('guards the editors and the admin 404 alike', () => {
-    for (const path of ['/admin/articles/nouveau', '/admin/bilans/nouveau', '/admin/nawak']) {
+    for (const path of ['/admin/articles/nouveau', '/admin/coups-de-coeur/nouveau', '/admin/nawak']) {
       signOutBeforeRender();
       const { unmount } = renderAt(path);
       expect(screen.getByTestId('admin-login-page')).toBeInTheDocument();
@@ -42,7 +42,7 @@ describe('AL-3 admin route guard', () => {
 
   it('lets a signed-in editor through to the real page', async () => {
     window.localStorage.setItem(TOKEN_KEY, await signTestToken());
-    renderAt('/admin/newsletter');
+    renderAt('/admin/courrier-du-mois');
     expect(screen.getByTestId('admin-newsletter-page')).toBeInTheDocument();
     expect(screen.queryByTestId('admin-login-page')).toBeNull();
   });

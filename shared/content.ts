@@ -35,7 +35,7 @@ export type SectionStates = Record<SectionKind, 'published' | 'draft' | 'empty'>
 export interface AdminSection {
   kind: SecondaryKind;
   status: 'draft' | 'published';
-  /** The sentence that introduces it in the lists. */
+  /** Its Accroche — or, published without one, the opening of its text. */
   excerpt: string;
   /** Restricted Markdown — see `src/richtext.ts`. */
   body: string;
@@ -46,6 +46,8 @@ export interface WireSection {
   kind: SecondaryKind;
   /** ISO day. */
   publishedAt: string;
+  /** As in `AdminSection`. */
+  excerpt: string;
   body: string;
 }
 
@@ -56,6 +58,8 @@ export interface Section {
   date: string;
   /** e.g. "3 min de lecture". */
   readingTime: string;
+  /** Its Accroche, when one was written. */
+  hook?: string;
   body: string;
 }
 
@@ -68,7 +72,7 @@ interface BaseArticle {
   id: string;
   title: string;
   medium: Medium;
-  /** Short teaser shown in feeds and cards. */
+  /** Stands in for the Accroche when there is none — see `accrocheOf`. */
   excerpt: string;
   /** Cover art reference — a CSS gradient placeholder for now. */
   cover: string;
@@ -81,7 +85,7 @@ interface BaseArticle {
   comments: number;
   /** View count. Not surfaced publicly — the admin listing shows it. */
   views: number;
-  /** Italic question line under the title (hero uses it). */
+  /** The Accroche: the line that introduces the avis everywhere. */
   hook?: string;
   /** The "Pour ceux qui…" one-liner (hero uses it). */
   forThoseWho?: string;

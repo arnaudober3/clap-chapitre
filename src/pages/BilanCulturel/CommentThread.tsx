@@ -140,7 +140,7 @@ export default function CommentThread({
           excerpt={bilan.mood}
           targetType="bilan"
           targetId={bilan.id}
-          path={`/bilan-culturel?mois=${bilan.id}`}
+          path={`/coups-de-coeur?mois=${bilan.id}`}
           triggerClassName={styles.socialButton}
           data-testid="bilan-share"
         />

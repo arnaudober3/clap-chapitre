@@ -6,7 +6,7 @@
  * nothing at all — not a filtered version. The rest checks that the query
  * parameters really reach the SQL, which is the half a page test cannot see.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createTestDb } from './d1';
 import { SEED } from './fixtures';
 import { signTestToken, TEST_ENV } from './api-server';
@@ -170,55 +170,36 @@ describe('DB-4 /api/admin/bilans', () => {
     });
   });
 
-  it('derives the next month from the highest id, rolling over December', async () => {
-    const july = await adminBilan({
-      request: await get('/api/admin/bilans/next'),
-      env: env(),
-      params: { id: 'next' },
-    });
-    expect((await json<{ next: { id: string } }>(july)).next.id).toBe('2026-08');
+  /** What a new bilan would cover, the clock being at `now`. */
+  async function nextAt(now: string, sql: string) {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(now) });
+    try {
+      const response = await adminBilan({
+        request: await get('/api/admin/bilans/next'),
+        env: env(sql),
+        params: { id: 'next' },
+      });
+      return (await json<{ next: { id: string } | null }>(response)).next;
+    } finally {
+      vi.useRealTimers();
+    }
+  }
 
-    const december = await adminBilan({
-      request: await get('/api/admin/bilans/next'),
-      env: env(`INSERT INTO bilans (id,year,month,month_label,title,status,published_at,views,likes)
-                VALUES ('2026-12',2026,12,'Décembre','Le mois des listes','published','2027-01-02',0,0);`),
-      params: { id: 'next' },
-    });
-    expect((await json<{ next: { id: string } }>(december)).next).toMatchObject({
-      id: '2027-01',
-      year: 2027,
-      month: 1,
-    });
+  it('offers last month, whatever is on file', async () => {
+    expect(await nextAt('2026-02-10T12:00:00Z', '')).toEqual({ id: '2026-01', year: 2026, month: 1 });
+    expect(await nextAt('2026-01-10T12:00:00Z', '')).toEqual({ id: '2025-12', year: 2025, month: 12 });
+    // SEED stops at July: the months since are not made up for, one at a time.
+    expect(await nextAt('2026-10-10T12:00:00Z', SEED)).toMatchObject({ id: '2026-09' });
   });
 
-  it('has no next month to offer on an empty catalogue', async () => {
-    const response = await adminBilan({
-      request: await get('/api/admin/bilans/next'),
-      env: env(''),
-      params: { id: 'next' },
-    });
-    // Null rather than a guess from the server's clock, which would make the
-    // form say something different depending on when it was opened.
-    expect((await json<{ next: unknown }>(response)).next).toBeNull();
+  it('reads the month on the Paris calendar', async () => {
+    // Already the 1st of September there.
+    expect(await nextAt('2026-08-31T22:30:00Z', '')).toMatchObject({ id: '2026-08' });
+    expect(await nextAt('2026-08-31T21:30:00Z', '')).toMatchObject({ id: '2026-07' });
   });
 
-  it('offers the oldest published avis\'s month for the very first bilan', async () => {
-    const response = await adminBilan({
-      request: await get('/api/admin/bilans/next'),
-      env: env(`
-        INSERT INTO articles (id,title,medium,excerpt,cover,author,status,published_at,likes,views)
-        VALUES ('un-dernier-ete','Un dernier été','film','','','Marie-Zoé','published','2026-07-18',0,0),
-               ('l-annee-de-la-pluie','L’année de la pluie','livre','','','Marie-Zoé','published','2026-05-04',0,0);
-      `),
-      params: { id: 'next' },
-    });
-    // No bilan exists yet, so there is no id to roll forward from — the first
-    // bilan should cover the oldest avis on file, not the newest.
-    expect((await json<{ next: { id: string } }>(response)).next).toMatchObject({
-      id: '2026-05',
-      year: 2026,
-      month: 5,
-    });
+  it('has nothing to offer once last month has its bilan', async () => {
+    expect(await nextAt('2026-08-10T12:00:00Z', SEED)).toBeNull();
   });
 });
 

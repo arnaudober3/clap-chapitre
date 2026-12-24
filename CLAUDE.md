@@ -8,6 +8,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 (Marie-Zoé) reviews works across four **media**: films, séries, livres, docs. All
 UI copy is in French.
 
+**"Coups de cœur" on screen, `bilan` in the code.** The monthly selection was called
+"Bilan culturel"; the wording and the addresses changed (`/coups-de-coeur`,
+`/admin/coups-de-coeur`), the tables, API routes, types and test ids did not. One
+month is "un mois" on screen: "un coup de cœur" is one avis in it. The old
+addresses redirect (`functions/_middleware.ts`, `RenamedRoute` in `src/App.tsx`)
+because e-mails already sent carry them.
+
 **Every page reads its content from the D1 database**, through the Pages
 Functions in `functions/api/`. The database ships **empty**: the site knows how
 to render its empty states, and the editor fills it herself. There is a
@@ -31,7 +38,7 @@ trend's points, from those tables at read time.
 **An article has three sections — critique, opinion, résumé — each written and
 published on its own.** The critique *is* the avis row (`articles`: hook, body,
 "pour ceux qui"); the opinion and the résumé live in `article_sections`, a
-sentence and a rich text each. `articles.status`/`published_at` describe the
+Accroche and a rich text each. `articles.status`/`published_at` describe the
 **whole article**: live as soon as one section is, dated by the first published
 one in the order critique, opinion, résumé — the one that also gives the cards
 their excerpt. `critique_held = 1` marks an article that is live without its
@@ -45,6 +52,13 @@ is what masks a held critique's texts; a public query on the table would leak a
 draft. The back-office does the opposite, and must: a bilan save writes back what
 it read, so masked values would erase the critique being written.
 
+**The Accroche is the one sentence that introduces an article** — cards, home,
+shares, search results, e-mails (`accrocheOf` in `src/sections.ts`). It is
+`articles.hook` for the critique and `article_sections.excerpt` for the other two.
+`articles.excerpt` has no field any more: a save fills it with the Accroche or,
+failing that, the opening of the text, because it is NOT NULL and feeds the cards
+of an article that has none.
+
 The rich text is a Markdown subset (`src/richtext.ts`: `## `, `- `, `> `, `---`,
 `**`, `_`, `[text](url)`), parsed to a tree that `RichText` renders and the editor
 turns into DOM nodes — never `innerHTML`. The critique's body keeps its own
@@ -56,7 +70,8 @@ Three actions, not one, in every editor (`src/components/ui/EditorActions`):
 not express the difference, and a draft going live because "Enregistrer" was the
 only control on screen is exactly the mistake this prevents.
 
-**The newsletter sends real e-mail**, through Resend. "Le courrier du mois" is
+**The newsletter sends real e-mail**, through Resend. On screen it is always "le
+courrier du mois" (`/admin/courrier-du-mois`); `newsletter` is the code's word. "Le courrier du mois" is
 generated from a bilan (`src/newsletter.ts` client-side, `functions/_lib/
 newsletter-email.ts` server-side — the same shape, deliberately duplicated
 rather than shared across the `src`/`functions` boundary). Visitors subscribe
@@ -64,13 +79,16 @@ and unsubscribe for real (`/api/newsletter/subscribe`, `/api/newsletter/
 unsubscribe`, the latter reached from `/desinscription?token=...`); the admin
 can send now, send a test to a private address, or schedule a send for later
 (Europe/Paris local time, converted to UTC — `functions/_lib/schedule.ts`).
-A published avis can also be **announced** — one
-e-mail per avis, at most once, ever (`article_announcements`, keyed on the avis,
-claimed *before* sending; only a send where nothing went out gives the slot
-back). It is never a side effect of a save: the editor ticks « Prévenir les
-abonné·es » and the form calls `announce/:articleId` *after* a save that leaves
-the avis published, so a misclicked Publier mails nobody and a failed mail
-never fails a save. **The avis proof copy is local and Preview only**:
+A published section can also be **announced** — one e-mail
+per critique, opinion or résumé, carrying its Accroche and never its text
+(`functions/_lib/announcement.ts`), at most once each, ever
+(`article_announcements`, keyed on the avis and the section, claimed *before*
+sending; only a send where nothing went out gives the slot back). It is never a
+side effect of a save: the editor ticks « Envoyer … aux abonné·es » and the form
+calls `announce/:articleId` *after* a save that leaves **the section on screen**
+published, so a misclicked Publier mails nobody and a failed mail never fails a
+save. Its link opens the page
+on that tab (`?section=`). **The avis proof copy is local and Preview only**:
 `announce-test/:articleId` answers 404 unless `NEWSLETTER_TEST_SENDS=1`, and
 `GET /api/admin/articles/:id` carries `testSends` so the field disappears with
 it — production leaves the variable unset. The bilan's `test/:bilanId` is not
@@ -155,7 +173,7 @@ POST   /api/admin/newsletter/test/:bilanId                      sends one proof 
 POST   /api/admin/newsletter/schedule/:bilanId                  books a future send → 201 | 422 | 409
 DELETE /api/admin/newsletter/schedule/:bilanId                  cancels a booking → 204
 POST   /api/admin/newsletter/dispatch                           fires due sends; X-Cron-Secret, not the admin JWT
-POST   /api/admin/newsletter/announce/:articleId                mails one avis to every subscriber, once → 201 | 404 | 409 | 502
+POST   /api/admin/newsletter/announce/:articleId                mails one { section } to every subscriber, once → 201 | 404 | 409 | 502
 POST   /api/admin/newsletter/announce-test/:articleId           one proof copy of that announcement → 200 (404 without NEWSLETTER_TEST_SENDS)
 ```
 
@@ -191,6 +209,10 @@ accepting slightly different things.
   `UNIQUE (bilan_id, position)`, `mesuivre_socials` a UNIQUE `position`: moving a
   row into an occupied slot aborts the statement. `reorder()` deletes then
   re-inserts, inside `batch()` — D1's only transaction.
+- **A new bilan covers last month**, on the Paris calendar (`_lib/bilan-month.ts`):
+  the one written in February is January's, whatever is already on file. Once
+  that month has its bilan there is nothing to start, and the listing drops its
+  "Nouveaux coups de cœur" button until the month is over.
 - Saving a bilan **also writes into `articles`**: its cards edit the avis inline.
   It never touches their medium, cover or publication, so a month cannot
   unpublish an avis as a side effect.
@@ -285,7 +307,9 @@ audience events (`view_hits`, `share_hits`) the dashboard now reads, and
 `newsletter_sends`, and `migrations/0006_annonce-avis.sql` adds
 `article_announcements` (no foreign key: the history outlives a deleted avis), and
 `migrations/0007_sections.sql` adds `article_sections`, `articles.critique_held` and
-the `published_articles` view. Its decisions, worth knowing before changing a query:
+the `published_articles` view, and `migrations/0008_coups-de-coeur.sql` rewords two
+default texts and `migrations/0009_courrier-du-mois.sql` a third, and
+`migrations/0010_annonce-par-section.sql` keys the announcements on the section. Its decisions, worth knowing before changing a query:
 
 - **One `articles` table** for the feed avis and the bilan ones alike. The
   prototype kept two sets, which is why an avis could be reachable at
@@ -368,7 +392,7 @@ also typechecks `src/`. Widen those interfaces as queries need more of the API.
 - `/article/:id` → `ArticlePage`.
 - `/archives` → redirects to `/archives/films`; `/archives/:medium` is always
   medium-filtered via the URL.
-- `/bilan-culturel`, `/bilan-culturel/archives`, `/a-propos`, `/me-suivre`,
+- `/coups-de-coeur`, `/coups-de-coeur/archives`, `/a-propos`, `/me-suivre`,
   `/desinscription?token=...` (where a newsletter unsubscribe link lands), and
   a `*` NotFound.
 
@@ -420,7 +444,7 @@ Cross-page reusable primitives live in `src/components/ui/` (barrel-exported fro
 ## Conventions
 
 - Test files are named by feature-area prefix + subtask number (e.g. `art*` =
-  Article, `bc*` = Bilan culturel, `ap*` = À propos, `ms*` = Me suivre, `sc*` =
+  Article, `bc*` = Coups de cœur, `ap*` = À propos, `ms*` = Me suivre, `sc*` =
   scaffold, `ar*` = archives, `al*` = auth/login, `db*` = database, `wr*` =
   writes). Match the existing prefix when adding tests.
 - **The suite runs real SQL.** `src/test/d1.ts` builds an in-memory SQLite

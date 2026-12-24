@@ -5,6 +5,7 @@ import { useAdminPageKicker } from "../../components/layout/adminPageMeta";
 import { useAPropos, type AProposContent } from "../../api/content";
 import { saveApropos } from "../../api/mutations";
 import { useMutation } from "../../api/useMutation";
+import { useSaved } from "../../api/useSaved";
 import { EditorActions, PageError, PageLoading } from "../../components/ui";
 import {
   aproposFormValues,
@@ -42,7 +43,7 @@ export default function AdminAProposPage() {
 
 function AProposForm({ content }: { content: AProposContent }) {
   const [values, setValues] = useState<AProposFormValues>(() => aproposFormValues(content));
-  const [saved, setSaved] = useState(false);
+  const { saved, touch, watch, setSaved } = useSaved();
   // The portrait lives beside `values`: it belongs to the row, not to the
   // five fields `AProposFormValues` was drawn around. Its alt text is not
   // edited here any more — `Hero.tsx` fixes it in code.
@@ -56,7 +57,7 @@ function AProposForm({ content }: { content: AProposContent }) {
   /** Any edit invalidates the "Enregistré" line — it describes the last save. */
   function patch(next: Partial<AProposFormValues>) {
     setValues((previous) => ({ ...previous, ...next }));
-    setSaved(false);
+    touch();
   }
 
   function patchStat(index: number, next: Partial<YearStatField>) {
@@ -66,11 +67,12 @@ function AProposForm({ content }: { content: AProposContent }) {
         position === index ? { ...row, ...next } : row,
       ),
     }));
-    setSaved(false);
+    touch();
   }
 
   async function submit() {
-    if (await save.run(aproposPayload(content, values, portrait))) setSaved(true);
+    const unchanged = watch();
+    if (await save.run(aproposPayload(content, values, portrait))) setSaved(unchanged());
   }
 
   return (
@@ -101,7 +103,7 @@ function AProposForm({ content }: { content: AProposContent }) {
             value={portrait}
             onChange={(key) => {
               setPortrait(key);
-              setSaved(false);
+              touch();
             }}
           />
           <div className={styles.identityFields}>

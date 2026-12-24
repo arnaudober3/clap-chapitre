@@ -9,6 +9,7 @@
  * Pure functions: no hooks, no fetch, nothing to mock in a test.
  */
 import { editedLabel, longDate } from '../format';
+import { writtenAccroche } from '../sections';
 import { readingTime } from '../richtext';
 import type {
   Article,
@@ -31,10 +32,12 @@ export function toPublishedArticle(wire: WirePublishedArticle): PublishedArticle
 }
 
 /** A published opinion or résumé, with the byline its tab gives the hero. */
-export function toSection(wire: WireSection): Section {
+export function toSection(wire: WireSection, title: string): Section {
   return {
     kind: wire.kind,
     body: wire.body,
+    // Without an Accroche the excerpt is the text's own opening, just below.
+    hook: writtenAccroche(wire.excerpt, wire.body, title) || undefined,
     date: longDate(wire.publishedAt),
     readingTime: readingTime(wire.body),
   };

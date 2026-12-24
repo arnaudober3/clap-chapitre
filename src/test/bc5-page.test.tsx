@@ -16,7 +16,7 @@ function renderAt(path: string) {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <Routes>
-        <Route path="/bilan-culturel" element={<BilanCulturelPage />} />
+        <Route path="/coups-de-coeur" element={<BilanCulturelPage />} />
       </Routes>
     </MemoryRouter>,
   );
@@ -27,8 +27,8 @@ describe('BC-5 BilanCulturelPage', () => {
     useTestDb(SEED + OLDER);
   });
 
-  it('shows the latest month H1 and its medium sections at /bilan-culturel', async () => {
-    renderAt('/bilan-culturel');
+  it('shows the latest month H1 and its medium sections at /coups-de-coeur', async () => {
+    renderAt('/coups-de-coeur');
     const page = await screen.findByTestId('bilan-culturel-page');
     const h1 = await within(page).findByRole('heading', { level: 1 });
     expect(h1).toHaveTextContent('Juillet 2026');
@@ -44,7 +44,7 @@ describe('BC-5 BilanCulturelPage', () => {
   });
 
   it('shows an older month H1 and its reviews at ?mois=<older id>, not the latest', async () => {
-    renderAt('/bilan-culturel?mois=2026-05');
+    renderAt('/coups-de-coeur?mois=2026-05');
     const h1 = await screen.findByRole('heading', { level: 1 });
     expect(h1).toHaveTextContent('Mai 2026');
     expect(h1).not.toHaveTextContent('Juillet 2026');
@@ -58,7 +58,7 @@ describe('BC-5 BilanCulturelPage', () => {
     // The endpoint answers 404 for a month that is not there; the page asks for
     // the newest one rather than showing a dead end, since ?mois= comes from a
     // link that may simply have aged.
-    expect(() => renderAt('/bilan-culturel?mois=2099-13')).not.toThrow();
+    expect(() => renderAt('/coups-de-coeur?mois=2099-13')).not.toThrow();
     const h1 = await screen.findByRole('heading', { level: 1 });
     expect(h1).toHaveTextContent('Juillet 2026');
   });
@@ -67,8 +67,8 @@ describe('BC-5 BilanCulturelPage', () => {
     // An empty database — which is what the site ships with — rather than a
     // stubbed module.
     useTestDb();
-    renderAt('/bilan-culturel');
-    expect(await screen.findByText('Aucun bilan pour l’instant.')).toBeInTheDocument();
+    renderAt('/coups-de-coeur');
+    expect(await screen.findByText('Aucun coup de cœur pour l’instant.')).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Films' })).not.toBeInTheDocument();
   });
 });

@@ -7,8 +7,8 @@ import styles from "./BilanCulturel.module.css";
 const DESKTOP_QUERY = "(min-width: 1024px)";
 
 /**
- * Bilan culturel header: eyebrow, active month as an H1 (▾ caret), then a
- * pill row of the other months plus an always-visible "Tous les bilans →"
+ * Coups de cœur header: eyebrow, active month as an H1 (▾ caret), then a
+ * pill row of the other months plus an always-visible "Tous les coups de cœur →"
  * link ("Tous →" on mobile). The active month never gets a pill.
  */
 export default function MonthSwitcher({
@@ -86,7 +86,7 @@ export default function MonthSwitcher({
 
   return (
     <header className={styles.header}>
-      <p className={styles.eyebrow}>Bilan culturel</p>
+      <p className={styles.eyebrow}>Coups de cœur</p>
       <h1 className={styles.headerTitle}>
         {active.monthLabel} {active.year}
       </h1>
@@ -96,14 +96,14 @@ export default function MonthSwitcher({
           {others.map((bilan) => (
             <Link
               key={bilan.id}
-              to={`/bilan-culturel?mois=${bilan.id}`}
+              to={`/coups-de-coeur?mois=${bilan.id}`}
               className={styles.pill}
             >
               {bilan.monthLabel} {bilan.year}
             </Link>
           ))}
-          <Link to="/bilan-culturel/archives" className={styles.allBilans}>
-            <span className={styles.allBilansFull}>Tous les bilans</span>
+          <Link to="/coups-de-coeur/archives" className={styles.allBilans}>
+            <span className={styles.allBilansFull}>Tous les coups de cœur</span>
             <span className={styles.allBilansShort}>Tous</span> →
           </Link>
         </div>

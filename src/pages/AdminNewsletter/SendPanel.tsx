@@ -140,7 +140,7 @@ export default function SendPanel({
         onClick={onSend}
         disabled={sent || sendPending}
       >
-        {sent ? 'Envoyée' : sendPending ? 'Envoi…' : 'Envoyer maintenant'}
+        {sent ? 'Envoyé' : sendPending ? 'Envoi…' : 'Envoyer maintenant'}
       </button>
       {sendError && (
         <p className={styles.actionError} role="alert">
@@ -286,7 +286,7 @@ export default function SendPanel({
 
       {schedule && !sent && (
         <p className={styles.actionNote} role="status">
-          Programmée pour le {instantLabel(schedule.scheduledAt)}.{' '}
+          Programmé pour le {instantLabel(schedule.scheduledAt)}.{' '}
           <button type="button" className={styles.actionUndo} onClick={onCancelSchedule}>
             Annuler
           </button>

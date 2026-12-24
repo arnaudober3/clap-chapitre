@@ -1,3 +1,4 @@
+import { accrocheOf } from '../../sections';
 import { Link } from 'react-router-dom';
 import type { SectionKind, SectionStates } from '../../../shared/content';
 import type { AdminArticleItem } from '../../api/admin';
@@ -61,7 +62,7 @@ export default function ArticleRow({ item }: { item: AdminArticleItem }) {
           {item.title}
         </Link>
         <span className={styles.rowSub}>
-          {draft ? item.updatedLabel : (item.hook ?? item.excerpt)}
+          {draft ? item.updatedLabel : accrocheOf(item)}
         </span>
       </span>
 

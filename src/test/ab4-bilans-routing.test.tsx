@@ -19,8 +19,8 @@ function renderAt(path: string) {
 }
 
 describe('AB-4 admin bilans routing', () => {
-  it('renders the listing inside the admin shell at /admin/bilans', async () => {
-    renderAt('/admin/bilans');
+  it('renders the listing inside the admin shell at /admin/coups-de-coeur', async () => {
+    renderAt('/admin/coups-de-coeur');
     expect(await screen.findByTestId('admin-bilans-page')).toBeInTheDocument();
     expect(screen.queryByTestId('admin-not-found-page')).toBeNull();
     // The public bilan page must not be the one that answered.
@@ -28,15 +28,15 @@ describe('AB-4 admin bilans routing', () => {
   });
 
   it('marks the rail entry as the current section', async () => {
-    renderAt('/admin/bilans');
+    renderAt('/admin/coups-de-coeur');
     const active = screen
-      .getAllByRole('link', { name: /Bilans culturels/ })
+      .getAllByRole('link', { name: /Coups de cœur/ })
       .filter((link) => link.getAttribute('aria-current') === 'page');
     expect(active.length).toBeGreaterThan(0);
   });
 
   it('renders the editor inside the admin shell for a new bilan and for a month', async () => {
-    for (const path of ['/admin/bilans/nouveau', '/admin/bilans/2026-07']) {
+    for (const path of ['/admin/coups-de-coeur/nouveau', '/admin/coups-de-coeur/2026-07']) {
       const { unmount } = renderAt(path);
       expect(await screen.findByTestId('admin-bilan-form-page')).toBeInTheDocument();
       expect(screen.queryByTestId('admin-not-found-page')).toBeNull();
@@ -46,17 +46,32 @@ describe('AB-4 admin bilans routing', () => {
   });
 
   it('keeps naming the section in the shell header while the editor is open', async () => {
-    renderAt('/admin/bilans/2026-07');
+    renderAt('/admin/coups-de-coeur/2026-07');
     // Same reading as the article form: the shell says which section you are
     // in, the page's own breadcrumb says what you are editing.
     const header = within(screen.getByRole('banner'));
-    expect(header.getAllByText('Bilans culturels').length).toBeGreaterThan(0);
+    expect(header.getAllByText('Coups de cœur').length).toBeGreaterThan(0);
     expect(header.queryByText('Un mois à contre-courant')).toBeNull();
   });
 
   it('sends an unknown month back to the listing', async () => {
-    renderAt('/admin/bilans/2099-99');
+    renderAt('/admin/coups-de-coeur/2099-99');
     expect(await screen.findByTestId('admin-bilans-page')).toBeInTheDocument();
     expect(screen.queryByTestId('admin-bilan-form-page')).toBeNull();
+  });
+
+  it('follows the addresses from when the section was "Bilan culturel"', async () => {
+    const admin = renderAt('/admin/bilans/2026-07');
+    expect(await screen.findByTestId('admin-bilan-form-page')).toBeInTheDocument();
+    admin.unmount();
+
+    const month = renderAt('/bilan-culturel?mois=2026-07');
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Juillet 2026' }),
+    ).toBeInTheDocument();
+    month.unmount();
+
+    renderAt('/bilan-culturel/archives');
+    expect(await screen.findByTestId('bilan-culturel-archives-page')).toBeInTheDocument();
   });
 });

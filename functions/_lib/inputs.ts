@@ -14,7 +14,7 @@ import { email, ids, int, objects, oneOf, optionalText, text, BodyError } from '
 import { isMediaKey } from './media';
 import { MEDIA } from './query';
 import { slug } from './write';
-import type { AdminSection, Medium } from '../../shared/content';
+import type { AdminSection, Medium, SectionKind } from '../../shared/content';
 
 const STATUSES = ['draft', 'published'] as const;
 export type Status = (typeof STATUSES)[number];
@@ -77,7 +77,7 @@ export function readArticleInput(body: Record<string, unknown>): ArticleInput {
     cover: coverKey(body),
     status,
     sections: readSections(body),
-    hook: optionalText(body, 'hook', { max: 300 }),
+    hook: optionalText(body, 'hook', { max: 600 }),
     forThoseWho: optionalText(body, 'forThoseWho', { max: 300 }),
     body: optionalText(body, 'body', { max: 40_000 }),
     genreMeta: optionalText(body, 'genreMeta', { max: 200 }),
@@ -190,7 +190,7 @@ function readEdits(body: Record<string, unknown>): BilanCardEdit[] {
       // Required to be sent, but may be empty: an article whose critique is not
       // written yet can still sit in a month through its opinion or its résumé.
       excerpt: entry.excerpt === '' ? '' : text(entry, 'excerpt', { max: 600 }),
-      hook: optionalText(entry, 'hook', { max: 300 }),
+      hook: optionalText(entry, 'hook', { max: 600 }),
       forThoseWho: optionalText(entry, 'forThoseWho', { max: 300 }),
       body: optionalText(entry, 'body', { max: 40_000 }),
       relatedTo:
@@ -340,9 +340,16 @@ export function readNewsletterTestInput(body: Record<string, unknown>): Newslett
   };
 }
 
-/** The avis announcement's proof: only the address — its subject is derived from the avis. */
-export function readAnnounceTestInput(body: Record<string, unknown>): { email: string } {
-  return { email: email(body, 'email', { max: 254 }) };
+/** Which section of the article to mail. Its subject is derived, never sent. */
+export function readAnnounceInput(body: Record<string, unknown>): { section: SectionKind } {
+  return { section: oneOf(body, 'section', ['critique', 'opinion', 'resume'] as const) };
+}
+
+/** The same, to one private address. */
+export function readAnnounceTestInput(
+  body: Record<string, unknown>,
+): { section: SectionKind; email: string } {
+  return { ...readAnnounceInput(body), email: email(body, 'email', { max: 254 }) };
 }
 
 export interface NewsletterScheduleInput extends NewsletterSendInput {

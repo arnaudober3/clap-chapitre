@@ -82,7 +82,12 @@ describe('WR-12 publishing one section', () => {
     expect(view.hasCritique).toBe(false);
     expect(view.article.excerpt).toBe('Phrase opinion');
     expect(view.sections).toEqual([
-      { kind: 'opinion', body: 'Texte opinion', publishedAt: view.article.publishedAt },
+      {
+        kind: 'opinion',
+        excerpt: 'Phrase opinion',
+        body: 'Texte opinion',
+        publishedAt: view.article.publishedAt,
+      },
     ]);
   });
 

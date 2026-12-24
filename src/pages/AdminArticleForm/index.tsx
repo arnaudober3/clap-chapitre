@@ -7,8 +7,9 @@ import FormSidebar, { type MetaFields } from './FormSidebar';
 import { useAdminArticle } from '../../api/admin';
 import { ApiError } from '../../api/client';
 import { useMutation } from '../../api/useMutation';
+import { useSaved } from '../../api/useSaved';
 import {
-  announceArticle,
+  announceSection,
   deleteArticle,
   saveArticle,
   type ArticlePayload,
@@ -20,8 +21,13 @@ import {
   SectionTabs,
   sectionPanelProps,
 } from '../../components/ui';
-import { teaser } from '../../richtext';
-import { SECTION_KINDS, SECTION_OBJECT, sectionStateLabel } from '../../sections';
+import {
+  SECTION_KINDS,
+  SECTION_OBJECT,
+  sectionStateLabel,
+  standIn,
+  writtenAccroche,
+} from '../../sections';
 import type {
   AdminSection,
   Article,
@@ -50,18 +56,18 @@ function joinMeta(meta: MetaFields): string {
 }
 
 type Status = 'draft' | 'published';
-type SectionText = { excerpt: string; body: string };
+type SectionText = { hook: string; body: string };
 
 const SECONDARY: readonly SecondaryKind[] = ['opinion', 'resume'];
 
 /** What an opinion and a résumé word differently in the same two fields. */
-const SECTION_HINTS: Record<SecondaryKind, { excerpt: string; body: string }> = {
+const SECTION_HINTS: Record<SecondaryKind, SectionText> = {
   opinion: {
-    excerpt: 'La phrase qui présente l’opinion dans les listes…',
+    hook: 'La question qui ouvre l’opinion…',
     body: 'Dis ce que tu en as pensé…',
   },
   resume: {
-    excerpt: 'La phrase qui présente le résumé dans les listes…',
+    hook: 'La question qui ouvre le résumé…',
     body: 'Raconte l’œuvre, du début à la fin…',
   },
 };
@@ -81,7 +87,7 @@ function ArticleForm({
   article,
   critiqueStatus = 'draft',
   sections = [],
-  announcedAt: initialAnnouncedAt,
+  announcedAt: initialAnnouncedAt = {},
   testSends = false,
 }: {
   article?: Article;
@@ -90,26 +96,37 @@ function ArticleForm({
   sections?: AdminSection[];
   /** Whether this deployment offers proof copies — local and Preview only. */
   testSends?: boolean;
-  /** When the avis was mailed to the subscribers, if it ever was. */
-  announcedAt?: string;
+  /** When each section was mailed to the subscribers, for those that were. */
+  announcedAt?: Partial<Record<SectionKind, string>>;
 }) {
   const navigate = useNavigate();
   const location = useLocation();
   const editing = article !== undefined;
 
   const [title, setTitle] = useState(article?.title ?? '');
-  const [hook, setHook] = useState(article?.hook ?? '');
+  // An older avis may only have the « phrase de présentation » this form no
+  // longer has: it becomes its Accroche rather than vanishing from the screen.
+  const [hook, setHook] = useState(
+    () =>
+      article?.hook ??
+      writtenAccroche(article?.excerpt ?? '', article?.body ?? '', article?.title ?? ''),
+  );
   const [body, setBody] = useState(article?.body ?? '');
   const [forThoseWho, setForThoseWho] = useState(article?.forThoseWho ?? '');
   const [medium, setMedium] = useState<Medium | undefined>(article?.medium);
   const [meta, setMeta] = useState<MetaFields>(splitMeta(article?.genreMeta));
   const [cover, setCover] = useState(article?.cover ?? '');
-  const [excerpt, setExcerpt] = useState(article?.excerpt ?? '');
-  const [saved, setSaved] = useState(false);
+  const { saved, touch, watch, setSaved } = useSaved();
+  /** The article this form created, while it is still on the "nouveau" address. */
+  const [createdId, setCreatedId] = useState<string>();
   const [texts, setTexts] = useState<Record<SecondaryKind, SectionText>>(() => {
     const stored = (kind: SecondaryKind): SectionText => {
       const entry = sections.find((section) => section.kind === kind);
-      return { excerpt: entry?.excerpt ?? '', body: entry?.body ?? '' };
+      const text = entry?.body ?? '';
+      return {
+        hook: writtenAccroche(entry?.excerpt ?? '', text, article?.title ?? ''),
+        body: text,
+      };
     };
     return { opinion: stored('opinion'), resume: stored('resume') };
   });
@@ -128,16 +145,17 @@ function ArticleForm({
   /** Whether the pending edits reach something readers already see. */
   const [liveEdit, setLiveEdit] = useState(false);
   const [invalid, setInvalid] = useState<string>();
-  const [notify, setNotify] = useState(false);
+  /** The sections ticked to be mailed on their next published save. */
+  const [notify, setNotify] = useState<Partial<Record<SectionKind, boolean>>>({});
   const [announcedAt, setAnnouncedAt] = useState(initialAnnouncedAt);
-  const [announceOutcome, setAnnounceOutcome] = useState<string>();
+  const [announceOutcome, setAnnounceOutcome] = useState<{ kind: SectionKind; text: string }>();
   const [announcing, setAnnouncing] = useState(false);
 
   const save = useMutation(saveArticle);
   const remove = useMutation(deleteArticle);
 
   const live = SECTION_KINDS.some((kind) => statuses[kind] === 'published');
-  const critiqueWritten = [hook, excerpt, body, forThoseWho].some((value) => value.trim());
+  const critiqueWritten = [hook, body, forThoseWho].some((value) => value.trim());
 
   /**
    * Any edit invalidates the "Enregistré" line — it describes the last save.
@@ -147,7 +165,7 @@ function ArticleForm({
   function touched<T>(set: (value: T) => void, kind?: SectionKind) {
     return (value: T) => {
       set(value);
-      setSaved(false);
+      touch();
       setInvalid(undefined);
       if (kind ? statuses[kind] === 'published' : live) setLiveEdit(true);
     };
@@ -169,7 +187,7 @@ function ArticleForm({
     const written =
       kind === 'critique'
         ? critiqueWritten
-        : Boolean(texts[kind].excerpt.trim() || texts[kind].body.trim());
+        : Boolean(texts[kind].hook.trim() || texts[kind].body.trim());
     return written ? 'draft' : 'empty';
   }
 
@@ -194,21 +212,20 @@ function ArticleForm({
     return {
       title: title.trim(),
       medium,
-      // The excerpt is what feeds and cards show. Falling back to the hook beats
-      // refusing the save over a field the design does not put on this screen.
-      // A critique nobody has started stays empty, or its tab would claim a draft.
+      // Never empty on a live article: without an Accroche, cards and e-mails
+      // open on the text. A critique nobody has started stays empty, or its tab
+      // would claim a draft.
       excerpt:
-        excerpt.trim() ||
         hook.trim() ||
-        (critiqueWritten || next.critique === 'published' ? title.trim() : ''),
+        (critiqueWritten || next.critique === 'published' ? standIn(body, title) : ''),
       cover,
       status: next.critique,
       sections: SECONDARY.map((kind) => ({
         kind,
         status: next[kind],
         excerpt:
-          texts[kind].excerpt.trim() ||
-          (next[kind] === 'published' ? teaser(texts[kind].body) || title.trim() : ''),
+          texts[kind].hook.trim() ||
+          (next[kind] === 'published' ? standIn(texts[kind].body, title) : ''),
         body: texts[kind].body.trim(),
       })),
       hook: hook.trim() || undefined,
@@ -229,44 +246,48 @@ function ArticleForm({
     const data = payload(next);
     if (!data) return;
 
-    const result = await save.run(article?.id, data);
+    const unchanged = watch();
+    const result = await save.run(article?.id ?? createdId, data);
     if (!result) return;
 
-    setSaved(true);
+    const online = SECTION_KINDS.some((kind) => next[kind] === 'published');
+    setSaved(unchanged());
     setStatuses(next);
-    setLiveEdit(false);
+    setCreatedId(result.id);
+    // An edit made meanwhile is still waiting, and may be to a live section.
+    setLiveEdit(!unchanged() && online);
 
     // After the save, never instead of it: the avis is stored whatever the
-    // mail does. Only an article with something online is announced — a ticked
-    // draft waits for its first publication.
-    if (notify && !announcedAt && SECTION_KINDS.some((kind) => next[kind] === 'published')) {
-      await announce(result.id);
+    // mail does. Only the section on screen, and only once online: a ticked draft
+    // waits for its publication, and a tick on another tab for a save from there.
+    if (notify[active] && !announcedAt[active] && status === 'published') {
+      await announce(result.id, active);
     }
     // A new avis has no id in the URL yet; land on its own editor rather than
-    // leaving the form thinking it is still creating.
-    if (!editing) {
+    // leaving the form thinking it is still creating. That remounts the form from
+    // what was stored, so an edit the save did not carry keeps it here until the
+    // next one.
+    if (!editing && unchanged()) {
       navigate(`/admin/articles/${result.id}`, { replace: true, state: { section: active } });
     }
   }
 
-  async function announce(id: string) {
+  async function announce(id: string, kind: SectionKind) {
+    const untick = () => setNotify((previous) => ({ ...previous, [kind]: false }));
     setAnnouncing(true);
     setAnnounceOutcome(undefined);
     try {
-      const sent = await announceArticle(id);
-      setAnnouncedAt(sent.sentAt);
-      setNotify(false);
-      setAnnounceOutcome(
-        sent.failureCount > 0
-          ? `Annonce envoyée à ${sent.recipientCount} abonné·es, ${sent.failureCount} en échec.`
-          : `Annonce envoyée à ${sent.recipientCount} abonné·es.`,
-      );
+      const sent = await announceSection(id, kind);
+      setAnnouncedAt((previous) => ({ ...previous, [kind]: sent.sentAt }));
+      untick();
+      const failures = sent.failureCount > 0 ? `, ${sent.failureCount} en échec` : '';
+      setAnnounceOutcome({ kind, text: `E-mail envoyé à ${sent.recipientCount} abonné·es${failures}.` });
     } catch (error) {
       if (error instanceof ApiError && error.status === 409) {
-        setNotify(false);
-        setAnnounceOutcome('Cet avis avait déjà été annoncé.');
+        untick();
+        setAnnounceOutcome({ kind, text: 'Cet e-mail était déjà parti.' });
       } else {
-        setAnnounceOutcome('L’annonce n’a pas pu partir. L’avis est bien enregistré.');
+        setAnnounceOutcome({ kind, text: 'L’e-mail n’a pas pu partir. Le texte est bien enregistré.' });
       }
     } finally {
       setAnnouncing(false);
@@ -373,19 +394,6 @@ function ArticleForm({
                   />
                 </div>
 
-                <div className={styles.field}>
-                  <label className={styles.label} htmlFor="article-excerpt">
-                    Phrase de présentation
-                  </label>
-                  <input
-                    id="article-excerpt"
-                    className={styles.hookInput}
-                    value={excerpt}
-                    onChange={(event) => touched(setExcerpt, 'critique')(event.target.value)}
-                    placeholder="La phrase qui accompagne l’avis dans les grilles…"
-                  />
-                </div>
-
                 <BodyEditor value={body} onChange={touched(setBody, 'critique')} />
 
                 <div className={styles.field}>
@@ -406,7 +414,7 @@ function ArticleForm({
                 key={active}
                 kind={active}
                 text={texts[active]}
-                onExcerptChange={editText(active, 'excerpt')}
+                onHookChange={editText(active, 'hook')}
                 onBodyChange={editText(active, 'body')}
               />
             )}
@@ -426,12 +434,13 @@ function ArticleForm({
           }}
         >
           <AnnounceBlock
+            kind={active}
             articleId={article?.id}
-            published={live}
-            announcedAt={announcedAt}
-            notify={notify}
-            onNotifyChange={setNotify}
-            outcome={announceOutcome}
+            published={statuses[active] === 'published'}
+            announcedAt={announcedAt[active]}
+            notify={notify[active] ?? false}
+            onNotifyChange={(next) => setNotify((previous) => ({ ...previous, [active]: next }))}
+            outcome={announceOutcome?.kind === active ? announceOutcome.text : undefined}
             testSends={testSends}
           />
         </FormSidebar>
@@ -440,30 +449,30 @@ function ArticleForm({
   );
 }
 
-/** An opinion's or a résumé's panel: the sentence, then the text. */
+/** An opinion's or a résumé's panel: the Accroche, then the text. */
 function SectionFields({
   kind,
   text,
-  onExcerptChange,
+  onHookChange,
   onBodyChange,
 }: {
   kind: SecondaryKind;
   text: SectionText;
-  onExcerptChange: (value: string) => void;
+  onHookChange: (value: string) => void;
   onBodyChange: (value: string) => void;
 }) {
   return (
     <>
       <div className={styles.field}>
-        <label className={styles.label} htmlFor="section-excerpt">
-          Phrase de présentation
+        <label className={styles.label} htmlFor="section-hook">
+          Accroche
         </label>
         <input
-          id="section-excerpt"
+          id="section-hook"
           className={styles.hookInput}
-          value={text.excerpt}
-          onChange={(event) => onExcerptChange(event.target.value)}
-          placeholder={SECTION_HINTS[kind].excerpt}
+          value={text.hook}
+          onChange={(event) => onHookChange(event.target.value)}
+          placeholder={SECTION_HINTS[kind].hook}
         />
       </div>
       <RichTextEditor

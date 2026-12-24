@@ -120,7 +120,7 @@ VALUES
    'Merci Camille — c''est exactement la scène du dîner qui m''a fait écrire cet avis.',
    NULL, 4, 1, datetime('now', '-5 days')),
   ('c-bilan-1', 'bilan', '2026-07', NULL, 'Léa', 0,
-   'Ce bilan m''a donné envie de tout rattraper cet été.',
+   'Ces coups de cœur m''ont donné envie de tout rattraper cet été.',
    '2026-08-03', 12, 1, datetime('now', '-2 days'));
 
 -- ---------------------------------------------------------------------------
@@ -134,19 +134,19 @@ VALUES
    'J''écris sur ce que je regarde et ce que je lis, une fois que ça a reposé.',
    'Je tiens ce carnet depuis quatre ans, sans calendrier et sans obligation.
 
-Chaque fin de mois, je rassemble ce qui a compté dans un bilan.',
-   'un bilan
+Chaque fin de mois, je rassemble mes coups de cœur.',
+   'mes coups de cœur
 quatre ans',
    '« Un avis n''est jamais qu''une conversation qui commence. »',
    'Cette année',
    'On garde le contact ?',
-   'Le bilan du mois arrive dans votre boîte, jamais plus souvent.',
+   'Les coups de cœur du mois arrivent dans votre boîte, jamais plus souvent.',
    'Me suivre', '/me-suivre');
 
 INSERT INTO apropos_stats (position, label, value) VALUES
   (1, 'Films & séries', 63),
   (2, 'Livres', 24),
-  (3, 'Bilans publiés', 12);
+  (3, 'Coups de cœur', 12);
 
 INSERT INTO page_mesuivre
   (id, eyebrow, title, intro, newsletter_eyebrow, newsletter_title,
@@ -154,8 +154,8 @@ INSERT INTO page_mesuivre
 VALUES
   (1, 'Me suivre', 'On garde le contact',
    'Choisissez votre endroit préféré — je poste au fil de l''eau, et je résume tout une fois par mois.',
-   'La newsletter', 'Le courrier du mois',
-   'Le bilan complet, les coups de cœur et une reco rien que pour vous.',
+   'Par e-mail', 'Le courrier du mois',
+   'Tous les coups de cœur du mois et une reco rien que pour vous.',
    'votre@email.fr', 'Je m''abonne');
 
 INSERT INTO mesuivre_socials (key, position, name, handle, glyph, url, cta) VALUES

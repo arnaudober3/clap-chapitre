@@ -6,7 +6,7 @@ import styles from "./BilanCulturelArchives.module.css";
 /**
  * One year in the BilanCulturelArchives index. The year header is a real <button> with
  * aria-expanded reflecting `expanded`: the year (serif when expanded, --muted-2
- * when collapsed), a `N bilans` count and a caret (▾ expanded / ▸ collapsed).
+ * when collapsed), a `N mois` count and a caret (▾ expanded / ▸ collapsed).
  * When expanded it renders one MonthCard per month inside the shared CardGrid,
  * flagging the month whose id matches `latestId` as "dernier"; when collapsed
  * it renders only the header row. Holds no expand state itself — the page (AR-4)
@@ -45,7 +45,7 @@ export default function YearSection({
         >
           {year}
         </span>
-        <span className={styles.yearCount}>{months.length} bilans</span>
+        <span className={styles.yearCount}>{months.length} mois</span>
         <span className={styles.yearCaret} aria-hidden="true">
           {expanded ? "▾" : "▸"}
         </span>

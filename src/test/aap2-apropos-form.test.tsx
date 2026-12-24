@@ -83,7 +83,7 @@ describe('AAP-2 admin À propos form', () => {
     expect(screen.queryByText('Enregistré')).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
 
-    expect(screen.getByText('Enregistré')).toBeInTheDocument();
+    expect(await screen.findByText('Enregistré')).toBeInTheDocument();
     expect(screen.getByTestId('admin-apropos-page')).toBeInTheDocument();
     expect(window.location.href).toBe(before);
   });
@@ -94,7 +94,7 @@ describe('AAP-2 admin À propos form', () => {
     await screen.findByTestId('admin-apropos-page');
 
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
-    expect(screen.getByText('Enregistré')).toBeInTheDocument();
+    expect(await screen.findByText('Enregistré')).toBeInTheDocument();
 
     await user.type(screen.getByLabelText('Titre'), ' !');
     expect(screen.queryByText('Enregistré')).toBeNull();

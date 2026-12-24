@@ -1,3 +1,4 @@
+import { accrocheOf } from '../../sections';
 import { Link } from 'react-router-dom';
 import { coverStyle } from '../../api/mutations';
 import type { Article } from '../../../shared/content';
@@ -6,7 +7,7 @@ import styles from './ReviewCard.module.css';
 
 /**
  * Shared Salon review card for a single avis: a gradient cover with the title
- * overlaid, a colored medium label, the serif title, a one-line excerpt and the
+ * overlaid, a colored medium label, the serif title, the Accroche and the
  * like/comment meta. Links to the avis (`/article/:id`). Self-contained and
  * responsive (horizontal on mobile, cover-on-top at the lg breakpoint) so both
  * the Home feed and the /avis archive render an identical card. Page-agnostic:
@@ -38,7 +39,7 @@ export default function ReviewCard({
           {MEDIUM_LABEL[item.medium]}
         </span>
         <h3 className={styles.cardTitle}>{item.title}</h3>
-        <p className={styles.cardExcerpt}>{item.excerpt}</p>
+        <p className={styles.cardExcerpt}>{accrocheOf(item)}</p>
         <p className={styles.cardMeta}>
           ♡ {item.likes} · {item.comments} commentaires
         </p>

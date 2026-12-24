@@ -15,7 +15,7 @@ export const primaryNav: NavItem[] = [
 
 /** Secondary nav = standalone pages. */
 export const secondaryNav: NavItem[] = [
-  { label: 'Bilan culturel', to: '/bilan-culturel' },
+  { label: 'Coups de cœur', to: '/coups-de-coeur' },
   { label: 'À propos', to: '/a-propos' },
   { label: 'Me suivre', to: '/me-suivre' },
 ];

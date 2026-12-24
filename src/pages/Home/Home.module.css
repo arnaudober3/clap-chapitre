@@ -59,13 +59,6 @@
   color: var(--muted);
 }
 
-.heroExcerpt {
-  margin: 0 0 16px;
-  font-size: 14.5px;
-  line-height: 1.6;
-  color: var(--body);
-}
-
 .callout {
   margin: 0 0 18px;
   padding: 14px 16px;

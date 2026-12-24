@@ -69,7 +69,7 @@ describe('HM-5 mobile medium tab strip', () => {
   });
 
   it('hides the medium tab strip off the feed', () => {
-    for (const path of ['/bilan-culturel', '/a-propos', '/me-suivre']) {
+    for (const path of ['/coups-de-coeur', '/a-propos', '/me-suivre']) {
       const { container } = renderAt(path);
       expect(container.querySelector('header > nav[aria-label="Médias"]')).toBeNull();
     }

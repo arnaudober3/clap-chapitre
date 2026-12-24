@@ -37,16 +37,16 @@ describe('AR-4 ArchivesPage', () => {
   it('shows the H1, the back link, and the newest year expanded / older collapsed', async () => {
     wrap(<BilanCulturelArchivesPage />);
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Tous les bilans' }),
+      screen.getByRole('heading', { level: 1, name: 'Tous les coups de cœur' }),
     ).toBeInTheDocument();
     await screen.findAllByTestId('year-section');
 
     const back = screen.getByRole('link', {
-      name: /Revenir au dernier bilan/,
+      name: /Revenir aux derniers coups de cœur/,
     });
     expect(back).toHaveAttribute(
       'href',
-      `/bilan-culturel?mois=${latestBilan().id}`,
+      `/coups-de-coeur?mois=${latestBilan().id}`,
     );
 
     // Newest year expanded: its MonthCards visible.
@@ -90,18 +90,18 @@ describe('AR-4 ArchivesPage', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('every rendered month card links to /bilan-culturel?mois=<id> and the newest shows "dernier"', async () => {
+  it('every rendered month card links to /coups-de-coeur?mois=<id> and the newest shows "dernier"', async () => {
     wrap(<BilanCulturelArchivesPage />);
     const cards = await screen.findAllByTestId('month-card');
     for (const card of cards) {
       expect(card.getAttribute('href')).toMatch(
-        /^\/bilan-culturel\?mois=\d{4}-\d{2}$/,
+        /^\/coups-de-coeur\?mois=\d{4}-\d{2}$/,
       );
     }
     const latestCard = cards.find(
       (c) =>
         c.getAttribute('href') ===
-        `/bilan-culturel?mois=${latestBilan().id}`,
+        `/coups-de-coeur?mois=${latestBilan().id}`,
     );
     expect(latestCard).toBeDefined();
     expect(
@@ -120,8 +120,8 @@ describe('AR-4 ArchivesPage empty state', () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByText('Aucun bilan archivé pour l’instant.')).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /Revenir au dernier bilan/ })).toBeNull();
+    expect(await screen.findByText('Aucun coup de cœur archivé pour l’instant.')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Revenir aux derniers coups de cœur/ })).toBeNull();
     expect(screen.queryByTestId('year-section')).toBeNull();
   });
 });

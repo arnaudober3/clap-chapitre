@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import Layout from "./components/layout/Layout";
 import AdminLayout from "./components/layout/AdminLayout";
 import { AuthProvider } from "./auth/AuthContext";
@@ -24,6 +24,17 @@ import AdminCommentsPage from "./pages/AdminComments";
 import AdminNotFoundPage from "./pages/AdminNotFound";
 import NotFoundPage from "./pages/NotFound";
 
+/**
+ * The addresses from when "Coups de cœur" was "Bilan culturel" — they are in
+ * e-mails already sent — and "Courrier du mois" was "Newsletter". The middleware
+ * answers the public ones first in production; this covers the dev server and
+ * the back-office.
+ */
+function RenamedRoute({ from, to }: { from: string; to: string }) {
+  const { pathname, search } = useLocation();
+  return <Navigate to={`${to}${pathname.slice(from.length)}${search}`} replace />;
+}
+
 export default function App() {
   return (
     <AuthProvider>
@@ -44,10 +55,14 @@ export default function App() {
             element={<Navigate to="/archives/films" replace />}
           />
           <Route path="/archives/:medium" element={<AvisArchivesPage />} />
-          <Route path="/bilan-culturel" element={<BilanCulturelPage />} />
+          <Route path="/coups-de-coeur" element={<BilanCulturelPage />} />
           <Route
-            path="/bilan-culturel/archives"
+            path="/coups-de-coeur/archives"
             element={<BilanCulturelArchivesPage />}
+          />
+          <Route
+            path="/bilan-culturel/*"
+            element={<RenamedRoute from="/bilan-culturel" to="/coups-de-coeur" />}
           />
           <Route path="/a-propos" element={<AProposPage />} />
           <Route path="/me-suivre" element={<MeSuivrePage />} />
@@ -65,7 +80,7 @@ export default function App() {
             Layout, and behind RequireAuth: an anonymous visitor on any /admin/**
             path lands on /admin/login and is sent back here once signed in.
             Every rail destination is built: Tableau de bord, Articles and
-            Bilans culturels (listing and editor alike), Newsletter, and both
+            Coups de cœur (listing and editor alike), Newsletter, and both
             "Pages du site" editors ("À propos" and "Me suivre"). An unknown
             /admin/** path gets the same 404 affiche as the public site, inside
             the admin shell. */}
@@ -82,11 +97,19 @@ export default function App() {
           {/* The static "nouveau" segment wins over :id (react-router ranking). */}
           <Route path="articles/nouveau" element={<AdminArticleFormPage />} />
           <Route path="articles/:id" element={<AdminArticleFormPage />} />
-          <Route path="bilans" element={<AdminBilansPage />} />
-          <Route path="bilans/nouveau" element={<AdminBilanFormPage />} />
-          <Route path="bilans/:id" element={<AdminBilanFormPage />} />
+          <Route path="coups-de-coeur" element={<AdminBilansPage />} />
+          <Route path="coups-de-coeur/nouveau" element={<AdminBilanFormPage />} />
+          <Route path="coups-de-coeur/:id" element={<AdminBilanFormPage />} />
+          <Route
+            path="bilans/*"
+            element={<RenamedRoute from="/admin/bilans" to="/admin/coups-de-coeur" />}
+          />
           <Route path="commentaires" element={<AdminCommentsPage />} />
-          <Route path="newsletter" element={<AdminNewsletterPage />} />
+          <Route path="courrier-du-mois" element={<AdminNewsletterPage />} />
+          <Route
+            path="newsletter"
+            element={<RenamedRoute from="/admin/newsletter" to="/admin/courrier-du-mois" />}
+          />
           <Route path="a-propos" element={<AdminAProposPage />} />
           <Route path="me-suivre" element={<AdminMeSuivrePage />} />
           <Route path="*" element={<AdminNotFoundPage />} />

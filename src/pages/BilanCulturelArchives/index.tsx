@@ -9,7 +9,7 @@ import YearSection from './YearSection';
 import styles from './BilanCulturelArchives.module.css';
 
 /**
- * Bilan culturel archives — the index of every monthly bilan, grouped by year:
+ * Coups de cœur archives — the index of every monthly bilan, grouped by year:
  * the newest year expanded as a grid of month cards, older years collapsed.
  * Inside the shared Layout's <main>, top to bottom: a "‹ Revenir au dernier
  * bilan" back link, an eyebrow + H1 header, then one YearSection per year.
@@ -46,17 +46,17 @@ export default function BilanCulturelArchivesPage() {
   };
 
   const header = (
-    <SectionHeader eyebrow="Bilan culturel" heading="Tous les bilans" headingLevel={1} />
+    <SectionHeader eyebrow="Coups de cœur" heading="Tous les coups de cœur" headingLevel={1} />
   );
   const seo = (
     <Seo
       title={BILAN_ARCHIVES_SEO.title}
       description={BILAN_ARCHIVES_SEO.description}
-      path="/bilan-culturel/archives"
+      path="/coups-de-coeur/archives"
       jsonLd={breadcrumbSchema([
         { name: 'Accueil', path: '/films' },
-        { name: 'Bilan culturel', path: '/bilan-culturel' },
-        { name: 'Archives', path: '/bilan-culturel/archives' },
+        { name: 'Coups de cœur', path: '/coups-de-coeur' },
+        { name: 'Archives', path: '/coups-de-coeur/archives' },
       ])}
     />
   );
@@ -98,7 +98,7 @@ export default function BilanCulturelArchivesPage() {
       >
         {seo}
         {header}
-        <p className={styles.empty}>Aucun bilan archivé pour l’instant.</p>
+        <p className={styles.empty}>Aucun coup de cœur archivé pour l’instant.</p>
       </section>
     );
   }
@@ -110,8 +110,8 @@ export default function BilanCulturelArchivesPage() {
         data-anim="stagger"
       >
       {seo}
-      <Link to={`/bilan-culturel?mois=${months[0].id}`} className={styles.backLink}>
-        ‹ Revenir au dernier bilan
+      <Link to={`/coups-de-coeur?mois=${months[0].id}`} className={styles.backLink}>
+        ‹ Revenir aux derniers coups de cœur
       </Link>
       {header}
       <div className={styles.years}>

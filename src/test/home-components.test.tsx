@@ -94,7 +94,7 @@ describe('HM-4 Newsletter', () => {
   it('renders the heading and an email input', () => {
     wrap(<Newsletter />);
     expect(
-      screen.getByRole('heading', { name: 'Le courrier du mois' }),
+      screen.getByRole('heading', { name: 'Votre prochain coup de cœur, par e-mail' }),
     ).toBeInTheDocument();
     expect(screen.getByLabelText('Adresse e-mail')).toHaveAttribute(
       'type',

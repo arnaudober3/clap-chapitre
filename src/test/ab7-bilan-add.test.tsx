@@ -52,9 +52,9 @@ VALUES ('2026-07',2026,7,'Juillet','Un mois','','draft','2026-07-20T09:00:00Z',0
 async function renderEditor() {
   useTestDb(SEED_SQL);
   const result = render(
-    <MemoryRouter initialEntries={['/admin/bilans/2026-07']}>
+    <MemoryRouter initialEntries={['/admin/coups-de-coeur/2026-07']}>
       <Routes>
-        <Route path="/admin/bilans/:id" element={<AdminBilanFormPage />} />
+        <Route path="/admin/coups-de-coeur/:id" element={<AdminBilanFormPage />} />
       </Routes>
     </MemoryRouter>,
   );
@@ -72,7 +72,7 @@ describe('AB-7 adding a coup de cœur from the editor', () => {
     await renderEditor();
     await user.click(screen.getByRole('button', { name: 'Ajouter un coup de cœur' }));
 
-    expect(panel().getByText('Avis de juillet')).toBeInTheDocument();
+    expect(await panel().findByText('Avis de juillet')).toBeInTheDocument();
     expect(panel().getByText('Tout le catalogue')).toBeInTheDocument();
     expect(panel().getByRole('option', { name: 'Ajouter « Un avis de juillet »' })).toBeInTheDocument();
   });
@@ -83,7 +83,7 @@ describe('AB-7 adding a coup de cœur from the editor', () => {
     await user.click(screen.getByRole('button', { name: 'Ajouter un coup de cœur' }));
 
     // BATCH is 6: the 8-strong catalogue shows 6, then all after "Voir plus".
-    expect(panel().getAllByRole('option', { name: /Catalogue/ })).toHaveLength(6);
+    expect(await panel().findAllByRole('option', { name: /Catalogue/ })).toHaveLength(6);
     await user.click(panel().getByRole('button', { name: 'Voir plus' }));
     expect(panel().getAllByRole('option', { name: /Catalogue/ })).toHaveLength(8);
     expect(panel().queryByRole('button', { name: 'Voir plus' })).toBeNull();
@@ -95,7 +95,10 @@ describe('AB-7 adding a coup de cœur from the editor', () => {
     await user.click(screen.getByRole('button', { name: 'Ajouter un coup de cœur' }));
 
     // "juillet" narrows to the month avis, dropping every catalogue row.
-    await user.type(panel().getByRole('searchbox', { name: 'Rechercher un avis' }), 'juillet');
+    await user.type(
+      await panel().findByRole('searchbox', { name: 'Rechercher un avis' }),
+      'juillet',
+    );
     expect(panel().getByRole('option', { name: 'Ajouter « Un avis de juillet »' })).toBeInTheDocument();
     expect(panel().queryAllByRole('option', { name: /Catalogue/ })).toHaveLength(0);
 
@@ -107,7 +110,7 @@ describe('AB-7 adding a coup de cœur from the editor', () => {
     // Reopening clears the query — the whole list is back.
     await user.keyboard('{Escape}');
     await user.click(screen.getByRole('button', { name: 'Ajouter un coup de cœur' }));
-    expect(panel().getByRole('searchbox', { name: 'Rechercher un avis' })).toHaveValue('');
+    expect(await panel().findByRole('searchbox', { name: 'Rechercher un avis' })).toHaveValue('');
     expect(panel().getAllByRole('option', { name: /Catalogue/ })).toHaveLength(6);
   });
 
@@ -118,11 +121,13 @@ describe('AB-7 adding a coup de cœur from the editor', () => {
     expect(cards()).toHaveLength(0);
 
     await user.click(screen.getByRole('button', { name: 'Ajouter un coup de cœur' }));
-    await user.click(panel().getByRole('option', { name: 'Ajouter « Un avis de juillet »' }));
+    await user.click(
+      await panel().findByRole('option', { name: 'Ajouter « Un avis de juillet »' }),
+    );
 
     // A card appeared, pre-filled from the avis, and the panel closed.
+    expect(await screen.findByDisplayValue('Un avis de juillet')).toBeInTheDocument();
     expect(cards()).toHaveLength(1);
-    expect(screen.getByDisplayValue('Un avis de juillet')).toBeInTheDocument();
     expect(screen.getByDisplayValue('Le corps de Un avis de juillet.')).toBeInTheDocument();
     expect(screen.queryByRole('listbox', { name: /mettre en avant/ })).toBeNull();
 
@@ -132,6 +137,8 @@ describe('AB-7 adding a coup de cœur from the editor', () => {
     expect(screen.getByLabelText('Titre de l’œuvre')).toHaveValue('Renommé');
 
     await user.click(screen.getByRole('button', { name: 'Ajouter un coup de cœur' }));
+    // Loaded first: an empty panel would not offer it either.
+    await panel().findAllByRole('option', { name: /Catalogue/ });
     expect(
       panel().queryByRole('option', { name: 'Ajouter « Un avis de juillet »' }),
     ).toBeNull();

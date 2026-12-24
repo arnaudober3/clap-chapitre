@@ -2,12 +2,13 @@ import { Link } from 'react-router-dom';
 import { coverStyle } from '../../api/mutations';
 import type { Article } from '../../../shared/content';
 import { MEDIUM_LABEL } from '../../media';
+import { accrocheOf } from '../../sections';
 import styles from './Home.module.css';
 
 /**
  * Salon "Dernier avis" hero for the newest review of a page. Renders the
- * eyebrow, gradient cover, serif title, optional hook / "Pour ceux qui…"
- * callout, excerpt, like + comment counts, and the "Lire l'avis" link.
+ * eyebrow, gradient cover, serif title, the Accroche, optional "Pour ceux qui…"
+ * callout, like + comment counts, and the "Lire l'avis" link.
  */
 export default function Hero({ item }: { item: Article }) {
   return (
@@ -18,8 +19,7 @@ export default function Hero({ item }: { item: Article }) {
           Dernier avis · {MEDIUM_LABEL[item.medium]} · {item.date}
         </p>
         <h1 className={styles.heroTitle}>{item.title}</h1>
-        {item.hook ? <p className={styles.heroHook}>{item.hook}</p> : null}
-        <p className={styles.heroExcerpt}>{item.excerpt}</p>
+        <p className={styles.heroHook}>{accrocheOf(item)}</p>
         {item.forThoseWho ? (
           <p className={styles.callout}>{item.forThoseWho}</p>
         ) : null}

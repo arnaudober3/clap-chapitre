@@ -90,7 +90,7 @@ describe('AMS-3 admin Me suivre form', () => {
     expect(screen.queryByText('Enregistré')).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
 
-    expect(screen.getByText('Enregistré')).toBeInTheDocument();
+    expect(await screen.findByText('Enregistré')).toBeInTheDocument();
     expect(screen.getByTestId('admin-mesuivre-page')).toBeInTheDocument();
     expect(window.location.href).toBe(before);
   });
@@ -101,13 +101,14 @@ describe('AMS-3 admin Me suivre form', () => {
     await screen.findByTestId('admin-mesuivre-page');
 
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
-    expect(screen.getByText('Enregistré')).toBeInTheDocument();
+    expect(await screen.findByText('Enregistré')).toBeInTheDocument();
 
     await user.type(screen.getByLabelText('Adresse du lien 1'), '/photos');
     expect(screen.queryByText('Enregistré')).toBeNull();
 
     // Adding a row is an edit too, not just typing.
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await screen.findByText('Enregistré');
     await user.click(screen.getByTestId('add-link'));
     expect(screen.queryByText('Enregistré')).toBeNull();
   });
@@ -124,6 +125,9 @@ describe('AMS-3 admin Me suivre form', () => {
     await user.click(screen.getByTestId('add-link'));
 
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    // Waited for even though the fields would do: a save still in flight when
+    // the test ends would write into the next one's database.
+    await screen.findByText('Enregistré');
     expect(screen.getByLabelText(INTRO_LABEL)).toHaveValue('Autre chose');
     expect(screen.getAllByTestId('link-row')).toHaveLength(initial.links.length);
     expect(screen.queryByLabelText('Nom du lien 4')).toHaveValue('');

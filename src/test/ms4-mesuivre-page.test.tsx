@@ -69,7 +69,7 @@ describe('MS-4 Me suivre page', () => {
     );
     await user.click(await screen.findByRole('link', { name: 'Me suivre →' }));
     expect(
-      screen.getByRole('heading', { level: 1, name: 'On garde le contact' }),
+      await screen.findByRole('heading', { level: 1, name: 'On garde le contact' }),
     ).toBeInTheDocument();
   });
 

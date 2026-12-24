@@ -32,8 +32,8 @@ export default function CurrentBilanCard({ bilan }: { bilan: DraftBilan }) {
       {/* The full-width button of design 9b spells out what it resumes; the
           narrow banner button of 9a sits right next to the title and doesn't
           need to. */}
-      <Link to={`/admin/bilans/${bilan.id}`} className={styles.currentCta}>
-        Reprendre<span className={styles.currentCtaUnit}> le bilan</span>
+      <Link to={`/admin/coups-de-coeur/${bilan.id}`} className={styles.currentCta}>
+        Reprendre<span className={styles.currentCtaUnit}> les coups de cœur</span>
       </Link>
     </article>
   );

@@ -82,9 +82,9 @@ describe('AN-4 AdminNewsletterPage', () => {
 
   it('opens on the most recent mailable month', async () => {
     renderPage();
-    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Newsletter');
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Courrier du mois');
     expect(
-      await screen.findByText(`Le courrier du mois — édition ${editionLabel(source)}`),
+      await screen.findByText(`Édition ${editionLabel(source)}`),
     ).toBeInTheDocument();
     expect(screen.getByText(`Aperçu — généré depuis « ${source.title} »`)).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(source.title);
@@ -92,7 +92,7 @@ describe('AN-4 AdminNewsletterPage', () => {
 
   it('announces the edition as ready to send', async () => {
     renderPage();
-    await expectStatus('Prête');
+    await expectStatus('Prêt');
   });
 
   it('regenerates the preview and the subject when the source changes', async () => {
@@ -106,11 +106,11 @@ describe('AN-4 AdminNewsletterPage', () => {
     expect(screen.getByText(edition.eyebrow)).toBeInTheDocument();
     expect(screen.getByLabelText('Objet')).toHaveValue(edition.subject);
     expect(
-      screen.getByText(`Le courrier du mois — édition ${editionLabel(other)}`),
+      screen.getByText(`Édition ${editionLabel(other)}`),
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Lire le bilan complet/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /Voir tous les coups de cœur/ })).toHaveAttribute(
       'href',
-      `/bilan-culturel?mois=${other.id}`,
+      `/coups-de-coeur?mois=${other.id}`,
     );
   });
 
@@ -122,8 +122,8 @@ describe('AN-4 AdminNewsletterPage', () => {
 
     await user.click(screen.getByRole('button', { name: 'Envoyer maintenant' }));
 
-    expect(await screen.findByRole('button', { name: 'Envoyée' })).toBeDisabled();
-    expect(screen.getByTestId('newsletter-status')).toHaveTextContent('Envoyée');
+    expect(await screen.findByRole('button', { name: 'Envoyé' })).toBeDisabled();
+    expect(screen.getByTestId('newsletter-status')).toHaveTextContent('Envoyé');
 
     const rows = within(screen.getByTestId('newsletter-sends')).getAllByRole('listitem');
     expect(rows).toHaveLength(1);
@@ -136,12 +136,12 @@ describe('AN-4 AdminNewsletterPage', () => {
     const user = userEvent.setup();
     renderPage();
     await user.click(await screen.findByRole('button', { name: 'Envoyer maintenant' }));
-    await screen.findByRole('button', { name: 'Envoyée' });
+    await screen.findByRole('button', { name: 'Envoyé' });
 
     await pickSource(user, sourceLabel(other));
 
-    await expectStatus('Prête');
-    expect(screen.getByRole('button', { name: 'Envoyer maintenant' })).toBeEnabled();
+    await expectStatus('Prêt');
+    expect(await screen.findByRole('button', { name: 'Envoyer maintenant' })).toBeEnabled();
     expect(
       within(screen.getByTestId('newsletter-sends')).getAllByRole('listitem'),
     ).toHaveLength(1);
@@ -158,12 +158,12 @@ describe('AN-4 AdminNewsletterPage', () => {
     fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2030-01-01' } });
     await user.click(screen.getByRole('button', { name: 'Confirmer' }));
 
-    await expectStatus('Programmée');
+    await expectStatus('Programmé');
     // Booked, not gone: it can still be sent on the spot.
     expect(screen.getByRole('button', { name: 'Envoyer maintenant' })).toBeEnabled();
 
     await user.click(await screen.findByRole('button', { name: 'Annuler' }));
-    await expectStatus('Prête');
+    await expectStatus('Prêt');
   });
 
   it('drops the booking when the edition is sent early', async () => {
@@ -171,12 +171,12 @@ describe('AN-4 AdminNewsletterPage', () => {
     renderPage();
     await screen.findByRole('button', { name: 'Envoyer maintenant' });
     await bookFutureSlot(user);
-    await screen.findByText(/Programmée pour le/);
+    await screen.findByText(/Programmé pour le/);
 
     await user.click(screen.getByRole('button', { name: 'Envoyer maintenant' }));
 
-    await expectStatus('Envoyée');
-    expect(screen.queryByText(/Programmée pour le/)).toBeNull();
+    await expectStatus('Envoyé');
+    expect(screen.queryByText(/Programmé pour le/)).toBeNull();
   });
 
   it("books each month on its own, and re-proposes the new month's slot", async () => {
@@ -184,26 +184,26 @@ describe('AN-4 AdminNewsletterPage', () => {
     renderPage();
     await screen.findByRole('button', { name: 'Envoyer maintenant' });
     await bookFutureSlot(user);
-    await screen.findByText(/Programmée pour le/);
+    await screen.findByText(/Programmé pour le/);
 
     await pickSource(user, sourceLabel(other));
-    await expectStatus('Prête');
-    await user.click(screen.getByRole('button', { name: 'Programmer' }));
+    await expectStatus('Prêt');
+    await user.click(await screen.findByRole('button', { name: 'Programmer' }));
     expect(screen.getByLabelText('Date')).toHaveValue(proposedSlotFor(other).date);
 
     // Going back finds the first month still booked.
     await pickSource(user, sourceLabel(source));
-    await expectStatus('Programmée');
+    await expectStatus('Programmé');
   });
 });
 
 describe('AN-4 AdminNewsletterPage — an edition already mailed', () => {
-  it('opens already showing "Envoyée", disabled, with the send in the history', async () => {
+  it('opens already showing "Envoyé", disabled, with the send in the history', async () => {
     useTestDb(ONE_ALREADY_SENT);
     renderPage();
 
-    expect(await screen.findByRole('button', { name: 'Envoyée' })).toBeDisabled();
-    expect(screen.getByTestId('newsletter-status')).toHaveTextContent('Envoyée');
+    expect(await screen.findByRole('button', { name: 'Envoyé' })).toBeDisabled();
+    expect(screen.getByTestId('newsletter-status')).toHaveTextContent('Envoyé');
     expect(
       within(screen.getByTestId('newsletter-sends')).getByText(source.title),
     ).toBeInTheDocument();

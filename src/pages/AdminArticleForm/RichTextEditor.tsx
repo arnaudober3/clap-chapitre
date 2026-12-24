@@ -1,19 +1,7 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { domToRichText, richTextNodes, safeHref } from '../../richtext';
+import { useEffect, useRef } from 'react';
+import { domToRichText, richTextNodes } from '../../richtext';
+import Toolbar, { type Tool } from './Toolbar';
 import styles from './AdminArticleForm.module.css';
-
-/** The tag `formatBlock` toggles for each block tool. */
-type Tool = 'bold' | 'italic' | 'h2' | 'list' | 'blockquote' | 'link' | 'rule';
-
-const TOOLS: Array<{ id: Tool; glyph: string; label: string; className?: string }> = [
-  { id: 'bold', glyph: 'B', label: 'Gras', className: styles.toolBold },
-  { id: 'italic', glyph: 'I', label: 'Italique', className: styles.toolItalic },
-  { id: 'h2', glyph: 'T', label: 'Intertitre' },
-  { id: 'list', glyph: '•', label: 'Liste' },
-  { id: 'blockquote', glyph: '“', label: 'Citation' },
-  { id: 'link', glyph: '↗', label: 'Lien' },
-  { id: 'rule', glyph: '—', label: 'Séparateur' },
-];
 
 /**
  * `execCommand` is deprecated and has no replacement: every browser still ships
@@ -42,13 +30,7 @@ export default function RichTextEditor({
   placeholder: string;
 }) {
   const box = useRef<HTMLDivElement>(null);
-  const linkInput = useRef<HTMLInputElement>(null);
   const seed = useRef(value);
-  // The selection the link applies to: typing an address moves the focus away.
-  const range = useRef<Range | null>(null);
-  const [linking, setLinking] = useState(false);
-  const [address, setAddress] = useState('');
-  const [badAddress, setBadAddress] = useState(false);
 
   useEffect(() => {
     box.current?.replaceChildren(...richTextNodes(seed.current));
@@ -57,127 +39,32 @@ export default function RichTextEditor({
     exec('styleWithCSS', 'false');
   }, []);
 
-  useEffect(() => {
-    if (linking) linkInput.current?.focus();
-  }, [linking]);
-
   function report() {
     if (box.current) onChange(domToRichText(box.current));
   }
 
-  /** The current selection, when it is inside the box. */
-  function selectionInBox(): Range | null {
-    const selection = window.getSelection();
-    if (!selection?.rangeCount || !box.current?.contains(selection.anchorNode)) return null;
-    return selection.getRangeAt(0).cloneRange();
-  }
-
-  function toggleBlock(tag: 'h2' | 'blockquote') {
-    const node = selectionInBox()?.startContainer;
+  function toggleQuote() {
+    const node = window.getSelection()?.anchorNode;
     const element = node instanceof Element ? node : node?.parentElement;
-    const inside = element?.closest(tag);
-    exec('formatBlock', inside && box.current?.contains(inside) ? '<p>' : `<${tag}>`);
+    const inside = element?.closest('blockquote');
+    exec('formatBlock', inside && box.current?.contains(inside) ? '<p>' : '<blockquote>');
   }
 
   function apply(tool: Tool) {
-    if (tool === 'link') {
-      range.current = selectionInBox();
-      setAddress('');
-      setBadAddress(false);
-      setLinking((open) => !open);
-      return;
-    }
     box.current?.focus();
-    if (tool === 'h2' || tool === 'blockquote') toggleBlock(tool);
-    else if (tool === 'list') exec('insertUnorderedList');
+    if (tool === 'quote') toggleQuote();
     else if (tool === 'rule') exec('insertHorizontalRule');
     else exec(tool);
     report();
   }
 
-  function insertLink() {
-    // "exemple.fr" is what people type; it only lacks its scheme.
-    const typed = address.trim();
-    const href = safeHref(/^[\w-]+(\.[\w-]+)+(\/|$)/.test(typed) ? `https://${typed}` : typed);
-    if (!href) {
-      setBadAddress(true);
-      return;
-    }
-
-    box.current?.focus();
-    const selection = window.getSelection();
-    if (range.current && selection) {
-      selection.removeAllRanges();
-      selection.addRange(range.current);
-    }
-    if (!range.current || range.current.collapsed) {
-      // Nothing selected: the address is its own text.
-      exec('insertText', href);
-      const caret = window.getSelection();
-      for (let i = 0; caret && i < href.length; i += 1) caret.modify('extend', 'backward', 'character');
-    }
-    exec('createLink', href);
-    window.getSelection()?.collapseToEnd();
-    setLinking(false);
-    report();
-  }
-
   return (
     <div className={styles.field}>
-      <span className={styles.label}>Texte</span>
+      <div className={styles.bodyHead}>
+        <span className={styles.label}>Texte</span>
+        <Toolbar onTool={apply} />
+      </div>
       <div className={styles.rich}>
-        <div className={styles.richToolbar} role="toolbar" aria-label="Mise en forme">
-          {TOOLS.map((tool) => (
-            <button
-              key={tool.id}
-              type="button"
-              className={tool.className ? `${styles.richTool} ${tool.className}` : styles.richTool}
-              aria-label={tool.label}
-              title={tool.label}
-              aria-expanded={tool.id === 'link' ? linking : undefined}
-              // Keeps the selection in the text while the button is pressed.
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => apply(tool.id)}
-            >
-              {tool.glyph}
-            </button>
-          ))}
-        </div>
-
-        {linking && (
-          <form
-            className={styles.richLink}
-            onSubmit={(event: FormEvent) => {
-              event.preventDefault();
-              insertLink();
-            }}
-          >
-            <input
-              ref={linkInput}
-              className={styles.richLinkInput}
-              value={address}
-              onChange={(event) => {
-                setAddress(event.target.value);
-                setBadAddress(false);
-              }}
-              onKeyDown={(event) => {
-                if (event.key === 'Escape') setLinking(false);
-              }}
-              placeholder="https://…"
-              aria-label="Adresse du lien"
-              aria-invalid={badAddress}
-            />
-            <button type="submit" className={styles.chip}>
-              Insérer le lien
-            </button>
-            {badAddress && (
-              <span className={styles.invalid} role="alert">
-                Adresse invalide.
-              </span>
-            )}
-          </form>
-        )}
-
         <div
           ref={box}
           className={value ? styles.richBox : `${styles.richBox} ${styles.richBoxEmpty}`}

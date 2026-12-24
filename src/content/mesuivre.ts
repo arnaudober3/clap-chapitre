@@ -54,9 +54,9 @@ export const BLANK_MESUIVRE_CONTENT: MeSuivreContent = {
   title: 'On garde le contact',
   intro: '',
   newsletter: {
-    eyebrow: 'La newsletter',
+    eyebrow: 'Par e-mail',
     title: 'Le courrier du mois',
-    copy: 'Le bilan complet, les coups de cœur et une reco rien que pour vous.',
+    copy: 'Tous les coups de cœur du mois et une reco rien que pour vous.',
     placeholder: 'votre@email.fr',
     cta: 'Je m’abonne',
   },

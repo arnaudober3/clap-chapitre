@@ -22,6 +22,7 @@ import type {
   WireArticle,
   WireBilan,
   WirePublishedArticle,
+  SectionKind,
 } from '../../shared/content';
 
 const ADMIN = { admin: true } as const;
@@ -75,8 +76,8 @@ export function useAdminArticles(query: ArticleQuery, page: number): Mapped<Admi
 }
 
 /**
- * One avis as the editor opens it: the avis itself, plus whether it was ever
- * announced to the subscribers — an ISO instant, or `undefined` if never.
+ * One avis as the editor opens it: the avis itself, plus when each section was
+ * mailed to the subscribers — a UTC instant, no key for one that never was.
  */
 export interface AdminArticle {
   /** `status` is the whole article's: published as soon as one section is. */
@@ -84,7 +85,7 @@ export interface AdminArticle {
   critiqueStatus: 'draft' | 'published';
   /** The opinion and the résumé, those that exist. */
   sections: AdminSection[];
-  announcedAt?: string;
+  announcedAt: Partial<Record<SectionKind, string>>;
   /** Whether this deployment offers proof copies — local and Preview only. */
   testSends: boolean;
 }
@@ -95,7 +96,7 @@ export function useAdminArticle(id: string | undefined): Mapped<AdminArticle> {
     article: WireArticle;
     critiqueStatus: 'draft' | 'published';
     sections: AdminSection[];
-    announcedAt: string | null;
+    announcedAt: Partial<Record<SectionKind, string>>;
     testSends?: boolean;
   }>(
     id ? `/api/admin/articles/${encodeURIComponent(id)}` : null,
@@ -105,9 +106,16 @@ export function useAdminArticle(id: string | undefined): Mapped<AdminArticle> {
     article: toArticle(payload.article),
     critiqueStatus: payload.critiqueStatus,
     sections: payload.sections,
-    announcedAt: payload.announcedAt ?? undefined,
+    announcedAt: payload.announcedAt,
     testSends: payload.testSends === true,
   }));
+}
+
+/** A month with no bilan yet; `id` is 'AAAA-MM'. */
+export interface BilanMonth {
+  id: string;
+  year: number;
+  month: number;
 }
 
 export interface AdminBilanList {
@@ -117,6 +125,8 @@ export interface AdminBilanList {
   perPage: number;
   /** The month in progress, shown as its own card above the table. */
   draft?: DraftBilan;
+  /** The month a new bilan would cover — absent when there is none to start. */
+  next?: BilanMonth;
   catalogue: {
     published: number;
     drafts: number;
@@ -135,6 +145,7 @@ export function useAdminBilans(query: BilanQuery, page: number): Mapped<AdminBil
     page: number;
     perPage: number;
     draft: WireBilan | null;
+    next: BilanMonth | null;
     catalogue: { published: number; drafts: number; since: { year: number; month: number } | null };
   }>(`/api/admin/bilans?${params}`, ADMIN);
 
@@ -145,6 +156,7 @@ export function useAdminBilans(query: BilanQuery, page: number): Mapped<AdminBil
       items: payload.items.map(toBilan),
       // The endpoint only ever puts a draft there, but the type is the union.
       draft: draft?.status === 'draft' ? draft : undefined,
+      next: payload.next ?? undefined,
       catalogue: { ...payload.catalogue, since: payload.catalogue.since ?? undefined },
     };
   });
@@ -158,16 +170,9 @@ export function useAdminBilan(id: string | undefined): Mapped<Bilan> {
   return useMapped(result, (payload) => toBilan(payload.bilan));
 }
 
-/**
- * The month a new bilan would cover: the one after the newest bilan on file,
- * or — before any bilan exists — the oldest published avis's own month.
- *
- * Absent only when there is no bilan *and* no published avis to count from,
- * since guessing from the server's clock would make the form say something
- * different depending on when it was opened.
- */
-export function useNextBilanMonth(): Mapped<{ id: string; year: number; month: number } | undefined> {
-  const result = useApi<{ next: { id: string; year: number; month: number } | null }>(
+/** The month a new bilan would cover: last month. Absent once it has its bilan. */
+export function useNextBilanMonth(): Mapped<BilanMonth | undefined> {
+  const result = useApi<{ next: BilanMonth | null }>(
     '/api/admin/bilans/next',
     ADMIN,
   );
@@ -254,13 +259,15 @@ export interface NewsletterStats {
 
 /**
  * A real send — "Derniers envois": a monthly edition (`kind: 'bilan'`) or an
- * avis announcement (`kind: 'avis'`, whose `bilanId` is empty).
+ * article's section (`kind: 'avis'`, whose `bilanId` is empty).
  */
 export interface NewsletterSendRecord {
   kind: 'bilan' | 'avis';
   id: string;
   bilanId: string;
   articleId: string;
+  /** Which section went out; null for a monthly edition. */
+  section: SectionKind | null;
   title: string;
   subject: string;
   sentAt: string;

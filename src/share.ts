@@ -99,7 +99,7 @@ export const COPY_LINK_ICON =
   '3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z';
 
 /**
- * Absolute URL for an in-app path (`/article/x`, `/bilan-culturel?mois=2026-06`).
+ * Absolute URL for an in-app path (`/article/x`, `/coups-de-coeur?mois=2026-06`).
  * Built from `window.location.origin` plus a path the caller takes from the
  * router, rather than read off `window.location.href` — which under
  * MemoryRouter would always be the test harness's own address.
