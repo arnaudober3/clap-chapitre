@@ -52,7 +52,7 @@ export default function AdminNewsletterPage() {
   const edition = useMemo(() => (bilan.data ? editionFor(bilan.data) : undefined), [bilan.data]);
   const subject = sourceId ? (subjects[sourceId] ?? edition?.subject ?? '') : '';
 
-  useAdminPageKicker(bilan.data ? `Édition ${editionLabel(bilan.data)}` : 'Newsletter');
+  useAdminPageKicker(bilan.data ? `Édition ${editionLabel(bilan.data)}` : 'Courrier du mois');
 
   const sendMutation = useMutation(sendNewsletter);
   const testMutation = useMutation(sendNewsletterTest);
@@ -142,9 +142,9 @@ export default function AdminNewsletterPage() {
     <section className={styles.page} data-testid="admin-newsletter-page" data-anim="stagger">
       <div className={styles.header}>
         <div className={styles.headerTitles}>
-          <h1 className={styles.title}>Newsletter</h1>
+          <h1 className={styles.title}>Courrier du mois</h1>
           <p className={styles.subtitle}>
-            {bilan.data ? `Le courrier du mois — édition ${editionLabel(bilan.data)}` : ''}
+            {bilan.data ? `Édition ${editionLabel(bilan.data)}` : ''}
           </p>
         </div>
         {sourceId && (
@@ -154,14 +154,14 @@ export default function AdminNewsletterPage() {
           >
             <span className={styles.statusDot} aria-hidden="true" />
             {sent ? (
-              <>Envoyée</>
+              <>Envoyé</>
             ) : booked ? (
               <>
-                Programmée<span className={styles.statusLong}> · {instantLabel(booked.scheduledAt)}</span>
+                Programmé<span className={styles.statusLong}> · {instantLabel(booked.scheduledAt)}</span>
               </>
             ) : (
               <>
-                Prête<span className={styles.statusLong}> à envoyer</span>
+                Prêt<span className={styles.statusLong}> à envoyer</span>
               </>
             )}
           </span>

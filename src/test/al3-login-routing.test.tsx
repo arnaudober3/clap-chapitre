@@ -42,7 +42,7 @@ describe('AL-3 admin route guard', () => {
 
   it('lets a signed-in editor through to the real page', async () => {
     window.localStorage.setItem(TOKEN_KEY, await signTestToken());
-    renderAt('/admin/newsletter');
+    renderAt('/admin/courrier-du-mois');
     expect(screen.getByTestId('admin-newsletter-page')).toBeInTheDocument();
     expect(screen.queryByTestId('admin-login-page')).toBeNull();
   });

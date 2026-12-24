@@ -133,6 +133,6 @@ describe('TB-3 dashboard page', () => {
     // The newsletter card now reads real figures from the database: no
     // subscriber has ever been seeded here, so the count is honestly zero.
     expect(await screen.findByText(/0 abonnés/)).toBeInTheDocument();
-    expect(screen.getByText(/prête à partir/)).toBeInTheDocument();
+    expect(screen.getByText(/prêt à partir/)).toBeInTheDocument();
   });
 });

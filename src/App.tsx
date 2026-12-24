@@ -25,9 +25,10 @@ import AdminNotFoundPage from "./pages/AdminNotFound";
 import NotFoundPage from "./pages/NotFound";
 
 /**
- * The addresses this section had while it was called "Bilan culturel": they are
- * in e-mails already sent. The middleware answers them first in production;
- * this covers the dev server and the back-office.
+ * The addresses from when "Coups de cœur" was "Bilan culturel" — they are in
+ * e-mails already sent — and "Courrier du mois" was "Newsletter". The middleware
+ * answers the public ones first in production; this covers the dev server and
+ * the back-office.
  */
 function RenamedRoute({ from, to }: { from: string; to: string }) {
   const { pathname, search } = useLocation();
@@ -104,7 +105,11 @@ export default function App() {
             element={<RenamedRoute from="/admin/bilans" to="/admin/coups-de-coeur" />}
           />
           <Route path="commentaires" element={<AdminCommentsPage />} />
-          <Route path="newsletter" element={<AdminNewsletterPage />} />
+          <Route path="courrier-du-mois" element={<AdminNewsletterPage />} />
+          <Route
+            path="newsletter"
+            element={<RenamedRoute from="/admin/newsletter" to="/admin/courrier-du-mois" />}
+          />
           <Route path="a-propos" element={<AdminAProposPage />} />
           <Route path="me-suivre" element={<AdminMeSuivrePage />} />
           <Route path="*" element={<AdminNotFoundPage />} />

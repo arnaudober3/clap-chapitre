@@ -79,7 +79,7 @@ function renderAt(path: string) {
         <Route path="/admin/coups-de-coeur" element={<AdminBilansPage />} />
         <Route path="/admin/coups-de-coeur/nouveau" element={<AdminBilanFormPage />} />
         <Route path="/admin/coups-de-coeur/:id" element={<AdminBilanFormPage />} />
-        <Route path="/admin/newsletter" element={<div data-testid="admin-newsletter-page" />} />
+        <Route path="/admin/courrier-du-mois" element={<div data-testid="admin-newsletter-page" />} />
       </Routes>
     </MemoryRouter>,
   );

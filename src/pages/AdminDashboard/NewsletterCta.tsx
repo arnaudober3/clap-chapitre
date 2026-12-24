@@ -6,7 +6,7 @@ import styles from './AdminDashboard.module.css';
 
 /**
  * Newsletter CTA: a dark-gradient card announcing the edition ready to send,
- * its real subscriber count, and a link to `/admin/newsletter`. The edition
+ * its real subscriber count, and a link to `/admin/courrier-du-mois`. The edition
  * named here is the newest published bilan — the same one the newsletter page
  * opens on — so the two can never disagree.
  *
@@ -26,12 +26,12 @@ export default function NewsletterCta() {
   return (
     <section className={styles.newsletter}>
       <div className={styles.newsletterText}>
-        <div className={styles.newsletterTitle}>Newsletter {ofMonth(latest.monthLabel)}</div>
+        <div className={styles.newsletterTitle}>Courrier {ofMonth(latest.monthLabel)}</div>
         <div className={styles.newsletterMeta}>
-          {frNumber(newsletter.data.stats.total)} abonnés · {ready ? 'prête à partir' : 'envoyée'}
+          {frNumber(newsletter.data.stats.total)} abonnés · {ready ? 'prêt à partir' : 'envoyé'}
         </div>
       </div>
-      <Link to="/admin/newsletter" className={styles.newsletterButton}>
+      <Link to="/admin/courrier-du-mois" className={styles.newsletterButton}>
         Envoyer
       </Link>
     </section>

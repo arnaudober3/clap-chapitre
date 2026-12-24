@@ -15,7 +15,7 @@ export const adminPrimaryNav: AdminNavItem[] = [
   // Comments arrive in moderation and are invisible until released. Without a
   // destination here the queue would fill up with no way in.
   { label: 'Commentaires', to: '/admin/commentaires' },
-  { label: 'Newsletter', to: '/admin/newsletter' },
+  { label: 'Courrier du mois', to: '/admin/courrier-du-mois' },
 ];
 
 /** "Pages du site" group — public pages edited from the back-office. */

@@ -70,7 +70,8 @@ Three actions, not one, in every editor (`src/components/ui/EditorActions`):
 not express the difference, and a draft going live because "Enregistrer" was the
 only control on screen is exactly the mistake this prevents.
 
-**The newsletter sends real e-mail**, through Resend. "Le courrier du mois" is
+**The newsletter sends real e-mail**, through Resend. On screen it is always "le
+courrier du mois" (`/admin/courrier-du-mois`); `newsletter` is the code's word. "Le courrier du mois" is
 generated from a bilan (`src/newsletter.ts` client-side, `functions/_lib/
 newsletter-email.ts` server-side — the same shape, deliberately duplicated
 rather than shared across the `src`/`functions` boundary). Visitors subscribe
@@ -304,7 +305,7 @@ audience events (`view_hits`, `share_hits`) the dashboard now reads, and
 `article_announcements` (no foreign key: the history outlives a deleted avis), and
 `migrations/0007_sections.sql` adds `article_sections`, `articles.critique_held` and
 the `published_articles` view, and `migrations/0008_coups-de-coeur.sql` rewords two
-default texts. Its decisions, worth knowing before changing a query:
+default texts and `migrations/0009_courrier-du-mois.sql` a third. Its decisions, worth knowing before changing a query:
 
 - **One `articles` table** for the feed avis and the bilan ones alike. The
   prototype kept two sets, which is why an avis could be reachable at

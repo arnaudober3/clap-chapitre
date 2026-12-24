@@ -154,7 +154,7 @@ INSERT INTO page_mesuivre
 VALUES
   (1, 'Me suivre', 'On garde le contact',
    'Choisissez votre endroit préféré — je poste au fil de l''eau, et je résume tout une fois par mois.',
-   'La newsletter', 'Le courrier du mois',
+   'Par e-mail', 'Le courrier du mois',
    'Tous les coups de cœur du mois et une reco rien que pour vous.',
    'votre@email.fr', 'Je m''abonne');
 

@@ -291,10 +291,10 @@ function BilanForm({
 
         <div className={styles.newsletter}>
           <div className={styles.newsletterText}>
-            <p className={styles.newsletterTitle}>Générer la newsletter depuis ces coups de cœur</p>
+            <p className={styles.newsletterTitle}>Générer le courrier du mois depuis ces coups de cœur</p>
             <p className={styles.newsletterCopy}>Un résumé automatique, à relire avant l’envoi.</p>
           </div>
-          <Link to="/admin/newsletter" className={styles.newsletterCta}>
+          <Link to="/admin/courrier-du-mois" className={styles.newsletterCta}>
             Créer<span className={styles.newsletterCtaLong}> le résumé</span> →
           </Link>
         </div>

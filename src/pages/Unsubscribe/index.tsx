@@ -31,7 +31,7 @@ export default function UnsubscribePage() {
     <section className={styles.page} data-testid="unsubscribe-page">
       <Seo
           title="Désinscription"
-          description="Se désabonner de la newsletter."
+          description="Se désabonner du courrier du mois."
           path="/desinscription"
           noindex
         />

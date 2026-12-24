@@ -56,7 +56,7 @@ export const NOT_FOUND_SEO = {
 
 export const APROPOS_FALLBACK_DESCRIPTION = 'À propos de Marie-Zoé et de Clap et chapitre.';
 export const ME_SUIVRE_FALLBACK_DESCRIPTION =
-  'Comment suivre Clap et chapitre : newsletter et réseaux sociaux.';
+  'Comment suivre Clap et chapitre : courrier du mois et réseaux sociaux.';
 
 export const ADMIN_TITLE = 'Espace admin';
 export const ADMIN_LOGIN_TITLE = 'Connexion';
