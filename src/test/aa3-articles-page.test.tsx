@@ -55,7 +55,7 @@ describe('AA-3 AdminArticlesPage', () => {
     expect(screen.getByTestId('admin-articles-page')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Articles');
     // The totals describe the whole shelf, not the current page.
-    expect(await screen.findByText(`${TOTAL} avis · ${DRAFTS} brouillon`)).toBeInTheDocument();
+    expect(await screen.findByText(`${TOTAL} articles · ${DRAFTS} brouillon`)).toBeInTheDocument();
     for (const link of screen.getAllByRole('link', { name: 'Nouvel article' })) {
       expect(link).toHaveAttribute('href', '/admin/articles/nouveau');
     }
@@ -94,7 +94,7 @@ describe('AA-3 AdminArticlesPage', () => {
       expect(links[0].getAttribute('href')).toMatch(/^\/admin\/articles\//);
     }
     const published = rows().find((node) => within(node).queryByText('Un dernier été'))!;
-    expect(within(published).getByText('Publié')).toBeInTheDocument();
+    expect(within(within(published).getByTestId('section-state-critique')).getByText('Publiée')).toBeInTheDocument();
   });
 
   it('filters on status, and the count follows', async () => {

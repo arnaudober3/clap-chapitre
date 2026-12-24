@@ -28,6 +28,28 @@ bilan, every like, every approved comment and every share click is logged
 `GET /api/admin/dashboard` derives the four cards' values and deltas, and the
 trend's points, from those tables at read time.
 
+**An article has three sections — critique, opinion, résumé — each written and
+published on its own.** The critique *is* the avis row (`articles`: hook, body,
+"pour ceux qui"); the opinion and the résumé live in `article_sections`, a
+sentence and a rich text each. `articles.status`/`published_at` describe the
+**whole article**: live as soon as one section is, dated by the first published
+one in the order critique, opinion, résumé — the one that also gives the cards
+their excerpt. `critique_held = 1` marks an article that is live without its
+critique. In the API payload, `status` is the *critique's*, and `sections` carries
+the other two; `functions/_lib/sections.ts` derives the rest. The page shows tabs
+only when there is more than the critique; the editor's save/publish buttons act
+on the tab on screen, and a save always sends all three.
+
+**Public queries read the `published_articles` view, never `articles`.** The view
+is what masks a held critique's texts; a public query on the table would leak a
+draft. The back-office does the opposite, and must: a bilan save writes back what
+it read, so masked values would erase the critique being written.
+
+The rich text is a Markdown subset (`src/richtext.ts`: `## `, `- `, `> `, `---`,
+`**`, `_`, `[text](url)`), parsed to a tree that `RichText` renders and the editor
+turns into DOM nodes — never `innerHTML`. The critique's body keeps its own
+renderer (`ArticleBody`, where italic is `*`).
+
 Three actions, not one, in every editor (`src/components/ui/EditorActions`):
 **Enregistrer** stores without touching the publication state, **Publier** /
 **Dépublier** changes only that, **Supprimer** asks first. A single button could
@@ -261,7 +283,9 @@ registry and the rate limiter, `migrations/0003_audience.sql` adds the
 audience events (`view_hits`, `share_hits`) the dashboard now reads, and
 `migrations/0004_newsletter.sql` adds `newsletter_subscribers` and
 `newsletter_sends`, and `migrations/0006_annonce-avis.sql` adds
-`article_announcements` (no foreign key: the history outlives a deleted avis). Its decisions, worth knowing before changing a query:
+`article_announcements` (no foreign key: the history outlives a deleted avis), and
+`migrations/0007_sections.sql` adds `article_sections`, `articles.critique_held` and
+the `published_articles` view. Its decisions, worth knowing before changing a query:
 
 - **One `articles` table** for the feed avis and the bilan ones alike. The
   prototype kept two sets, which is why an avis could be reachable at
@@ -352,6 +376,9 @@ also typechecks `src/`. Widen those interfaces as queries need more of the API.
 `Medium` (`'film' | 'serie' | 'livre' | 'doc'`) ↔ URL segment (`films`/`series`/…)
 ↔ display label. Use `MEDIA`, `SEGMENT_TO_MEDIUM`, `MEDIUM_TO_SEGMENT`,
 `DEFAULT_SEGMENT` rather than hardcoding medium strings or route segments.
+
+**The sections** (`src/sections.ts`) follow the same rule for
+`SectionKind`: order, labels, and the state pills' wording come from there.
 
 **Navigation model** (`src/components/layout/nav.ts`): `primaryNav` (medium feeds),
 `secondaryNav` (standalone pages), `drawerNav` (mobile). The `<Layout>` shell is a

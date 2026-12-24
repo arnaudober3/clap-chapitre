@@ -12,7 +12,7 @@
  */
 import { apiSend, apiUpload } from './client';
 import { notifyArticlesChanged, notifyBilansChanged } from './adminEvents';
-import type { Medium } from '../../shared/content';
+import type { AdminSection, Medium } from '../../shared/content';
 
 const ADMIN = { admin: true } as const;
 
@@ -31,7 +31,10 @@ export interface ArticlePayload {
   excerpt: string;
   /** R2 key, or '' for "no affiche yet". */
   cover: string;
+  /** The critique's own state. */
   status: 'draft' | 'published';
+  /** The opinion and the résumé — one left out is removed. */
+  sections?: AdminSection[];
   hook?: string;
   forThoseWho?: string;
   body?: string;

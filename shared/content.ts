@@ -22,6 +22,43 @@
 /** The four media the site reviews. */
 export type Medium = 'film' | 'serie' | 'livre' | 'doc';
 
+/** The sections of an article, in the order their tabs show. */
+export type SectionKind = 'critique' | 'opinion' | 'resume';
+
+/** The two that live outside the avis itself: a sentence and a rich text each. */
+export type SecondaryKind = Exclude<SectionKind, 'critique'>;
+
+/** What each section of an article is up to — the admin listing's columns. */
+export type SectionStates = Record<SectionKind, 'published' | 'draft' | 'empty'>;
+
+/** An opinion or a résumé as the editor holds it. */
+export interface AdminSection {
+  kind: SecondaryKind;
+  status: 'draft' | 'published';
+  /** The sentence that introduces it in the lists. */
+  excerpt: string;
+  /** Restricted Markdown — see `src/richtext.ts`. */
+  body: string;
+}
+
+/** A published opinion or résumé, as the article view carries it. */
+export interface WireSection {
+  kind: SecondaryKind;
+  /** ISO day. */
+  publishedAt: string;
+  body: string;
+}
+
+/** The same, ready to render. */
+export interface Section {
+  kind: SecondaryKind;
+  /** Display date, e.g. "12 juin 2026". */
+  date: string;
+  /** e.g. "3 min de lecture". */
+  readingTime: string;
+  body: string;
+}
+
 /**
  * The fields every avis carries, whatever its publication state. Internal —
  * consumers take `Article`, or `DraftArticle` / `PublishedArticle` when the

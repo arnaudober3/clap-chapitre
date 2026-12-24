@@ -41,10 +41,14 @@ export const onRequestPost: Handler = async ({ request, env, params }) => {
   }
 
   try {
-    const article = await db
-      .prepare(`SELECT id, medium, title, hook, excerpt, cover FROM articles WHERE id = ?`)
-      .bind(articleId)
-      .first();
+    // What the real send would read when the article is live; the row itself for
+    // a draft, which has no public form yet.
+    const read = (source: 'published_articles' | 'articles') =>
+      db
+        .prepare(`SELECT id, medium, title, hook, excerpt, cover FROM ${source} WHERE id = ?`)
+        .bind(articleId)
+        .first();
+    const article = (await read('published_articles')) ?? (await read('articles'));
     if (!article) return notFound();
 
     const siteOrigin = new URL(request.url).origin;

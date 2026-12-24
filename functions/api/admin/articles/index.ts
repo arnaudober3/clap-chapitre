@@ -19,8 +19,9 @@ import { requireAdminDb } from '../../../_lib/admin';
 import { hasMissingRelated, insertArticle } from '../../../_lib/article-write';
 import { BodyError, MalformedBody, readJson } from '../../../_lib/body';
 import { badRequest, created, dbUnavailable, json, route, unprocessable } from '../../../_lib/http';
-import { readArticleInput } from '../../../_lib/inputs';
-import { now, publication, uniqueId } from '../../../_lib/write';
+import { ARTICLE_MAX_BYTES, readArticleInput } from '../../../_lib/inputs';
+import { publishSections, rowToSectionStates, SECTION_STATE_COLUMNS } from '../../../_lib/sections';
+import { now, uniqueId } from '../../../_lib/write';
 import {
   QueryError,
   readArticleSort,
@@ -86,7 +87,7 @@ export const onRequestGet: Handler = async ({ request, env }) => {
     const [rows, totals, catalogue] = await db.batch([
       db
         .prepare(
-          `SELECT ${ARTICLE_COLUMNS}
+          `SELECT ${ARTICLE_COLUMNS}, ${SECTION_STATE_COLUMNS}
              FROM articles a
              ${where}
             ORDER BY ${DRAFTS_FIRST}, ${articleOrderBy(sort)}
@@ -103,7 +104,7 @@ export const onRequestGet: Handler = async ({ request, env }) => {
 
     const summary = catalogue.results[0] ?? {};
     return json({
-      items: rows.results.map(rowToArticle),
+      items: rows.results.map((row) => ({ ...rowToArticle(row), sections: rowToSectionStates(row) })),
       total: Number(totals.results[0]?.total ?? 0),
       page,
       perPage,
@@ -134,7 +135,7 @@ export const onRequestPost: Handler = async ({ request, env }) => {
 
   let input: ReturnType<typeof readArticleInput>;
   try {
-    input = readArticleInput(await readJson(request));
+    input = readArticleInput(await readJson(request, ARTICLE_MAX_BYTES));
   } catch (error) {
     if (error instanceof BodyError) return unprocessable(error.field);
     if (error instanceof MalformedBody) return badRequest('corps');
@@ -145,7 +146,7 @@ export const onRequestPost: Handler = async ({ request, env }) => {
     const id = await uniqueId(db, input.title);
     if (await hasMissingRelated(db, id, input)) return unprocessable('related');
 
-    await db.batch(insertArticle(db, id, input, publication(input.status), now()));
+    await db.batch(insertArticle(db, id, input, publishSections(input), now()));
     return created({ id });
   } catch {
     return dbUnavailable();

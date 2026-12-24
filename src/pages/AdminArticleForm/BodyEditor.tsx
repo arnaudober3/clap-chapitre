@@ -92,7 +92,7 @@ export default function BodyEditor({
   };
 
   return (
-    <div className={`${styles.field} ${styles.fieldBody}`}>
+    <div className={styles.field}>
       <div className={styles.bodyHead}>
         <label className={styles.label} htmlFor="article-body">
           Corps de l’avis

@@ -12,15 +12,17 @@
  */
 import { useMemo } from 'react';
 import { useApi, type Query } from './useApi';
-import { toComment, toPublishedArticle, toPublishedBilan } from './map';
+import { toComment, toPublishedArticle, toPublishedBilan, toSection } from './map';
 import type {
   Comment,
   Medium,
   PublishedArticle,
   PublishedBilan,
+  Section,
   WireComment,
   WirePublishedArticle,
   WirePublishedBilan,
+  WireSection,
 } from '../../shared/content';
 import type { AProposContent } from '../content/apropos';
 import type { MeSuivreContent } from '../content/mesuivre';
@@ -101,7 +103,11 @@ export interface BilanCrumb {
 }
 
 export interface ArticleView {
+  /** Its critique fields are absent when the critique is not published. */
   article: PublishedArticle;
+  hasCritique: boolean;
+  /** The published opinion and résumé, in tab order. */
+  sections: Section[];
   related: RelatedArticle[];
   prev?: PublishedArticle;
   next?: PublishedArticle;
@@ -111,6 +117,8 @@ export interface ArticleView {
 
 interface WireArticleView {
   article: WirePublishedArticle;
+  hasCritique: boolean;
+  sections: WireSection[];
   related: Array<WirePublishedArticle & { note: string }>;
   prev: WirePublishedArticle | null;
   next: WirePublishedArticle | null;
@@ -134,6 +142,8 @@ export function useArticleView(id: string | undefined): Mapped<ArticleView> {
   );
   return useMapped(query, (payload) => ({
     article: toPublishedArticle(payload.article),
+    hasCritique: payload.hasCritique,
+    sections: payload.sections.map(toSection),
     related: payload.related.map((item) => ({ ...toPublishedArticle(item), note: item.note })),
     prev: payload.prev ? toPublishedArticle(payload.prev) : undefined,
     next: payload.next ? toPublishedArticle(payload.next) : undefined,

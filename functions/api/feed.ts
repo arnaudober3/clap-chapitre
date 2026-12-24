@@ -41,15 +41,16 @@ export const onRequestGet: Handler = async ({ request, env }) => {
     throw error;
   }
 
-  const where = medium ? "a.status = 'published' AND a.medium = ?" : "a.status = 'published'";
+  // The view only holds what is live, with an unpublished critique masked.
+  const where = medium ? 'WHERE a.medium = ?' : '';
   const values = medium ? [medium, limit] : [limit];
 
   try {
     const { results } = await db
       .prepare(
         `SELECT ${ARTICLE_COLUMNS}
-           FROM articles a
-          WHERE ${where}
+           FROM published_articles a
+          ${where}
           ORDER BY a.published_at DESC, a.id DESC
           LIMIT ?`,
       )
