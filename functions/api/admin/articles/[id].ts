@@ -22,10 +22,17 @@ import {
   route,
   unprocessable,
 } from '../../../_lib/http';
-import { readArticleInput } from '../../../_lib/inputs';
+import { ARTICLE_MAX_BYTES, readArticleInput } from '../../../_lib/inputs';
 import { forget } from '../../../_lib/media';
 import { rowToArticle, type Row } from '../../../_lib/rows';
-import { changes, now, publication } from '../../../_lib/write';
+import {
+  critiqueStatus,
+  publishSections,
+  rowToAdminSection,
+  sectionDates,
+  type ExistingArticle,
+} from '../../../_lib/sections';
+import { changes, now } from '../../../_lib/write';
 import { ARTICLE_COLUMNS_FULL } from '../../../_lib/articles';
 import type { Handler } from '../../../types';
 
@@ -39,7 +46,7 @@ export const onRequestGet: Handler = async ({ request, env, params }) => {
 
   try {
     const row = await db
-      .prepare(`SELECT ${ARTICLE_COLUMNS_FULL} FROM articles a WHERE a.id = ?`)
+      .prepare(`SELECT ${ARTICLE_COLUMNS_FULL}, a.critique_held FROM articles a WHERE a.id = ?`)
       .bind(id)
       .first();
 
@@ -53,8 +60,15 @@ export const onRequestGet: Handler = async ({ request, env, params }) => {
       .bind(id)
       .first<{ sent_at: string }>();
 
+    const sections = await db
+      .prepare('SELECT kind, status, excerpt, body FROM article_sections WHERE article_id = ? ORDER BY kind')
+      .bind(id)
+      .all();
+
     return json({
       article: rowToArticle(row as Row),
+      critiqueStatus: critiqueStatus(row as Row),
+      sections: sections.results.map(rowToAdminSection),
       announcedAt: announcement?.sent_at ?? null,
       // Whether the "Envoyer un test" field shows — local and Preview only.
       testSends: testSendsEnabled(env),
@@ -84,7 +98,7 @@ export const onRequestPut: Handler = async ({ request, env, params }) => {
 
   let input: ReturnType<typeof readArticleInput>;
   try {
-    input = readArticleInput(await readJson(request));
+    input = readArticleInput(await readJson(request, ARTICLE_MAX_BYTES));
   } catch (error) {
     if (error instanceof BodyError) return unprocessable(error.field);
     if (error instanceof MalformedBody) return badRequest('corps');
@@ -93,16 +107,20 @@ export const onRequestPut: Handler = async ({ request, env, params }) => {
 
   try {
     const existing = await db
-      .prepare('SELECT published_at, cover FROM articles WHERE id = ?')
+      .prepare('SELECT published_at, critique_held, cover FROM articles WHERE id = ?')
       .bind(id)
-      .first<{ published_at: string | null; cover: string }>();
+      .first<ExistingArticle & { cover: string }>();
     if (!existing) return notFound();
 
     if (await hasMissingRelated(db, id, input)) return unprocessable('related');
 
-    await db.batch(
-      updateArticle(db, id, input, publication(input.status, existing.published_at), now()),
-    );
+    const previous = await db
+      .prepare('SELECT kind, published_at FROM article_sections WHERE article_id = ?')
+      .bind(id)
+      .all();
+    const publication = publishSections(input, existing, sectionDates(previous.results));
+
+    await db.batch(updateArticle(db, id, input, publication, now()));
 
     // After the write, and never in its way: an image nobody points at is a
     // fraction of a cent, a failed save is the editor's work.

@@ -154,7 +154,12 @@ export function cardEdits(
 ): D1PreparedStatement[] {
   return edits.map((edit) =>
     db
-      .prepare(`UPDATE articles SET ${CARD_COLUMNS.map((c) => `${c} = ?`).join(', ')} WHERE id = ?`)
+      .prepare(
+        `UPDATE articles SET ${CARD_COLUMNS.map((c) =>
+          // An empty excerpt leaves the stored one: the card has no field for it.
+          c === 'excerpt' ? "excerpt = coalesce(nullif(?, ''), excerpt)" : `${c} = ?`,
+        ).join(', ')} WHERE id = ?`,
+      )
       .bind(
         edit.title,
         edit.excerpt,

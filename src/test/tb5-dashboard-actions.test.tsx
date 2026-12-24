@@ -124,7 +124,7 @@ describe('TB-5 dashboard actions', () => {
 
     // The form used to navigate away on any click, because it stored nothing.
     // Now a save that cannot happen must keep the editor's work on screen.
-    await user.click(await screen.findByRole('button', { name: 'Publier' }));
+    await user.click(await screen.findByRole('button', { name: 'Publier la critique' }));
     expect(await screen.findByText('Il manque le titre.')).toBeInTheDocument();
     expect(screen.getByTestId('admin-new-article-page')).toBeInTheDocument();
   });

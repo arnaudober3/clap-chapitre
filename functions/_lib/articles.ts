@@ -24,7 +24,13 @@ const COMMENT_COUNT = `(
      AND c.status = 'approved'
 )`;
 
-/** Everything an avis card or hero reads, minus the body-length fields. */
+/**
+ * Everything an avis card or hero reads, minus the body-length fields.
+ *
+ * Aliased `a`, whatever it selects from. Public queries select these
+ * from the `published_articles` view, never from `articles`: the view is what
+ * masks a critique that is not published yet. The back-office reads the table.
+ */
 export const ARTICLE_COLUMNS = `
   a.id, a.title, a.medium, a.excerpt, a.cover, a.author, a.status,
   a.published_at, a.updated_at, a.likes, a.views,

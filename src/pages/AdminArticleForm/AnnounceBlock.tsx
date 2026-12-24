@@ -58,7 +58,7 @@ export default function AnnounceBlock({
   }
 
   return (
-    <div className={styles.sideBlock} data-testid="article-announce">
+    <div className={`${styles.sideBlock} ${styles.sideAnnounce}`} data-testid="article-announce">
       <div className={styles.sideTitle}>Annonce</div>
 
       {announcedAt ? (

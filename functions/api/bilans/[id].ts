@@ -65,8 +65,8 @@ export const onRequestGet: Handler = async ({ request, env, params }) => {
         .prepare(
           `SELECT ${ARTICLE_COLUMNS_FULL}
              FROM bilan_avis ba
-             JOIN articles a ON a.id = ba.article_id
-            WHERE ba.bilan_id = ? AND a.status = 'published'
+             JOIN published_articles a ON a.id = ba.article_id
+            WHERE ba.bilan_id = ?
             ORDER BY ba.position`,
         )
         .bind(monthId),

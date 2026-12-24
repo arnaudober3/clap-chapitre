@@ -59,6 +59,28 @@ C''est sa politesse, et c''est ce qui le rend inoubliable.'),
    'draft', NULL, 0, 0,
    NULL, NULL, NULL, NULL, NULL, NULL);
 
+-- L'opinion et le résumé : un article peut en porter un de chaque, publiés
+-- séparément de sa critique. Le texte est en Markdown restreint
+-- (src/richtext.ts) : ## intertitre, - liste, > citation, ---, **gras**,
+-- _italique_, [lien](https://…).
+INSERT INTO article_sections (article_id, kind, excerpt, body, status, published_at) VALUES
+  ('un-dernier-ete', 'opinion',
+   'J''y suis allée à reculons, j''en suis sortie en silence.',
+   'Je ne suis pas **objective** : j''ai grandi dans une maison comme celle-là.
+
+> On ne quitte jamais tout à fait une maison d''été.
+
+## Ce qui m''a touchée
+
+- la lumière du dernier dîner
+- le bruit des volets qu''on ferme
+- cette façon de _ne rien dire_',
+   'published', '2026-07-20'),
+  ('un-dernier-ete', 'resume',
+   'Quatre amis vident une maison avant sa vente.',
+   'Quatre amis se retrouvent pour vider la maison de leurs étés.',
+   'draft', NULL);
+
 -- Le renvoi d'un avis vers un autre avis du site.
 INSERT INTO article_related (article_id, related_id, note, position) VALUES
   ('un-dernier-ete', 'l-annee-de-la-pluie',

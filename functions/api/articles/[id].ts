@@ -17,6 +17,7 @@ import { requireDb } from '../../_lib/env';
 import { dbUnavailable, getOnly, json, misconfigured, notFound } from '../../_lib/http';
 import { nestComments, rowToPublishedArticle, type Row } from '../../_lib/rows';
 import { ARTICLE_COLUMNS, ARTICLE_COLUMNS_FULL } from '../../_lib/articles';
+import type { SecondaryKind, WireSection } from '../../../shared/content';
 import type { D1Database, Handler } from '../../types';
 
 export const onRequestGet: Handler = async ({ request, env, params }) => {
@@ -33,9 +34,9 @@ export const onRequestGet: Handler = async ({ request, env, params }) => {
   try {
     const article = await db
       .prepare(
-        `SELECT ${ARTICLE_COLUMNS_FULL}
-           FROM articles a
-          WHERE a.id = ? AND a.status = 'published'`,
+        `SELECT ${ARTICLE_COLUMNS_FULL}, a.critique_held
+           FROM published_articles a
+          WHERE a.id = ?`,
       )
       .bind(id)
       .first();
@@ -45,6 +46,7 @@ export const onRequestGet: Handler = async ({ request, env, params }) => {
     // The neighbours are resolved by date rather than by position in a list:
     // `id` breaks the tie so two avis published the same day still have a stable
     // order, and inserting an older avis never renumbers anything.
+    const held = (article as Row).critique_held === 1;
     const publishedAt = String((article as Row).published_at ?? '');
 
     // A view is recorded for a real reader only: not a crawler, and not the
@@ -57,8 +59,8 @@ export const onRequestGet: Handler = async ({ request, env, params }) => {
         .prepare(
           `SELECT ${ARTICLE_COLUMNS}, ar.note AS note
              FROM article_related ar
-             JOIN articles a ON a.id = ar.related_id
-            WHERE ar.article_id = ? AND a.status = 'published'
+             JOIN published_articles a ON a.id = ar.related_id
+            WHERE ar.article_id = ?
             ORDER BY ar.position
             LIMIT 2`,
         )
@@ -66,9 +68,8 @@ export const onRequestGet: Handler = async ({ request, env, params }) => {
       db
         .prepare(
           `SELECT ${ARTICLE_COLUMNS}
-             FROM articles a
-            WHERE a.status = 'published'
-              AND (a.published_at, a.id) < (?, ?)
+             FROM published_articles a
+            WHERE (a.published_at, a.id) < (?, ?)
             ORDER BY a.published_at DESC, a.id DESC
             LIMIT 1`,
         )
@@ -76,9 +77,8 @@ export const onRequestGet: Handler = async ({ request, env, params }) => {
       db
         .prepare(
           `SELECT ${ARTICLE_COLUMNS}
-             FROM articles a
-            WHERE a.status = 'published'
-              AND (a.published_at, a.id) > (?, ?)
+             FROM published_articles a
+            WHERE (a.published_at, a.id) > (?, ?)
             ORDER BY a.published_at ASC, a.id ASC
             LIMIT 1`,
         )
@@ -106,6 +106,13 @@ export const onRequestGet: Handler = async ({ request, env, params }) => {
             ORDER BY position, comment_date, id`,
         )
         .bind(id),
+      // The opinion and the résumé, once released. Drafts stay in the back-office.
+      db
+        .prepare(
+          `SELECT kind, body, published_at FROM article_sections
+            WHERE article_id = ? AND status = 'published' ORDER BY kind`,
+        )
+        .bind(id),
     ];
 
     if (recordView) {
@@ -117,11 +124,20 @@ export const onRequestGet: Handler = async ({ request, env, params }) => {
       );
     }
 
-    const [related, previous, next, bilan, comments] = await db.batch(batch);
+    const [related, previous, next, bilan, comments, sections] = await db.batch(batch);
 
     return json({
       article: rowToPublishedArticle(article as Row),
-      related: related.results.map((row) => ({
+      hasCritique: !held,
+      sections: sections.results.map(
+        (row): WireSection => ({
+          kind: row.kind as SecondaryKind,
+          publishedAt: String(row.published_at),
+          body: String(row.body),
+        }),
+      ),
+      // The links are part of the critique: held back, they stay with it.
+      related: (held ? [] : related.results).map((row) => ({
         ...rowToPublishedArticle(row),
         note: String(row.note ?? ''),
       })),

@@ -25,7 +25,7 @@ export default function AdminArticlesPage() {
   const { data, status, reload } = useAdminArticles(query, page);
 
   const counts = data?.catalogue ?? { total: 0, drafts: 0 };
-  const subtitle = `${counts.total} avis · ${counts.drafts} brouillon${counts.drafts > 1 ? 's' : ''}`;
+  const subtitle = `${counts.total} article${counts.total > 1 ? 's' : ''} · ${counts.drafts} brouillon${counts.drafts > 1 ? 's' : ''}`;
   // On mobile the shell's top bar carries this line instead (design 8b).
   useAdminPageKicker(subtitle);
 
@@ -68,11 +68,12 @@ export default function AdminArticlesPage() {
             <span />
             <span>Titre</span>
             <span>Médium</span>
-            <span>Publié le</span>
+            <span>Critique</span>
+            <span>Opinion</span>
+            <span>Résumé</span>
             <span className={styles.headRight}>Vues</span>
             <span className={styles.headRight}>♥</span>
             <span className={styles.headRight}>Comm.</span>
-            <span className={styles.headRight}>Statut</span>
           </div>
           <ul
             className={styles.rows}

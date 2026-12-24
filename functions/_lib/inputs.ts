@@ -14,17 +14,24 @@ import { email, ids, int, objects, oneOf, optionalText, text, BodyError } from '
 import { isMediaKey } from './media';
 import { MEDIA } from './query';
 import { slug } from './write';
-import type { Medium } from '../../shared/content';
+import type { AdminSection, Medium } from '../../shared/content';
 
 const STATUSES = ['draft', 'published'] as const;
 export type Status = (typeof STATUSES)[number];
 
+/** Three texts of up to 40 000 characters, accents included. */
+export const ARTICLE_MAX_BYTES = 256 * 1024;
+
 export interface ArticleInput {
   title: string;
   medium: Medium;
+  /** Empty only while the critique is unpublished — an article may not have one. */
   excerpt: string;
   cover: string;
+  /** The critique's own state; the article's is derived, see `sections.ts`. */
   status: Status;
+  /** The opinion and the résumé. An absent one is removed, as PUT replaces. */
+  sections: AdminSection[];
   hook?: string;
   forThoseWho?: string;
   body?: string;
@@ -58,12 +65,18 @@ export function readArticleInput(body: Record<string, unknown>): ArticleInput {
   // rather than by a constraint that surfaces as an opaque 503.
   if (Boolean(relatedTitle) !== Boolean(relatedNote)) throw new BodyError('relatedTo');
 
+  const status = oneOf(body, 'status', STATUSES);
+
   return {
     title: text(body, 'title', { max: 200 }),
     medium: oneOf(body, 'medium', MEDIA),
-    excerpt: text(body, 'excerpt', { max: 600 }),
+    excerpt:
+      status === 'published'
+        ? text(body, 'excerpt', { max: 600 })
+        : (optionalText(body, 'excerpt', { max: 600 }) ?? ''),
     cover: coverKey(body),
-    status: oneOf(body, 'status', STATUSES),
+    status,
+    sections: readSections(body),
     hook: optionalText(body, 'hook', { max: 300 }),
     forThoseWho: optionalText(body, 'forThoseWho', { max: 300 }),
     body: optionalText(body, 'body', { max: 40_000 }),
@@ -74,6 +87,29 @@ export function readArticleInput(body: Record<string, unknown>): ArticleInput {
       relatedTitle && relatedNote ? { title: relatedTitle, note: relatedNote } : undefined,
     related: readRelated(body),
   };
+}
+
+/**
+ * The opinion and the résumé. A draft may be half-written; a published one needs
+ * both its text and the sentence that introduces the article in the lists.
+ */
+function readSections(body: Record<string, unknown>): AdminSection[] {
+  const sections = objects(body, 'sections', { max: 2 }).map((entry): AdminSection => {
+    const status = oneOf(entry, 'status', STATUSES);
+    const read = (field: string, max: number) =>
+      status === 'published' ? text(entry, field, { max }) : (optionalText(entry, field, { max }) ?? '');
+    return {
+      kind: oneOf(entry, 'kind', ['opinion', 'resume'] as const),
+      status,
+      excerpt: read('excerpt', 600),
+      body: read('body', 40_000),
+    };
+  });
+  if (new Set(sections.map((entry) => entry.kind)).size !== sections.length) {
+    throw new BodyError('sections');
+  }
+  // Nothing written and nothing live is no section at all.
+  return sections.filter((entry) => entry.excerpt !== '' || entry.body !== '');
 }
 
 /** The "à rapprocher de" links: at most two, each an avis id plus why. */
@@ -151,7 +187,9 @@ function readEdits(body: Record<string, unknown>): BilanCardEdit[] {
     return {
       id: text(entry, 'id', { max: 100 }),
       title: text(entry, 'title', { max: 200 }),
-      excerpt: text(entry, 'excerpt', { max: 600 }),
+      // Required to be sent, but may be empty: an article whose critique is not
+      // written yet can still sit in a month through its opinion or its résumé.
+      excerpt: entry.excerpt === '' ? '' : text(entry, 'excerpt', { max: 600 }),
       hook: optionalText(entry, 'hook', { max: 300 }),
       forThoseWho: optionalText(entry, 'forThoseWho', { max: 300 }),
       body: optionalText(entry, 'body', { max: 40_000 }),

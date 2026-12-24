@@ -47,9 +47,9 @@ export const onRequestGet: Handler = async ({ env }) => {
       db.prepare(
         `SELECT ba.bilan_id, a.cover, ba.position
            FROM bilan_avis ba
-           JOIN articles a ON a.id = ba.article_id
+           JOIN published_articles a ON a.id = ba.article_id
            JOIN bilans b ON b.id = ba.bilan_id
-          WHERE b.status = 'published' AND a.status = 'published'
+          WHERE b.status = 'published'
           ORDER BY ba.bilan_id, ba.position`,
       ),
     ]);
