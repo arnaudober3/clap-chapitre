@@ -8,6 +8,7 @@ import { useAdminBilan, useNextBilanMonth } from '../../api/admin';
 import { apiGet } from '../../api/client';
 import { deleteBilan, saveBilan } from '../../api/mutations';
 import { useMutation } from '../../api/useMutation';
+import { useSaved } from '../../api/useSaved';
 import { toArticle } from '../../api/map';
 import { EditorActions, PageError, PageLoading } from '../../components/ui';
 import { monthName } from '../../format';
@@ -54,7 +55,10 @@ function BilanForm({
   // The card being dragged, if any — it dims, and every card it flies over
   // trades places with it. Nothing is persisted: the order lives here only.
   const [dragging, setDragging] = useState<string>();
-  const [saved, setSaved] = useState(false);
+  const { saved, touch, watch, setSaved } = useSaved();
+  /** The month this form created, while it is still on the "nouveau" address. */
+  const [createdId, setCreatedId] = useState<string>();
+  const storedId = bilan?.id ?? createdId;
   const [currentStatus, setCurrentStatus] = useState(bilan?.status);
   const [invalid, setInvalid] = useState<string>();
 
@@ -80,7 +84,7 @@ function BilanForm({
       previous.map((item) => (item.id === id ? { ...item, ...patch } : item)),
     );
     // Any edit invalidates the "Enregistré" line — it describes the last save.
-    setSaved(false);
+    touch();
   }
 
   /**
@@ -93,6 +97,7 @@ function BilanForm({
   function dragOver(overId: string) {
     if (!dragging) return;
     setHighlights((previous) => moveTo(previous, dragging, overId));
+    touch();
   }
 
   /** A coup de cœur is an existing avis, pre-filled and then editable here. */
@@ -113,6 +118,7 @@ function BilanForm({
       /* keep the summary */
     }
     setHighlights((previous) => [...previous, toHighlight(full)]);
+    touch();
   }
 
   /**
@@ -154,12 +160,16 @@ function BilanForm({
     }
     setInvalid(undefined);
 
-    const result = await save.run(bilan?.id, payload(status));
+    const unchanged = watch();
+    const result = await save.run(storedId, payload(status));
     if (!result) return;
 
-    setSaved(true);
+    setSaved(unchanged());
     setCurrentStatus(status);
-    if (!editing) navigate(`/admin/bilans/${result.id}`, { replace: true });
+    setCreatedId(result.id);
+    // The new address remounts the form from what was stored: not while it holds
+    // an edit the save did not carry. The next save moves there instead.
+    if (!editing && unchanged()) navigate(`/admin/bilans/${result.id}`, { replace: true });
   }
 
   async function destroy() {
@@ -198,7 +208,7 @@ function BilanForm({
             saved={saved}
             onSave={() => void submit(currentStatus ?? 'draft')}
             onPublish={
-              editing
+              storedId
                 ? () => void submit(currentStatus === 'published' ? 'draft' : 'published')
                 : () => void submit('published')
             }
@@ -221,7 +231,7 @@ function BilanForm({
             value={title}
             onChange={(event) => {
               setTitle(event.target.value);
-              setSaved(false);
+              touch();
             }}
             placeholder="Titre du bilan"
           />
@@ -237,7 +247,7 @@ function BilanForm({
             value={mood}
             onChange={(event) => {
               setMood(event.target.value);
-              setSaved(false);
+              touch();
             }}
             placeholder="Comment s’est passé le mois ?"
           />
@@ -258,9 +268,10 @@ function BilanForm({
               onDragStart={() => setDragging(item.id)}
               onDragOver={() => dragOver(item.id)}
               onDragEnd={() => setDragging(undefined)}
-              onMove={(delta) =>
-                setHighlights((previous) => moveByOne(previous, item.id, delta))
-              }
+              onMove={(delta) => {
+                setHighlights((previous) => moveByOne(previous, item.id, delta));
+                touch();
+              }}
             />
           ))}
         </div>

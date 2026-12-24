@@ -1,5 +1,5 @@
 import { beforeEach, describe, it, expect } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import AdminBilanFormPage from '../pages/AdminBilanForm';
@@ -126,14 +126,16 @@ describe('AB-5 bilan form — creation', () => {
 
     // The month is never typed: it is the one after the newest on file, which
     // SEED puts at 2026-07.
-    const row = await db
-      .prepare("SELECT title, year, month, status FROM bilans WHERE id = '2026-08'")
-      .first();
-    expect(row).toEqual({
-      title: 'Le mois des départs',
-      year: 2026,
-      month: 8,
-      status: 'published',
+    await waitFor(async () => {
+      const row = await db
+        .prepare("SELECT title, year, month, status FROM bilans WHERE id = '2026-08'")
+        .first();
+      expect(row).toEqual({
+        title: 'Le mois des départs',
+        year: 2026,
+        month: 8,
+        status: 'published',
+      });
     });
   });
 });

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { render, screen, fireEvent, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import CommentThread from '../pages/Article/CommentThread';
 import { AuthProvider } from '../auth/AuthContext';
@@ -222,10 +222,11 @@ VALUES ('c-article-2','article','un-dernier-ete',NULL,'Anonyme',0,'Merci pour ce
     await user.type(screen.getByLabelText('Votre réponse'), 'Merci à vous !');
     await user.click(screen.getByRole('button', { name: 'Répondre' }));
 
-    expect(await screen.findByText('Merci à vous !')).toBeInTheDocument();
-    const replies = screen.getAllByTestId('comment-reply');
+    // The count, not the text: until the reply lands, the composer's own
+    // textarea already holds those words.
     // The original autrice reply under Camille, plus the new one under Anonyme.
-    expect(replies).toHaveLength(2);
+    await waitFor(() => expect(screen.getAllByTestId('comment-reply')).toHaveLength(2));
+    const replies = screen.getAllByTestId('comment-reply');
     const newReply = replies.find((node) => node.textContent?.includes('Merci à vous !'));
     expect(newReply).toBeDefined();
     expect(within(newReply!).getByText('autrice')).toBeInTheDocument();

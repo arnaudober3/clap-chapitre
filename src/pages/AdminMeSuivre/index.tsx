@@ -5,6 +5,7 @@ import { useAdminPageKicker } from "../../components/layout/adminPageMeta";
 import { useMeSuivre, type MeSuivreContent } from "../../api/content";
 import { saveMeSuivre } from "../../api/mutations";
 import { useMutation } from "../../api/useMutation";
+import { useSaved } from "../../api/useSaved";
 import { EditorActions, PageError, PageLoading } from "../../components/ui";
 import {
   BLANK_MESUIVRE_CONTENT,
@@ -42,7 +43,7 @@ export default function AdminMeSuivrePage() {
 
 function MeSuivreForm({ content }: { content: MeSuivreContent }) {
   const [values, setValues] = useState<MeSuivreFormValues>(() => mesuivreFormValues(content));
-  const [saved, setSaved] = useState(false);
+  const { saved, touch, watch, setSaved } = useSaved();
   const save = useMutation(saveMeSuivre);
   // Added rows need a key that no reorder or removal can reuse. A counter is
   // enough and stays deterministic — no Date, no Math.random anywhere here.
@@ -60,7 +61,7 @@ function MeSuivreForm({ content }: { content: MeSuivreContent }) {
   /** Any edit invalidates the "Enregistré" line — it describes the last save. */
   function patch(next: Partial<MeSuivreFormValues>) {
     setValues((previous) => ({ ...previous, ...next }));
-    setSaved(false);
+    touch();
   }
 
   function patchLinks(next: (links: SocialLinkField[]) => SocialLinkField[]) {
@@ -70,7 +71,7 @@ function MeSuivreForm({ content }: { content: MeSuivreContent }) {
       // live drag calls this on every hover — bail out so React does too.
       return links === previous.links ? previous : { ...previous, links };
     });
-    setSaved(false);
+    touch();
   }
 
   function patchLink(id: string, next: Partial<SocialLinkField>) {
@@ -133,7 +134,8 @@ function MeSuivreForm({ content }: { content: MeSuivreContent }) {
       return;
     }
 
-    if (await save.run(mesuivrePayload(content, values))) setSaved(true);
+    const unchanged = watch();
+    if (await save.run(mesuivrePayload(content, values))) setSaved(unchanged());
   }
 
   return (

@@ -7,6 +7,7 @@ import FormSidebar, { type MetaFields } from './FormSidebar';
 import { useAdminArticle } from '../../api/admin';
 import { ApiError } from '../../api/client';
 import { useMutation } from '../../api/useMutation';
+import { useSaved } from '../../api/useSaved';
 import {
   announceArticle,
   deleteArticle,
@@ -105,7 +106,9 @@ function ArticleForm({
   const [meta, setMeta] = useState<MetaFields>(splitMeta(article?.genreMeta));
   const [cover, setCover] = useState(article?.cover ?? '');
   const [excerpt, setExcerpt] = useState(article?.excerpt ?? '');
-  const [saved, setSaved] = useState(false);
+  const { saved, touch, watch, setSaved } = useSaved();
+  /** The article this form created, while it is still on the "nouveau" address. */
+  const [createdId, setCreatedId] = useState<string>();
   const [texts, setTexts] = useState<Record<SecondaryKind, SectionText>>(() => {
     const stored = (kind: SecondaryKind): SectionText => {
       const entry = sections.find((section) => section.kind === kind);
@@ -147,7 +150,7 @@ function ArticleForm({
   function touched<T>(set: (value: T) => void, kind?: SectionKind) {
     return (value: T) => {
       set(value);
-      setSaved(false);
+      touch();
       setInvalid(undefined);
       if (kind ? statuses[kind] === 'published' : live) setLiveEdit(true);
     };
@@ -229,22 +232,28 @@ function ArticleForm({
     const data = payload(next);
     if (!data) return;
 
-    const result = await save.run(article?.id, data);
+    const unchanged = watch();
+    const result = await save.run(article?.id ?? createdId, data);
     if (!result) return;
 
-    setSaved(true);
+    const online = SECTION_KINDS.some((kind) => next[kind] === 'published');
+    setSaved(unchanged());
     setStatuses(next);
-    setLiveEdit(false);
+    setCreatedId(result.id);
+    // An edit made meanwhile is still waiting, and may be to a live section.
+    setLiveEdit(!unchanged() && online);
 
     // After the save, never instead of it: the avis is stored whatever the
     // mail does. Only an article with something online is announced — a ticked
     // draft waits for its first publication.
-    if (notify && !announcedAt && SECTION_KINDS.some((kind) => next[kind] === 'published')) {
+    if (notify && !announcedAt && online) {
       await announce(result.id);
     }
     // A new avis has no id in the URL yet; land on its own editor rather than
-    // leaving the form thinking it is still creating.
-    if (!editing) {
+    // leaving the form thinking it is still creating. That remounts the form from
+    // what was stored, so an edit the save did not carry keeps it here until the
+    // next one.
+    if (!editing && unchanged()) {
       navigate(`/admin/articles/${result.id}`, { replace: true, state: { section: active } });
     }
   }
