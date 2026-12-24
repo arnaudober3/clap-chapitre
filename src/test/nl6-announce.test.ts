@@ -8,7 +8,8 @@ import { onRequest as announceTestRoute } from '../../functions/api/admin/newsle
 import { onRequest as bilanTestRoute } from '../../functions/api/admin/newsletter/test/[bilanId]';
 import { onRequest as adminArticleRoute } from '../../functions/api/admin/articles/[id]';
 import { onRequest as newsletterIndexRoute } from '../../functions/api/admin/newsletter/index';
-import { buildAvisAnnouncement, renderAvisEmailHtml } from '../../functions/_lib/newsletter-email';
+import { buildAnnouncement, renderAnnouncementHtml } from '../../functions/_lib/newsletter-email';
+import { loadAnnouncement } from '../../functions/_lib/announcement';
 import { createTestDb } from './d1';
 import { SEED } from './fixtures';
 import { signTestToken, TEST_ENV, setResendOutcome } from './api-server';
@@ -50,17 +51,48 @@ async function call(
   });
 }
 
-const announce = (articleId: string, options?: Parameters<typeof call>[2]) =>
-  call(announceRoute, { articleId }, options);
+const announce = (
+  articleId: string,
+  { section = 'critique', ...options }: { section?: string } & Parameters<typeof call>[2] = {},
+) => call(announceRoute, { articleId }, { body: { section }, ...options });
+
+const announcedKinds = async () =>
+  (await db.prepare('SELECT kind FROM article_announcements ORDER BY kind').all<{ kind: string }>())
+    .results.map((row) => row.kind);
+
+/** An opinion online and a résumé still being written, beside the critique. */
+const SECTIONS = `
+  INSERT INTO article_sections (article_id, kind, excerpt, body, status, published_at) VALUES
+    ('un-dernier-ete', 'opinion', 'Accroche opinion', 'Le texte **fort** de l’opinion.', 'published', '2026-07-20'),
+    ('un-dernier-ete', 'resume', 'Accroche résumé', 'Toute l’histoire.', 'draft', NULL);`;
 
 describe('NL-6 announcing an avis', () => {
-  it('opens on the Accroche of the section that introduces the article', () => {
-    const row = { id: 'x', medium: 'film', title: 'X', cover: '', excerpt: 'Accroche opinion' };
-    const hookOf = (hook: string | null) =>
-      buildAvisAnnouncement({ ...row, hook }, 'https://exemple.fr').hook;
-    expect(hookOf('Accroche critique')).toBe('Accroche critique');
-    // Live through its opinion alone: the view masks the critique's.
-    expect(hookOf(null)).toBe('Accroche opinion');
+  it('mails each section once, on its own', async () => {
+    db.exec(SECTIONS);
+    expect((await announce('un-dernier-ete', { section: 'opinion' })).status).toBe(201);
+    expect((await announce('un-dernier-ete')).status).toBe(201);
+    expect((await announce('un-dernier-ete', { section: 'opinion' })).status).toBe(409);
+    expect(await announcedKinds()).toEqual(['critique', 'opinion']);
+  });
+
+  it('refuses a section that is not online, even on a live article', async () => {
+    db.exec(SECTIONS);
+    expect((await announce('un-dernier-ete', { section: 'resume' })).status).toBe(404);
+    db.exec("UPDATE articles SET critique_held = 1 WHERE id = 'un-dernier-ete'");
+    expect((await announce('un-dernier-ete')).status).toBe(404);
+    expect(await announcedKinds()).toEqual([]);
+  });
+
+  it('names an unknown section', async () => {
+    expect((await announce('un-dernier-ete', { section: 'bilan' })).status).toBe(422);
+  });
+
+  it('gives back only the slot of the section that failed', async () => {
+    db.exec(SECTIONS);
+    await announce('un-dernier-ete');
+    setResendOutcome('fail');
+    expect((await announce('un-dernier-ete', { section: 'opinion' })).status).toBe(502);
+    expect(await announcedKinds()).toEqual(['critique']);
   });
 
   it('mails every subscribed address and records the announcement', async () => {
@@ -74,7 +106,7 @@ describe('NL-6 announcing an avis', () => {
     const row = await db
       .prepare("SELECT subject, recipient_count FROM article_announcements WHERE article_id = 'un-dernier-ete'")
       .first<{ subject: string; recipient_count: number }>();
-    expect(row?.subject).toBe('Clap et chapitre — Nouvel avis : Un dernier été');
+    expect(row?.subject).toBe('Clap et chapitre — Nouvelle critique : Un dernier été');
     expect(row?.recipient_count).toBe(2);
   });
 
@@ -123,7 +155,7 @@ describe('NL-6 announcing an avis', () => {
 describe('NL-6 proof copy', () => {
   it('sends a test, even for a draft, without recording anything', async () => {
     const response = await call(announceTestRoute, { articleId: 'contre-champs' }, {
-      body: { email: 'moi@exemple.fr' },
+      body: { section: 'critique', email: 'moi@exemple.fr' },
     });
     expect(response.status).toBe(200);
     const count = await db
@@ -134,7 +166,7 @@ describe('NL-6 proof copy', () => {
 
   it('names a bad address', async () => {
     const response = await call(announceTestRoute, { articleId: 'un-dernier-ete' }, {
-      body: { email: 'pas-une-adresse' },
+      body: { section: 'critique', email: 'pas-une-adresse' },
     });
     expect(response.status).toBe(422);
   });
@@ -143,7 +175,7 @@ describe('NL-6 proof copy', () => {
     for (const flag of [undefined, '', '0', 'true']) {
       const env = { ...TEST_ENV, DB: db, NEWSLETTER_TEST_SENDS: flag };
       const response = await call(announceTestRoute, { articleId: 'un-dernier-ete' }, {
-        body: { email: 'moi@exemple.fr' },
+        body: { section: 'critique', email: 'moi@exemple.fr' },
         env,
       });
       expect(response.status).toBe(404);
@@ -170,7 +202,7 @@ describe('NL-6 proof copy', () => {
   it('502s when Resend refuses', async () => {
     setResendOutcome('fail');
     const response = await call(announceTestRoute, { articleId: 'un-dernier-ete' }, {
-      body: { email: 'moi@exemple.fr' },
+      body: { section: 'critique', email: 'moi@exemple.fr' },
     });
     expect(response.status).toBe(502);
   });
@@ -179,11 +211,11 @@ describe('NL-6 proof copy', () => {
 describe('NL-6 what the editor reads back', () => {
   it('tells the avis editor whether the avis was announced', async () => {
     const before = await call(adminArticleRoute, { id: 'un-dernier-ete' }, { method: 'GET' });
-    expect((await before.json()).announcedAt).toBeNull();
+    expect((await before.json()).announcedAt).toEqual({});
 
     await announce('un-dernier-ete');
     const after = await call(adminArticleRoute, { id: 'un-dernier-ete' }, { method: 'GET' });
-    expect((await after.json()).announcedAt).toMatch(/^\d{4}-\d{2}-\d{2} /);
+    expect((await after.json()).announcedAt.critique).toMatch(/^\d{4}-\d{2}-\d{2} /);
   });
 
   it('lists the announcement among the sends, labelled as an avis', async () => {
@@ -194,6 +226,7 @@ describe('NL-6 what the editor reads back', () => {
     expect(sends[0]).toMatchObject({
       kind: 'avis',
       articleId: 'un-dernier-ete',
+      section: 'critique',
       bilanId: '',
       title: 'Un dernier été',
       recipientCount: 2,
@@ -202,17 +235,58 @@ describe('NL-6 what the editor reads back', () => {
 });
 
 describe('NL-6 the e-mail itself', () => {
-  it('links to the avis and escapes what the editor typed', () => {
-    const announcement = buildAvisAnnouncement(
-      { id: 'un-ete', medium: 'film', title: 'Un <été>', hook: '', excerpt: 'Résumé & co', cover: 'cover-abc.jpg' },
-      'https://site.test',
+  const SITE = 'https://site.test';
+  const source = {
+    id: 'un-ete', medium: 'film', title: 'Un <été>', hook: 'Accroche & co', cover: 'cover-abc.jpg',
+  };
+
+  it('carries the critique, formatted like the page and escaped', () => {
+    const mail = buildAnnouncement(
+      { ...source, kind: 'critique', body: 'Un **grand** *film*.\n\n> Cité\n\n---\n\n<script>x</script>' },
+      SITE,
     );
-    expect(announcement.eyebrow).toBe('Nouvel avis · Film');
-    const html = renderAvisEmailHtml(announcement, 'https://site.test/desinscription?token=t');
-    expect(html).toContain('https://site.test/article/un-ete');
-    expect(html).toContain('https://site.test/api/media/cover-abc.jpg');
+    expect(mail.eyebrow).toBe('Nouvelle critique · Film');
+    const html = renderAnnouncementHtml(mail, `${SITE}/desinscription?token=t`);
+    expect(html).toContain(`${SITE}/article/un-ete?section=critique`);
+    expect(html).toContain(`${SITE}/api/media/cover-abc.jpg`);
     expect(html).toContain('Un &lt;été&gt;');
-    expect(html).toContain('Résumé &amp; co');
+    expect(html).toContain('Accroche &amp; co');
+    expect(html).toContain('Un <strong>grand</strong> <em>film</em>.');
+    expect(html).toMatch(/<blockquote[^>]*>Cité<\/blockquote>/);
+    expect(html).toContain('<hr');
+    expect(html).toContain('&lt;script&gt;');
+    expect(html).not.toContain('<script>');
     expect(html).toContain('Se désabonner');
+  });
+
+  it('carries an opinion or a résumé, with links that work from an inbox', () => {
+    const mail = buildAnnouncement(
+      {
+        ...source,
+        kind: 'resume',
+        body: '## Le début\n\n- un\n- deux\n\nVoir _ici_ : [l’avis](/article/x) et [là](https://a.test/?b=1&c=2)',
+      },
+      SITE,
+    );
+    expect(mail.subject).toBe('Clap et chapitre — Nouveau résumé : Un <été>');
+    expect(mail.bodyHtml).toMatch(/<h2[^>]*>Le début<\/h2>/);
+    expect(mail.bodyHtml).toMatch(/<li[^>]*>un<\/li><li[^>]*>deux<\/li>/);
+    expect(mail.bodyHtml).toContain('<em>ici</em>');
+    expect(mail.bodyHtml).toContain(`href="${SITE}/article/x"`);
+    expect(mail.bodyHtml).toContain('href="https://a.test/?b=1&amp;c=2"');
+  });
+
+  it('reads the section asked for, and never repeats a text that has no Accroche', async () => {
+    db.exec(SECTIONS);
+    const load = (kind: 'critique' | 'opinion' | 'resume') =>
+      loadAnnouncement(db, 'un-dernier-ete', kind, SITE, { publishedOnly: false });
+    expect(await load('opinion')).toMatchObject({
+      hook: 'Accroche opinion',
+      bodyHtml: expect.stringContaining('Le texte <strong>fort</strong> de l’opinion.'),
+    });
+    expect((await load('resume'))?.bodyHtml).toContain('Toute l’histoire.');
+
+    db.exec("UPDATE article_sections SET excerpt = 'Toute l’histoire.' WHERE kind = 'resume'");
+    expect((await load('resume'))?.hook).toBe('');
   });
 });

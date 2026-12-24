@@ -12,7 +12,7 @@
  */
 import { apiSend, apiUpload } from './client';
 import { notifyArticlesChanged, notifyBilansChanged } from './adminEvents';
-import type { AdminSection, Medium } from '../../shared/content';
+import type { AdminSection, Medium, SectionKind } from '../../shared/content';
 
 const ADMIN = { admin: true } as const;
 
@@ -331,26 +331,31 @@ export function sendNewsletterTest(
 }
 
 /**
- * Announces one published avis to every subscriber — at most once per avis
- * (a second call is a 409). Called by the editor *after* a save, never by it.
+ * Mails one published section of an article to every subscriber — at most once
+ * per section (a second call is a 409). Called by the editor *after* a save, never by it.
  */
-export function announceArticle(
+export function announceSection(
   articleId: string,
+  section: SectionKind,
 ): Promise<{ recipientCount: number; failureCount: number; sentAt: string }> {
   return apiSend(
     `/api/admin/newsletter/announce/${encodeURIComponent(articleId)}`,
     'POST',
-    undefined,
+    { section },
     ADMIN,
   );
 }
 
-/** Sends a proof of an avis' announcement to one private address. Writes nothing. */
-export function sendAnnouncementTest(articleId: string, email: string): Promise<{ sent: true }> {
+/** Sends a proof of a section's e-mail to one private address. Writes nothing. */
+export function sendAnnouncementTest(
+  articleId: string,
+  section: SectionKind,
+  email: string,
+): Promise<{ sent: true }> {
   return apiSend(
     `/api/admin/newsletter/announce-test/${encodeURIComponent(articleId)}`,
     'POST',
-    { email },
+    { section, email },
     ADMIN,
   );
 }

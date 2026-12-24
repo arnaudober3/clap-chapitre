@@ -12,8 +12,8 @@
  * ("+38"), which a net count is and a ratio is not.
  *
  * "Derniers envois" merges both kinds of real send — the monthly edition
- * (`kind: 'bilan'`) and the one-off avis announcements (`kind: 'avis'`) —
- * newest first. An avis entry carries its id in `articleId` and an empty
+ * (`kind: 'bilan'`) and the one-off article e-mails (`kind: 'avis'`, one per
+ * `section`) — newest first. An avis entry carries its id in `articleId` and an empty
  * `bilanId`, so the page's "already sent?" check on a bilan cannot match it.
  *
  * Behind the admin JWT.
@@ -45,13 +45,13 @@ export const onRequestGet: Handler = async ({ request, env }) => {
       db
         .prepare(
           `SELECT * FROM (
-             SELECT 'bilan' AS kind, id, bilan_id, '' AS article_id, title, subject, sent_at,
+             SELECT 'bilan' AS kind, id, bilan_id, '' AS article_id, '' AS section, title, subject, sent_at,
                     recipient_count, failure_count
                FROM newsletter_sends
               WHERE status = 'sent'
              UNION ALL
-             SELECT 'avis' AS kind, 'avis-' || article_id AS id, '' AS bilan_id, article_id, title,
-                    subject, sent_at, recipient_count, failure_count
+             SELECT 'avis' AS kind, 'avis-' || article_id || '-' || kind AS id, '' AS bilan_id,
+                    article_id, kind AS section, title, subject, sent_at, recipient_count, failure_count
                FROM article_announcements
            )
            ORDER BY sent_at DESC
@@ -73,6 +73,7 @@ export const onRequestGet: Handler = async ({ request, env }) => {
         id: String(row.id),
         bilanId: String(row.bilan_id),
         articleId: String(row.article_id),
+        section: row.kind === 'avis' ? String(row.section) : null,
         title: String(row.title),
         subject: String(row.subject),
         sentAt: String(row.sent_at),

@@ -2,19 +2,21 @@ import { useState } from 'react';
 import { ApiError } from '../../api/client';
 import { sendAnnouncementTest } from '../../api/mutations';
 import { instantLabel } from '../../newsletter';
+import { SECTION_OBJECT } from '../../sections';
+import type { SectionKind } from '../../../shared/content';
 import styles from './AdminArticleForm.module.css';
 
 /**
- * The sidebar's "Annonce" block: whether this avis will be mailed to the
- * subscribers, and a proof copy to a private address.
+ * The sidebar's "Annonce" block, for the section on screen: whether it will be
+ * mailed to the subscribers, and a proof copy to a private address.
  *
  * The checkbox only states an intent — nothing is sent from here. The form
- * fires the announcement after a save leaves the avis published, so the
- * editor can publish first and announce later (tick, then Enregistrer).
- * Once the avis has been announced, the block only says when: there is no
- * second announcement.
+ * sends after a save leaves the section published, so the editor can publish
+ * first and announce later (tick, then Enregistrer). Once a section has gone
+ * out, the block only says when: there is no second e-mail for it.
  */
 export default function AnnounceBlock({
+  kind,
   articleId,
   published,
   announcedAt,
@@ -23,6 +25,7 @@ export default function AnnounceBlock({
   outcome,
   testSends = false,
 }: {
+  kind: SectionKind;
   /** Undefined while the avis has never been saved — no proof can be built yet. */
   articleId?: string;
   published: boolean;
@@ -30,13 +33,13 @@ export default function AnnounceBlock({
   announcedAt?: string;
   notify: boolean;
   onNotifyChange: (notify: boolean) => void;
-  /** What the last announcement attempt said — a count or an error. */
+  /** What the last attempt for this section said — a count or an error. */
   outcome?: string;
   /** Whether the proof-copy field shows — off in production. */
   testSends?: boolean;
 }) {
   const [testAddress, setTestAddress] = useState('');
-  const [testState, setTestState] = useState<string>();
+  const [testState, setTestState] = useState<{ kind: SectionKind; text: string }>();
   const [testPending, setTestPending] = useState(false);
 
   async function sendTest() {
@@ -44,14 +47,19 @@ export default function AnnounceBlock({
     setTestPending(true);
     setTestState(undefined);
     try {
-      await sendAnnouncementTest(articleId, testAddress.trim());
-      setTestState('Test envoyé.');
+      await sendAnnouncementTest(articleId, kind, testAddress.trim());
+      setTestState({ kind, text: 'Test envoyé.' });
     } catch (error) {
-      setTestState(
-        error instanceof ApiError && error.status === 422
-          ? 'Adresse invalide.'
-          : 'L’envoi du test a échoué.',
-      );
+      const status = error instanceof ApiError ? error.status : undefined;
+      setTestState({
+        kind,
+        text:
+          status === 422
+            ? 'Adresse invalide.'
+            : status === 404
+              ? 'Rien à envoyer : enregistrez d’abord ce texte.'
+              : 'L’envoi du test a échoué.',
+      });
     } finally {
       setTestPending(false);
     }
@@ -63,7 +71,7 @@ export default function AnnounceBlock({
 
       {announcedAt ? (
         <p className={styles.announceNote}>
-          Abonné·es prévenu·es le {instantLabel(announcedAt)}.
+          E-mail envoyé aux abonné·es le {instantLabel(announcedAt)}.
         </p>
       ) : (
         <>
@@ -73,7 +81,7 @@ export default function AnnounceBlock({
               checked={notify}
               onChange={(event) => onNotifyChange(event.target.checked)}
             />
-            <span>Prévenir les abonné·es</span>
+            <span>Envoyer {SECTION_OBJECT[kind]} aux abonné·es</span>
           </label>
           {notify && (
             <p className={styles.announceNote}>
@@ -109,9 +117,9 @@ export default function AnnounceBlock({
           >
             Envoyer un test
           </button>
-          {testState && (
+          {testState?.kind === kind && (
             <p className={styles.announceNote} role="status">
-              {testState}
+              {testState.text}
             </p>
           )}
         </div>

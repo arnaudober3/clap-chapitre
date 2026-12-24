@@ -1,6 +1,7 @@
 import { frNumber, signedNumber } from '../../format';
 import type { NewsletterSendRecord, NewsletterStats } from '../../api/admin';
 import { instantLabel } from '../../newsletter';
+import { SECTION_LABEL } from '../../sections';
 import styles from './AdminNewsletter.module.css';
 
 /**
@@ -53,7 +54,7 @@ export default function SubscribersPanel({
         {sends.map((send) => (
           <li key={send.id} className={styles.sendRow}>
             <span>
-              <span className={styles.sendKind}>{send.kind === 'avis' ? 'Avis' : 'Coups de cœur'}</span>{' '}
+              <span className={styles.sendKind}>{send.section ? SECTION_LABEL[send.section] : 'Coups de cœur'}</span>{' '}
               {send.title}
             </span>
             <span className={styles.sendMeta}>{instantLabel(send.sentAt)}</span>

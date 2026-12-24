@@ -11,9 +11,9 @@ const section = (kind: string, status: string, date: string | null) => `
   INSERT INTO article_sections (article_id, kind, excerpt, body, status, published_at)
   VALUES ('un-dernier-ete', '${kind}', 'Phrase ${kind}', 'Texte ${kind}', '${status}', ${date ? `'${date}'` : 'NULL'});`;
 
-function renderPage() {
+function renderPage(query = '') {
   return render(
-    <MemoryRouter initialEntries={['/article/un-dernier-ete']}>
+    <MemoryRouter initialEntries={[`/article/un-dernier-ete${query}`]}>
       <Routes>
         <Route path="/article/:id" element={<ArticlePage />} />
       </Routes>
@@ -55,6 +55,15 @@ describe('ART-10 section tabs', () => {
     expect(screen.getByText('Publié le 22 juillet 2026 · 1 min de lecture')).toBeInTheDocument();
     // Below the tabs, nothing moves.
     expect(screen.getByTestId('article-social')).toBeInTheDocument();
+  });
+
+  it('opens on the tab an e-mail links to, and ignores one that is not online', async () => {
+    await useTestDb(SEED + section('opinion', 'published', '2026-07-20') + section('resume', 'draft', null));
+    const { unmount } = renderPage('?section=opinion');
+    expect(await screen.findByRole('tab', { selected: true })).toHaveTextContent('Opinion');
+    unmount();
+    renderPage('?section=resume');
+    expect(await screen.findByRole('tab', { selected: true })).toHaveTextContent('Critique');
   });
 
   it('moves with the arrow keys, wrapping around', async () => {
