@@ -11,7 +11,7 @@ export interface AdminNavItem {
 export const adminPrimaryNav: AdminNavItem[] = [
   { label: 'Tableau de bord', to: '/admin' },
   { label: 'Articles', to: '/admin/articles' },
-  { label: 'Bilans culturels', to: '/admin/bilans' },
+  { label: 'Coups de cœur', to: '/admin/coups-de-coeur' },
   // Comments arrive in moderation and are invisible until released. Without a
   // destination here the queue would fill up with no way in.
   { label: 'Commentaires', to: '/admin/commentaires' },

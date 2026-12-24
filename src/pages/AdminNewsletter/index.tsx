@@ -98,7 +98,7 @@ export default function AdminNewsletterPage() {
     if (bilans.status === 'error') return <PageError onRetry={bilans.reload} />;
 
     if (!bilans.data?.items.length) {
-      return <p className={styles.subtitle}>Aucun bilan publié pour l'instant — publiez-en un pour composer une édition.</p>;
+      return <p className={styles.subtitle}>Aucun coup de cœur publié pour l'instant — publiez un mois pour composer une édition.</p>;
     }
 
     if (!sourceId || bilan.status === 'loading' || bilan.status === 'idle' || !edition) {

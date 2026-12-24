@@ -2,6 +2,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useBilanList, useBilanView } from '../../api/content';
 import { mediaUrl } from '../../api/mutations';
 import { PageError, PageLoading } from '../../components/ui';
+import { ofMonth } from '../../format';
 import { Seo } from '../../seo/Seo';
 import { SITE_URL } from '../../seo/constants';
 import { breadcrumbSchema } from '../../seo/schema';
@@ -11,7 +12,7 @@ import CommentThread from './CommentThread';
 import styles from './BilanCulturel.module.css';
 
 /**
- * Salon Bilan culturel page. Reads the `mois` query param and asks
+ * Salon Coups de cœur page. Reads the `mois` query param and asks
  * `/api/bilans/:id` for that month — or for `latest` when the URL names none,
  * which is how the page opens from the nav.
  *
@@ -38,7 +39,7 @@ export default function BilanCulturelPage() {
   if (active.status === 'loading' || active.status === 'idle') {
     return (
       <section className={styles.page} data-testid="bilan-culturel-page" data-anim="stagger">
-        <Seo title="Bilan culturel" path="/bilan-culturel" />
+        <Seo title="Coups de cœur" path="/coups-de-coeur" />
         <PageLoading />
       </section>
     );
@@ -48,15 +49,15 @@ export default function BilanCulturelPage() {
     return (
       <section className={styles.page} data-testid="bilan-culturel-page" data-anim="stagger">
         <Seo
-          title="Bilan culturel"
-          description="Le bilan culturel mensuel de Marie-Zoé sur Clap et chapitre."
-          path="/bilan-culturel"
+          title="Coups de cœur"
+          description="Chaque mois, les coups de cœur de Marie-Zoé sur Clap et chapitre."
+          path="/coups-de-coeur"
         />
-        <p className={styles.eyebrow}>Bilan culturel</p>
+        <p className={styles.eyebrow}>Coups de cœur</p>
         {active.status === 'error' && !active.notFound ? (
           <PageError onRetry={active.reload} />
         ) : (
-          <p className={styles.empty}>Aucun bilan pour l’instant.</p>
+          <p className={styles.empty}>Aucun coup de cœur pour l’instant.</p>
         )}
       </section>
     );
@@ -67,19 +68,19 @@ export default function BilanCulturelPage() {
   const image = cover ? `${SITE_URL}${mediaUrl(cover)}` : undefined;
   const monthTitle = `${bilan.monthLabel} ${bilan.year}`;
   const description =
-    bilan.mood ?? `Le bilan culturel de ${monthTitle} par Marie-Zoé sur Clap et chapitre.`;
+    bilan.mood ?? `Les coups de cœur ${ofMonth(bilan.monthLabel)} ${bilan.year}, par Marie-Zoé sur Clap et chapitre.`;
   const jsonLd = breadcrumbSchema([
     { name: 'Accueil', path: '/films' },
-    { name: 'Bilan culturel', path: '/bilan-culturel' },
-    { name: monthTitle, path: `/bilan-culturel?mois=${bilan.id}` },
+    { name: 'Coups de cœur', path: '/coups-de-coeur' },
+    { name: monthTitle, path: `/coups-de-coeur?mois=${bilan.id}` },
   ]);
 
   return (
     <section className={styles.page} data-testid="bilan-culturel-page" data-anim="stagger">
       <Seo
-        title={`Bilan culturel — ${monthTitle}`}
+        title={`Coups de cœur — ${monthTitle}`}
         description={description}
-        path={`/bilan-culturel?mois=${bilan.id}`}
+        path={`/coups-de-coeur?mois=${bilan.id}`}
         image={image}
         jsonLd={jsonLd}
       />

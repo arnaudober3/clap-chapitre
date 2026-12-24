@@ -291,7 +291,7 @@ describe('DB-3 /api/pages', () => {
     const body = await json<{ bio: string[]; bioEmphasis: string[]; stats: unknown[] }>(response);
 
     expect(body.bio).toHaveLength(2);
-    expect(body.bioEmphasis).toEqual(['un bilan']);
+    expect(body.bioEmphasis).toEqual(['mes coups de cœur']);
     expect(body.stats).toHaveLength(2);
   });
 

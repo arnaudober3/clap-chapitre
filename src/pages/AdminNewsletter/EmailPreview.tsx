@@ -52,10 +52,10 @@ export default function EmailPreview({ edition }: { edition: NewsletterEdition }
 
         <div className={styles.mailCta}>
           <p className={styles.mailCtaCopy}>
-            La version complète du bilan vous attend sur le site.
+            Tous les coups de cœur vous attendent sur le site.
           </p>
-          <Link to={`/bilan-culturel?mois=${edition.id}`} className={styles.mailCtaLink}>
-            Lire le bilan complet →
+          <Link to={`/coups-de-coeur?mois=${edition.id}`} className={styles.mailCtaLink}>
+            Voir tous les coups de cœur →
           </Link>
         </div>
 

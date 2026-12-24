@@ -6,7 +6,7 @@ import { PageError, PageLoading } from '../../components/ui';
 import { longDate } from '../../format';
 import styles from './AdminComments.module.css';
 
-const SUBTITLE = 'Les messages déposés sur les avis et les bilans';
+const SUBTITLE = 'Les messages déposés sur les avis et les coups de cœur';
 
 type Filter = 'pending' | 'approved' | 'all';
 

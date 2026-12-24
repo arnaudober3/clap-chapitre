@@ -85,9 +85,9 @@ INSERT INTO bilan_counts (bilan_id,medium,count) VALUES ('2026-08','film',1),('2
 async function renderEditor() {
   useTestDb(MIXED);
   const result = render(
-    <MemoryRouter initialEntries={['/admin/bilans/2026-08']}>
+    <MemoryRouter initialEntries={['/admin/coups-de-coeur/2026-08']}>
       <Routes>
-        <Route path="/admin/bilans/:id" element={<AdminBilanFormPage />} />
+        <Route path="/admin/coups-de-coeur/:id" element={<AdminBilanFormPage />} />
       </Routes>
     </MemoryRouter>,
   );

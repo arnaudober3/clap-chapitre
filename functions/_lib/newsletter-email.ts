@@ -230,7 +230,7 @@ export function renderEmailHtml(
                 }
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:8px;">
                   ${highlights}
-                </table>${ctaButton(bilanUrl, 'Lire le bilan complet →')}`;
+                </table>${ctaButton(bilanUrl, 'Voir tous les coups de cœur →')}`;
 
   return renderShell(edition.subject, card, unsubscribeUrl, bilanUrl);
 }

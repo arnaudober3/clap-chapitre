@@ -57,7 +57,7 @@ describe('TB-6 dashboard rows link to their editor', () => {
     // ranking, and only the kind tells them apart.
     expect(await screen.findByRole('link', { name: 'Les longues soirées' })).toHaveAttribute(
       'href',
-      '/admin/bilans/2026-07',
+      '/admin/coups-de-coeur/2026-07',
     );
   });
 
@@ -70,7 +70,7 @@ describe('TB-6 dashboard rows link to their editor', () => {
     );
     expect(within(card).getByRole('link', { name: 'Le mois qui vient' })).toHaveAttribute(
       'href',
-      '/admin/bilans/2026-08',
+      '/admin/coups-de-coeur/2026-08',
     );
   });
 

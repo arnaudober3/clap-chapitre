@@ -41,8 +41,8 @@ function renderAt(path: string) {
       <Routes>
         <Route path="/admin/articles/nouveau" element={<AdminArticleFormPage />} />
         <Route path="/admin/articles/:id" element={<AdminArticleFormPage />} />
-        <Route path="/admin/bilans/nouveau" element={<AdminBilanFormPage />} />
-        <Route path="/admin/bilans/:id" element={<AdminBilanFormPage />} />
+        <Route path="/admin/coups-de-coeur/nouveau" element={<AdminBilanFormPage />} />
+        <Route path="/admin/coups-de-coeur/:id" element={<AdminBilanFormPage />} />
         <Route path="/admin/a-propos" element={<AdminAProposPage />} />
         <Route path="/admin/me-suivre" element={<AdminMeSuivrePage />} />
       </Routes>
@@ -62,7 +62,7 @@ async function settle(release: () => void) {
 describe('WR-13 the saved line and an edit made during the save', () => {
   it.each([
     ['article', '/admin/articles/un-dernier-ete', 'Accroche'],
-    ['bilan', '/admin/bilans/2026-07', /Titre du bilan/],
+    ['bilan', '/admin/coups-de-coeur/2026-07', /Titre du mois/],
     ['À propos', '/admin/a-propos', 'Titre'],
     ['Me suivre', '/admin/me-suivre', /Petit mot d/],
   ])('%s: stays silent, then says so once the edit is stored', async (_name, path, label) => {
@@ -104,8 +104,8 @@ describe('WR-13 the saved line and an edit made during the save', () => {
 
   it('keeps the edit of a bilan being created, and stores it in the same month', async () => {
     const user = userEvent.setup();
-    renderAt('/admin/bilans/nouveau');
-    await user.type(await screen.findByLabelText(/Titre du bilan/), 'Août');
+    renderAt('/admin/coups-de-coeur/nouveau');
+    await user.type(await screen.findByLabelText(/Titre du mois/), 'Août');
     const count = () => db.prepare('SELECT count(*) AS n FROM bilans').first<{ n: number }>();
     const before = (await count())!.n;
     const release = holdNextWrite();
@@ -140,7 +140,7 @@ describe('WR-13 the saved line and an edit made during the save', () => {
 
   it('drops the line when a bilan’s cards are reordered', async () => {
     const user = userEvent.setup();
-    renderAt('/admin/bilans/2026-07');
+    renderAt('/admin/coups-de-coeur/2026-07');
     await user.click(await saveButton());
     await screen.findByText('Enregistré');
     screen.getByRole('button', { name: /^Déplacer .* 1 sur/ }).focus();

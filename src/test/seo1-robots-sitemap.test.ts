@@ -43,7 +43,7 @@ describe('SEO-1 /sitemap.xml', () => {
     expect(body).toContain(`<loc>${SITE_URL}/article/un-dernier-ete</loc>`);
     expect(body).toContain('<lastmod>2026-07-18</lastmod>');
     expect(body).toContain(`<loc>${SITE_URL}/article/l-annee-de-la-pluie</loc>`);
-    expect(body).toContain(`<loc>${SITE_URL}/bilan-culturel?mois=2026-07</loc>`);
+    expect(body).toContain(`<loc>${SITE_URL}/coups-de-coeur?mois=2026-07</loc>`);
     expect(body).toContain('<lastmod>2026-08-02</lastmod>');
     expect(body).toContain(`<loc>${SITE_URL}/films</loc>`);
     expect(body).toContain(`<loc>${SITE_URL}/a-propos</loc>`);
@@ -61,7 +61,7 @@ describe('SEO-1 /sitemap.xml', () => {
     const body = await response.text();
     expect(body).toContain(`<loc>${SITE_URL}/films</loc>`);
     expect(body).not.toContain('/article/');
-    expect(body).not.toContain('/bilan-culturel?mois=');
+    expect(body).not.toContain('/coups-de-coeur?mois=');
   });
 
   it('answers 500 without a DB binding', async () => {

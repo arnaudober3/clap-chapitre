@@ -66,7 +66,7 @@ describe('AN-1 newsletter helpers', () => {
 
   it('names the source and the edition the way the design reads them', () => {
     const bilan = aBilan();
-    expect(sourceLabel(bilan)).toBe(`Bilan — ${bilan.monthLabel} ${bilan.year}`);
+    expect(sourceLabel(bilan)).toBe(`Coups de cœur — ${bilan.monthLabel} ${bilan.year}`);
     expect(editionLabel(bilan)).toBe(`${ofMonth(bilan.monthLabel)} ${bilan.year}`);
   });
 

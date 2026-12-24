@@ -146,7 +146,7 @@ export const onRequestPost: Handler = async ({ request, env }) => {
 
   try {
     const clash = await db.prepare('SELECT 1 AS taken FROM bilans WHERE id = ?').bind(input.id).first();
-    if (clash) return conflict('Un bilan existe déjà pour ce mois.');
+    if (clash) return conflict('Les coups de cœur de ce mois existent déjà.');
 
     const media = await mediaOf(db, input.avis);
     if (media.size !== input.avis.length) return unprocessable('avis');

@@ -32,7 +32,7 @@ describe('AL-3 admin route guard', () => {
   });
 
   it('guards the editors and the admin 404 alike', () => {
-    for (const path of ['/admin/articles/nouveau', '/admin/bilans/nouveau', '/admin/nawak']) {
+    for (const path of ['/admin/articles/nouveau', '/admin/coups-de-coeur/nouveau', '/admin/nawak']) {
       signOutBeforeRender();
       const { unmount } = renderAt(path);
       expect(screen.getByTestId('admin-login-page')).toBeInTheDocument();

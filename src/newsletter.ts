@@ -64,9 +64,9 @@ export const EDITOR_EMAIL = 'marie-zoe@clapetchapitre.fr';
 /** The hour a scheduled newsletter goes out, if the editor keeps the default. */
 const DEFAULT_SEND_TIME = '09:00';
 
-/** "Bilan — Juin 2026" — how a source reads in the picker. */
+/** "Coups de cœur — Juin 2026" — how a source reads in the picker. */
 export function sourceLabel(bilan: Bilan): string {
-  return `Bilan — ${bilan.monthLabel} ${bilan.year}`;
+  return `Coups de cœur — ${bilan.monthLabel} ${bilan.year}`;
 }
 
 /** The month a given edition covers, e.g. "de juin 2026". */

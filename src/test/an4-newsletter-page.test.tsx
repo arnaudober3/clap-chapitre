@@ -108,9 +108,9 @@ describe('AN-4 AdminNewsletterPage', () => {
     expect(
       screen.getByText(`Le courrier du mois — édition ${editionLabel(other)}`),
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Lire le bilan complet/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /Voir tous les coups de cœur/ })).toHaveAttribute(
       'href',
-      `/bilan-culturel?mois=${other.id}`,
+      `/coups-de-coeur?mois=${other.id}`,
     );
   });
 

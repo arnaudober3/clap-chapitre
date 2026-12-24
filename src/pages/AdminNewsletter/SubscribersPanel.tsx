@@ -53,7 +53,7 @@ export default function SubscribersPanel({
         {sends.map((send) => (
           <li key={send.id} className={styles.sendRow}>
             <span>
-              <span className={styles.sendKind}>{send.kind === 'avis' ? 'Avis' : 'Bilan'}</span>{' '}
+              <span className={styles.sendKind}>{send.kind === 'avis' ? 'Avis' : 'Coups de cœur'}</span>{' '}
               {send.title}
             </span>
             <span className={styles.sendMeta}>{instantLabel(send.sentAt)}</span>

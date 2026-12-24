@@ -51,8 +51,8 @@ describe('SEO-2 bot-prerendering middleware', () => {
   });
 
   it('serves the bilan for "latest" and for its own id alike', async () => {
-    const latest = await middleware(context('/bilan-culturel', 'Twitterbot'));
-    const byId = await middleware(context('/bilan-culturel?mois=2026-07', 'LinkedInBot'));
+    const latest = await middleware(context('/coups-de-coeur', 'Twitterbot'));
+    const byId = await middleware(context('/coups-de-coeur?mois=2026-07', 'LinkedInBot'));
 
     expect(await latest.text()).toContain('Les longues soirées');
     expect(await byId.text()).toContain('Les longues soirées');
@@ -89,10 +89,10 @@ describe('SEO-2 canonical host redirect', () => {
 
   it('sends the production pages.dev host and www to the custom domain, path and query kept', async () => {
     for (const origin of ['https://clap-chapitre.pages.dev', 'https://www.clapchapitre.com']) {
-      const res = await middleware(at(origin, '/bilan-culturel?mois=2026-07'));
+      const res = await middleware(at(origin, '/coups-de-coeur?mois=2026-07'));
       expect(res.status).toBe(301);
       expect(res.headers.get('location')).toBe(
-        'https://clapchapitre.com/bilan-culturel?mois=2026-07',
+        'https://clapchapitre.com/coups-de-coeur?mois=2026-07',
       );
     }
   });
@@ -103,5 +103,24 @@ describe('SEO-2 canonical host redirect', () => {
     expect(
       await middleware(at('https://clap-chapitre.pages.dev', '/api/comments', 'POST')),
     ).toBe(SENTINEL);
+  });
+});
+
+describe('SEO-2 addresses from when the section was "Bilan culturel"', () => {
+  const at = (url: string) =>
+    middleware({ request: new Request(url), env: env(), next: async () => SENTINEL });
+
+  it('redirects them for good, query and archives included', async () => {
+    for (const [from, to] of [
+      ['https://clapchapitre.com/bilan-culturel?mois=2026-07', 'https://clapchapitre.com/coups-de-coeur?mois=2026-07'],
+      ['https://abc.clap-chapitre.pages.dev/bilan-culturel/archives', 'https://abc.clap-chapitre.pages.dev/coups-de-coeur/archives'],
+      // One hop, not two.
+      ['https://www.clapchapitre.com/bilan-culturel', 'https://clapchapitre.com/coups-de-coeur'],
+    ]) {
+      const res = await at(from);
+      expect(res.status).toBe(301);
+      expect(res.headers.get('location')).toBe(to);
+    }
+    expect(await at('https://clapchapitre.com/bilan-culturels')).toBe(SENTINEL);
   });
 });

@@ -28,8 +28,8 @@ export default function BilansToolbar({
         <input
           type="search"
           className={styles.searchInput}
-          aria-label="Rechercher un bilan"
-          placeholder="Rechercher un bilan…"
+          aria-label="Rechercher un mois"
+          placeholder="Rechercher un mois…"
           value={query.search}
           onChange={(event) => onChange({ search: event.target.value })}
         />

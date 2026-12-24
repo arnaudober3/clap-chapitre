@@ -281,7 +281,7 @@ describe('ART-5 boundaries', () => {
     expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
   });
 
-  it('stays page-local: it never reaches into the Bilan culturel thread', () => {
+  it('stays page-local: it never reaches into the Coups de cœur thread', () => {
     expect(componentSource).not.toContain('BilanCulturel');
   });
 

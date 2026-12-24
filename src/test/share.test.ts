@@ -85,8 +85,8 @@ describe('SHARE absoluteUrl', () => {
     expect(absoluteUrl('/article/un-dernier-ete')).toBe(
       `${window.location.origin}/article/un-dernier-ete`,
     );
-    expect(absoluteUrl('/bilan-culturel?mois=2026-06')).toBe(
-      `${window.location.origin}/bilan-culturel?mois=2026-06`,
+    expect(absoluteUrl('/coups-de-coeur?mois=2026-06')).toBe(
+      `${window.location.origin}/coups-de-coeur?mois=2026-06`,
     );
   });
 });

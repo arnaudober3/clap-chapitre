@@ -11,7 +11,7 @@ export default function Newsletter() {
     <NewsletterBlock
       variant="band"
       title="Votre prochain coup de cœur, par e-mail"
-      copy="Le bilan culturel chaque mois et, entre deux, de nouveaux avis."
+      copy="Les coups de cœur chaque mois et, entre deux, de nouveaux avis."
       placeholder="votre@email.fr"
       cta="S’abonner"
     />

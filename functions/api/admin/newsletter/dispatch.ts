@@ -83,7 +83,7 @@ export const onRequestPost: Handler = async ({ request, env }) => {
         .all();
 
       const edition = buildEdition(bilan, avis.results, siteOrigin);
-      const bilanUrl = `${siteOrigin}/bilan-culturel?mois=${row.bilan_id}`;
+      const bilanUrl = `${siteOrigin}/coups-de-coeur?mois=${row.bilan_id}`;
 
       const subscribers = await db
         .prepare(`SELECT email FROM newsletter_subscribers WHERE status = 'subscribed'`)

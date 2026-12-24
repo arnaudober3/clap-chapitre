@@ -64,7 +64,7 @@ export const BLANK_APROPOS_CONTENT: AProposContent = {
   ],
   follow: {
     title: 'On garde le contact ?',
-    copy: 'Le bilan du mois arrive dans votre boîte, jamais plus souvent.',
+    copy: 'Les coups de cœur du mois arrivent dans votre boîte, jamais plus souvent.',
     cta: 'Me suivre',
     to: '/me-suivre',
   },

@@ -59,7 +59,7 @@ describe('WR-4 POST /api/admin/bilans', () => {
   it('refuses a month that already exists — two "juillet 2026" is a mistake', async () => {
     const response = await send('POST', { ...MONTH, id: '2026-07' });
     expect(response.status).toBe(409);
-    expect(await response.json()).toEqual({ error: 'Un bilan existe déjà pour ce mois.' });
+    expect(await response.json()).toEqual({ error: 'Les coups de cœur de ce mois existent déjà.' });
   });
 
   it('refuses an id that is not AAAA-MM, naming the field', async () => {

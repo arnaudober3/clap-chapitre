@@ -32,6 +32,9 @@ import type { D1Database, FunctionContext } from './types';
  */
 const SECONDARY_HOSTS = new Set(['clap-chapitre.pages.dev', `www.${new URL(SITE_URL).host}`]);
 
+/** The section's address while it was called "Bilan culturel" — in e-mails already sent. */
+const RENAMED = /^\/bilan-culturel(?=\/|$)/;
+
 const BOT_UA = /facebookexternalhit|Twitterbot|LinkedInBot|Slackbot|Discordbot|WhatsApp/i;
 
 interface ShellMeta {
@@ -124,7 +127,7 @@ async function bilanMeta(db: D1Database, mois: string | null): Promise<ShellMeta
     title: row.title,
     description: row.mood ?? '',
     image: cover?.cover ? `${SITE_URL}/api/media/${cover.cover}` : undefined,
-    url: `${SITE_URL}/bilan-culturel?mois=${row.id}`,
+    url: `${SITE_URL}/coups-de-coeur?mois=${row.id}`,
   };
 }
 
@@ -133,15 +136,17 @@ export const onRequest = async (context: FunctionContext): Promise<Response> => 
   const fallback = next ?? (async () => new Response(null, { status: 404 }));
 
   const url = new URL(request.url);
+  const path = url.pathname.replace(RENAMED, '/coups-de-coeur');
+  const secondary = SECONDARY_HOSTS.has(url.host);
   if (
-    SECONDARY_HOSTS.has(url.host) &&
+    (secondary || path !== url.pathname) &&
     (request.method === 'GET' || request.method === 'HEAD')
   ) {
-    return Response.redirect(`${SITE_URL}${url.pathname}${url.search}`, 301);
+    return Response.redirect(`${secondary ? SITE_URL : url.origin}${path}${url.search}`, 301);
   }
 
   const isArticle = /^\/article\/[^/]+$/.test(url.pathname);
-  const isBilan = url.pathname === '/bilan-culturel';
+  const isBilan = url.pathname === '/coups-de-coeur';
   if (!isArticle && !isBilan) return fallback();
 
   if (!BOT_UA.test(request.headers.get('user-agent') ?? '')) return fallback();

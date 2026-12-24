@@ -37,7 +37,7 @@ describe('AR-2 MonthCard', () => {
     expect(within(card).getByText('Juin')).toBeInTheDocument();
     // Count reads the avis length (4 here), not the tile count.
     expect(within(card).getByText('4 avis')).toBeInTheDocument();
-    expect(card).toHaveAttribute('href', '/bilan-culturel?mois=2026-06');
+    expect(card).toHaveAttribute('href', '/coups-de-coeur?mois=2026-06');
   });
 
   it('shows the "dernier" pill only when isLatest is true', () => {

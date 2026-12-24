@@ -78,9 +78,9 @@ describe('WR-1 write responses', () => {
   });
 
   it('conflict() carries its own wording, 429 carries one for a visitor', async () => {
-    const clash = conflict('Un bilan existe déjà pour ce mois.');
+    const clash = conflict('Les coups de cœur de ce mois existent déjà.');
     expect(clash.status).toBe(409);
-    expect(await clash.json()).toEqual({ error: 'Un bilan existe déjà pour ce mois.' });
+    expect(await clash.json()).toEqual({ error: 'Les coups de cœur de ce mois existent déjà.' });
 
     const throttled = tooManyRequests();
     expect(throttled.status).toBe(429);

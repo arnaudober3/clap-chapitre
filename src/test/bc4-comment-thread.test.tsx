@@ -20,7 +20,7 @@ const latestBilan = () => aBilan();
 /** The thread holds the share menu, which reads the router location. */
 function renderThread() {
   return render(
-    <MemoryRouter initialEntries={['/bilan-culturel']}>
+    <MemoryRouter initialEntries={['/coups-de-coeur']}>
       <CommentThread bilan={latestBilan()} comments={thread} />
     </MemoryRouter>,
   );
@@ -30,7 +30,7 @@ function renderThread() {
 function renderThreadAsAdmin() {
   return render(
     <AuthProvider>
-      <MemoryRouter initialEntries={['/bilan-culturel']}>
+      <MemoryRouter initialEntries={['/coups-de-coeur']}>
         <CommentThread bilan={latestBilan()} comments={thread} />
       </MemoryRouter>
     </AuthProvider>,

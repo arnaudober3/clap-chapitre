@@ -6,7 +6,7 @@ export interface PaginationProps {
   /** Rows currently on screen (the design counts the page, not the filter). */
   shown: number;
   total: number;
-  /** Singular of what is being counted, e.g. "article" or "bilan". */
+  /** Singular of what is being counted, e.g. "article" or "mois". */
   noun: string;
   onPageChange: (page: number) => void;
   className?: string;
@@ -37,7 +37,7 @@ export default function Pagination({
     >
       <span className={styles.paginationCount}>
         {shown} {noun}
-        {shown > 1 ? 's' : ''} sur {total}
+        {shown > 1 && !noun.endsWith('s') ? 's' : ''} sur {total}
       </span>
       {pageCount > 1 && (
         <nav className={styles.pager} aria-label="Pagination">

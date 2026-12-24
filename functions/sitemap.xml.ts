@@ -25,8 +25,8 @@ const STATIC_ROUTES = [
   '/archives/series',
   '/archives/livres',
   '/archives/docs',
-  '/bilan-culturel',
-  '/bilan-culturel/archives',
+  '/coups-de-coeur',
+  '/coups-de-coeur/archives',
   '/a-propos',
   '/me-suivre',
 ];
@@ -87,7 +87,7 @@ export const onRequestGet: Handler = async ({ env }) => {
         lastmod: row.published_at,
       })),
       ...bilans.results.map((row) => ({
-        loc: `${SITE_URL}/bilan-culturel?mois=${row.id}`,
+        loc: `${SITE_URL}/coups-de-coeur?mois=${row.id}`,
         lastmod: row.published_at,
       })),
     ];

@@ -67,13 +67,13 @@ describe('AB-3 AdminBilansPage', () => {
   it('heads the page with the catalogue totals and the primary action', async () => {
     renderPage();
     expect(screen.getByTestId('admin-bilans-page')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Bilans culturels');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Coups de cœur');
     expect(
-      await screen.findByText(`${TOTAL_PUBLISHED} bilans publiés · depuis ${SINCE}`),
+      await screen.findByText(`${TOTAL_PUBLISHED} mois publiés · depuis ${SINCE}`),
     ).toBeInTheDocument();
     // A month is written once, and one is already in progress: there is
     // nothing to start, so neither the header button nor the FAB is offered.
-    expect(screen.queryAllByRole('link', { name: 'Nouveau bilan' })).toHaveLength(0);
+    expect(screen.queryAllByRole('link', { name: 'Nouveaux coups de cœur' })).toHaveLength(0);
   });
 
   it('gives the month in progress its own card, above and outside the listing', async () => {
@@ -85,9 +85,9 @@ describe('AB-3 AdminBilansPage', () => {
       within(card).getByRole('heading', { name: 'Le mois en cours' }),
     ).toBeInTheDocument();
     // "le bilan" is the mobile half of the label — the wide banner drops it.
-    expect(within(card).getByRole('link', { name: 'Reprendre le bilan' })).toHaveAttribute(
+    expect(within(card).getByRole('link', { name: 'Reprendre les coups de cœur' })).toHaveAttribute(
       'href',
-      '/admin/bilans/2026-07',
+      '/admin/coups-de-coeur/2026-07',
     );
     // The card has the room to spell the tally out, unlike the table's chips
     // (the figure and its label are two nodes, hence the textContent match).
@@ -107,7 +107,7 @@ describe('AB-3 AdminBilansPage', () => {
     for (const row of rows()) {
       const links = within(row).getAllByRole('link');
       expect(links).toHaveLength(1);
-      expect(links[0].getAttribute('href')).toMatch(/^\/admin\/bilans\/\d{4}-\d{2}$/);
+      expect(links[0].getAttribute('href')).toMatch(/^\/admin\/coups-de-coeur\/\d{4}-\d{2}$/);
       expect(within(row).getByText('Publié')).toBeInTheDocument();
     }
     expect(rows()[0]).toHaveTextContent('Juin 2026 - Les longues soirées');
@@ -117,7 +117,7 @@ describe('AB-3 AdminBilansPage', () => {
     const user = userEvent.setup();
     renderPage();
     await loadedRows();
-    const search = screen.getByLabelText('Rechercher un bilan');
+    const search = screen.getByLabelText('Rechercher un mois');
 
     // The month is searchable even though it left the title — and unaccented
     // input finds it, because the column and the term are folded alike.
@@ -137,7 +137,7 @@ describe('AB-3 AdminBilansPage', () => {
     await user.clear(search);
     await user.type(search, 'zzz');
     expect(
-      await screen.findByText('Aucun bilan ne correspond à cette recherche.'),
+      await screen.findByText('Aucun mois ne correspond à cette recherche.'),
     ).toBeInTheDocument();
     expect(screen.queryAllByTestId('admin-bilan-row')).toHaveLength(0);
     // The month in progress is not a search result, so it stays put.
@@ -152,7 +152,7 @@ describe('AB-3 AdminBilansPage', () => {
     const pageCount = Math.ceil(TOTAL_PUBLISHED / PAGE_SIZE);
 
     expect(
-      await screen.findByText(`${PAGE_SIZE} bilans sur ${TOTAL_PUBLISHED}`),
+      await screen.findByText(`${PAGE_SIZE} mois sur ${TOTAL_PUBLISHED}`),
     ).toBeInTheDocument();
     const pager = screen.getByRole('navigation', { name: 'Pagination' });
     expect(within(pager).getByRole('button', { name: '1' })).toHaveAttribute(

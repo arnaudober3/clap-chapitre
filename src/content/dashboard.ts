@@ -65,12 +65,12 @@ export interface Draft {
  * which is the only thing this rule needs to read.
  */
 export function adminEditPath(kind: LeaderboardKind | DraftKind, id: string): string {
-  return kind === 'bilan' ? `/admin/bilans/${id}` : `/admin/articles/${id}`;
+  return kind === 'bilan' ? `/admin/coups-de-coeur/${id}` : `/admin/articles/${id}`;
 }
 
-/** 'bilan' → 'Bilan'; a medium takes the admin chip label ('doc' → 'Docs'). */
+/** 'bilan' → 'Coups de cœur'; a medium takes the admin chip label ('doc' → 'Docs'). */
 function kindLabel(kind: LeaderboardKind): string {
-  return kind === 'bilan' ? 'Bilan' : MEDIUM_CHIP_LABEL[kind];
+  return kind === 'bilan' ? 'Coups de cœur' : MEDIUM_CHIP_LABEL[kind];
 }
 
 /**

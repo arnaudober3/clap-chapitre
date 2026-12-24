@@ -45,8 +45,8 @@ export const ARCHIVE_SEO: Record<Medium, { title: string; description: string }>
 };
 
 export const BILAN_ARCHIVES_SEO = {
-  title: 'Archives des bilans culturels',
-  description: 'Tous les bilans culturels mensuels de Clap et chapitre.',
+  title: 'Archives des coups de cœur',
+  description: 'Tous les coups de cœur de Clap et chapitre, mois par mois.',
 };
 
 export const NOT_FOUND_SEO = {

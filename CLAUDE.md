@@ -8,6 +8,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 (Marie-Zoé) reviews works across four **media**: films, séries, livres, docs. All
 UI copy is in French.
 
+**"Coups de cœur" on screen, `bilan` in the code.** The monthly selection was called
+"Bilan culturel"; the wording and the addresses changed (`/coups-de-coeur`,
+`/admin/coups-de-coeur`), the tables, API routes, types and test ids did not. One
+month is "un mois" on screen: "un coup de cœur" is one avis in it. The old
+addresses redirect (`functions/_middleware.ts`, `RenamedRoute` in `src/App.tsx`)
+because e-mails already sent carry them.
+
 **Every page reads its content from the D1 database**, through the Pages
 Functions in `functions/api/`. The database ships **empty**: the site knows how
 to render its empty states, and the editor fills it herself. There is a
@@ -201,7 +208,7 @@ accepting slightly different things.
 - **A new bilan covers last month**, on the Paris calendar (`_lib/bilan-month.ts`):
   the one written in February is January's, whatever is already on file. Once
   that month has its bilan there is nothing to start, and the listing drops its
-  "Nouveau bilan" button until the month is over.
+  "Nouveaux coups de cœur" button until the month is over.
 - Saving a bilan **also writes into `articles`**: its cards edit the avis inline.
   It never touches their medium, cover or publication, so a month cannot
   unpublish an avis as a side effect.
@@ -296,7 +303,8 @@ audience events (`view_hits`, `share_hits`) the dashboard now reads, and
 `newsletter_sends`, and `migrations/0006_annonce-avis.sql` adds
 `article_announcements` (no foreign key: the history outlives a deleted avis), and
 `migrations/0007_sections.sql` adds `article_sections`, `articles.critique_held` and
-the `published_articles` view. Its decisions, worth knowing before changing a query:
+the `published_articles` view, and `migrations/0008_coups-de-coeur.sql` rewords two
+default texts. Its decisions, worth knowing before changing a query:
 
 - **One `articles` table** for the feed avis and the bilan ones alike. The
   prototype kept two sets, which is why an avis could be reachable at
@@ -379,7 +387,7 @@ also typechecks `src/`. Widen those interfaces as queries need more of the API.
 - `/article/:id` → `ArticlePage`.
 - `/archives` → redirects to `/archives/films`; `/archives/:medium` is always
   medium-filtered via the URL.
-- `/bilan-culturel`, `/bilan-culturel/archives`, `/a-propos`, `/me-suivre`,
+- `/coups-de-coeur`, `/coups-de-coeur/archives`, `/a-propos`, `/me-suivre`,
   `/desinscription?token=...` (where a newsletter unsubscribe link lands), and
   a `*` NotFound.
 
@@ -431,7 +439,7 @@ Cross-page reusable primitives live in `src/components/ui/` (barrel-exported fro
 ## Conventions
 
 - Test files are named by feature-area prefix + subtask number (e.g. `art*` =
-  Article, `bc*` = Bilan culturel, `ap*` = À propos, `ms*` = Me suivre, `sc*` =
+  Article, `bc*` = Coups de cœur, `ap*` = À propos, `ms*` = Me suivre, `sc*` =
   scaffold, `ar*` = archives, `al*` = auth/login, `db*` = database, `wr*` =
   writes). Match the existing prefix when adding tests.
 - **The suite runs real SQL.** `src/test/d1.ts` builds an in-memory SQLite

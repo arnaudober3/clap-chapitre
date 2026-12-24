@@ -48,7 +48,7 @@ export interface ShareMenuProps {
   targetId: string;
   /**
    * In-app path to share, when the current location is not the canonical one —
-   * `/bilan-culturel` shares as `/bilan-culturel?mois=<id>` so the link keeps
+   * `/coups-de-coeur` shares as `/coups-de-coeur?mois=<id>` so the link keeps
    * pointing at that month once a newer bilan is out. Defaults to the current
    * location.
    */
