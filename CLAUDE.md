@@ -110,6 +110,18 @@ npm run db:migrate   # apply migrations/ to the local D1 (.wrangler/state/v3)
 npm run db:reset     # wipe that local database, then migrate it again
 npm run db:example   # load examples/contenu-exemple.sql into it (never automatic)
 npm run db:sql -- "SELECT name FROM sqlite_master"   # query it
+npm run db:query -- "SELECT id, title FROM articles LIMIT 5"   # same, as a table (--json for raw rows)
+npm run db:query -- --remote "SELECT count(*) AS n FROM articles"   # production, reads only
+npm run db:query -- --remote --write --file fix.sql   # production write: --write is mandatory
+```
+
+`db:query` (`scripts/db-query.mjs`) is the way to look at the data without a GUI.
+Local is the default; `--remote` is production, and D1 has no read-only users, so
+the script refuses anything but `SELECT`/`WITH`/`EXPLAIN`/read `PRAGMA` there
+unless `--write` is passed (`scripts/db-guard.mjs`). An agent never adds
+`--write` on its own initiative.
+
+```bash
 npm test             # vitest run (one-shot)
 npm run test:watch   # vitest watch mode
 npx vitest run src/test/art3-article-body.test.tsx   # a single test file
