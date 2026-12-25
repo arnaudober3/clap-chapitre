@@ -9,14 +9,14 @@
 --
 -- Deux pièges d'insertion à la main, appris à l'usage :
 --
---   1. L'apostrophe. En SQL elle se double ('l''année'), et `npm run db:sql` passe
+--   1. L'apostrophe. En SQL elle se double ('l''année'), et `npm run db:query` passe
 --      en plus toute la requête au shell en un seul argument. Dès qu'il y a une
 --      apostrophe — c'est-à-dire presque toujours en français — passer par un
 --      fichier et --file, comme ici, plutôt que par --command.
 --   2. L'ordre. Les clés étrangères sont actives : un bilan avant ses avis liés,
 --      un commentaire avant sa réponse. L'ordre ci-dessous est celui qui marche.
 --
--- Après coup, `npm run db:sql -- "PRAGMA foreign_key_check"` ne doit rien dire.
+-- Après coup, `npm run db:query -- "PRAGMA foreign_key_check"` ne doit rien dire.
 
 -- ---------------------------------------------------------------------------
 -- Les avis

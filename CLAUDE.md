@@ -109,8 +109,7 @@ npm run deploy       # build + wrangler pages deploy
 npm run db:migrate   # apply migrations/ to the local D1 (.wrangler/state/v3)
 npm run db:reset     # wipe that local database, then migrate it again
 npm run db:example   # load examples/contenu-exemple.sql into it (never automatic)
-npm run db:sql -- "SELECT name FROM sqlite_master"   # query it
-npm run db:query -- "SELECT id, title FROM articles LIMIT 5"   # same, as a table (--json for raw rows)
+npm run db:query -- "SELECT id, title FROM articles LIMIT 5"   # query it, as a table (--json for raw rows)
 npm run db:query -- --remote "SELECT count(*) AS n FROM articles"   # production, reads only
 npm run db:query -- --remote --write --file fix.sql   # production write: --write is mandatory
 ```
@@ -358,7 +357,7 @@ persists to that same directory — so `npm run dev` and `npm run preview:cf` sh
 **one** SQLite file. Run `npm run db:migrate` after cloning, then
 `npm run db:example` for something to look at.
 
-Inserting content by hand: `npm run db:sql` passes the whole statement to the
+Inserting content by hand: `npm run db:query` passes the whole statement to the
 shell as one argument, and a French apostrophe has to be doubled for SQL *and*
 protected from the shell. Use a `.sql` file and `--file` instead — see
 `examples/contenu-exemple.sql`, whose header spells out both traps.
