@@ -8,7 +8,7 @@ import site from '../ui/site.module.css';
 import styles from './Layout.module.css';
 
 /** How much of the previous entry stays visible before the current one. */
-const REVEAL_MARGIN = 60;
+export const REVEAL_MARGIN = 60;
 
 /**
  * The public site's one bar: brand, menu, theme. On a phone the menu drops under

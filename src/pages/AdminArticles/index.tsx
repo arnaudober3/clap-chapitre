@@ -1,103 +1,156 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import ArticlesToolbar from './ArticlesToolbar';
 import ArticleRow from './ArticleRow';
-import { Pagination } from '../../components/ui';
-import { useAdminPageKicker } from '../../components/layout/adminPageMeta';
 import { useAdminArticles } from '../../api/admin';
-import { DEFAULT_QUERY, type ArticleQuery } from '../../content/query';
-import { PageError, PageLoading } from '../../components/ui';
-import styles from './AdminArticles.module.css';
+import { onContentChanged } from '../../api/adminEvents';
+import {
+  FailedNote,
+  Loading,
+  Menu,
+  SearchField,
+  Segments,
+  SiteIcon,
+  Skeleton,
+} from '../../components/ui';
+import {
+  DEFAULT_QUERY,
+  mediumFilters,
+  sortOptions,
+  statusFilters,
+  type ArticleQuery,
+} from '../../content/query';
+import { SECTION_KINDS, SECTION_LABEL } from '../../sections';
+import site from '../../components/ui/site.module.css';
+import admin from '../../components/ui/admin.module.css';
 
-/**
- * Admin "Articles" listing (design 8a desktop → 8b mobile): the whole avis
- * catalogue with status/medium/search filters, sorting and pagination.
- *
- * The filtering, sorting and paging all happen in SQL now: this page owns the
- * query object and the page number, and `/api/admin/articles` answers with the
- * rows plus two counts. They are not the same count — `total` matches the
- * filter and drives the pager, `catalogue` is the whole shelf and drives the
- * subtitle, which must not move while the editor types in the search box.
- */
+/** What the listing opens on, and what "Afficher plus" adds. */
+const FIRST = 8;
+const MORE = 24;
+
+const GHOSTS = ['34%', '57%', '50%', '43%', '36%', '59%'];
+
 export default function AdminArticlesPage() {
   const [query, setQuery] = useState<ArticleQuery>(DEFAULT_QUERY);
-  const [page, setPage] = useState(1);
-  const { data, status, reload } = useAdminArticles(query, page);
+  const [shown, setShown] = useState(FIRST);
+  const { data, status, reload } = useAdminArticles(query, shown);
 
-  const counts = data?.catalogue ?? { total: 0, drafts: 0 };
-  const subtitle = `${counts.total} article${counts.total > 1 ? 's' : ''} · ${counts.drafts} brouillon${counts.drafts > 1 ? 's' : ''}`;
-  // On mobile the shell's top bar carries this line instead (design 8b).
-  useAdminPageKicker(subtitle);
+  useEffect(() => onContentChanged(reload), [reload]);
 
-  const rows = data?.items ?? [];
-  const total = data?.total ?? 0;
-  const perPage = data?.perPage ?? 1;
-  const pageCount = Math.max(1, Math.ceil(total / perPage));
-  const currentPage = Math.min(page, pageCount);
-
-  function updateQuery(patch: Partial<ArticleQuery>) {
+  function filter(patch: Partial<ArticleQuery>) {
     setQuery((previous) => ({ ...previous, ...patch }));
-    setPage(1);
+    setShown(FIRST);
   }
 
+  const drafts = data?.catalogue.drafts ?? 0;
+  const segments = statusFilters().map((option) =>
+    option.id === 'draft' && drafts > 0
+      ? { ...option, label: `${option.label} ${drafts}` }
+      : option,
+  );
+
   return (
-    <section className={styles.page} data-testid="admin-articles-page" data-anim="stagger">
-      <div className={styles.header}>
-        <div>
-          <h1 className={styles.title}>Articles</h1>
-          <p className={styles.subtitle}>{subtitle}</p>
-        </div>
-        <Link to="/admin/articles/nouveau" className={styles.newButton}>
-          <span className={styles.newButtonPlus} aria-hidden="true">
-            +
-          </span>
+    <div className={site.enter} data-testid="admin-articles-page">
+      <div className={admin.phead}>
+        <h1 className={`${site.h1} ${site.mid}`}>Articles</h1>
+        <Link to="/admin/articles/nouveau" className={site.btn}>
+          <SiteIcon name="plus" size={20} />
           Nouvel article
         </Link>
       </div>
 
-      <ArticlesToolbar query={query} draftCount={counts.drafts} onChange={updateQuery} />
+      <div className={admin.bar}>
+        <SearchField value={query.search} onChange={(search) => filter({ search })} />
+        <Segments
+          label="État"
+          options={segments}
+          value={query.status}
+          onChange={(next) => filter({ status: next })}
+        />
+        <Menu
+          label="Médium"
+          options={mediumFilters()}
+          value={query.medium}
+          onChange={(medium) => filter({ medium })}
+        />
+        <Menu
+          label="Tri"
+          options={sortOptions()}
+          value={query.sort}
+          onChange={(sort) => filter({ sort })}
+          end
+        />
+      </div>
 
-      {status === 'loading' && <PageLoading />}
-      {status === 'error' && <PageError onRetry={reload} />}
-
-      {status === 'ready' && (rows.length === 0 ? (
-        <p className={styles.empty}>Aucun article ne correspond à cette recherche.</p>
+      {status === 'error' ? (
+        <FailedNote text="Les articles n’ont pas pu se charger." onRetry={reload} />
+      ) : !data ? (
+        <Loading className={admin.lines}>
+          {GHOSTS.map((width) => (
+            <div key={width} className={`${admin.tr} ${admin.ghost}`}>
+              <div className={`${site.cover} ${site.sk}`} data-poster="" />
+              <div>
+                <Skeleton width={width} height={18} />
+                <Skeleton width="90px" height={13} style={{ marginTop: 8 }} />
+              </div>
+              <div className={admin.hide}>
+                <Skeleton height={16} />
+              </div>
+            </div>
+          ))}
+        </Loading>
+      ) : data.items.length === 0 ? (
+        <div className={site.note}>
+          {data.catalogue.total === 0 ? (
+            <p className={site.lead}>Aucun article pour l’instant.</p>
+          ) : (
+            <>
+              <p className={site.lead}>Aucun article ne correspond.</p>
+              <button
+                type="button"
+                className={`${site.btn} ${site.btnLine}`}
+                onClick={() => filter(DEFAULT_QUERY)}
+              >
+                Effacer les filtres
+              </button>
+            </>
+          )}
+        </div>
       ) : (
         <>
-          <div className={styles.tableHead} aria-hidden="true">
-            <span />
-            <span>Titre</span>
-            <span>Médium</span>
-            <span>Critique</span>
-            <span>Opinion</span>
-            <span>Résumé</span>
-            <span className={styles.headRight}>Vues</span>
-            <span className={styles.headRight}>♥</span>
-            <span className={styles.headRight}>Comm.</span>
+          <div className={admin.table}>
+            <div className={`${admin.thead} ${site.small}`} aria-hidden="true">
+              <span />
+              <span>Titre</span>
+              {SECTION_KINDS.map((kind) => (
+                <span key={kind}>{SECTION_LABEL[kind]}</span>
+              ))}
+              <span className={admin.right}>Vues</span>
+              <span className={admin.right}>J’aime</span>
+              <span className={admin.right}>Comm.</span>
+            </div>
+            <div className={admin.lines}>
+              {data.items.map((article) => (
+                <ArticleRow key={article.id} article={article} />
+              ))}
+            </div>
           </div>
-          <ul
-            className={styles.rows}
-            data-testid="admin-articles-rows"
-            data-anim="stagger"
-          >
-            {rows.map((item) => (
-              <ArticleRow key={item.id} item={item} />
-            ))}
-          </ul>
-          <Pagination
-            page={currentPage}
-            pageCount={pageCount}
-            shown={rows.length}
-            total={total}
-            noun="article"
-            onPageChange={setPage}
-          />
+          {data.items.length < data.total && (
+            <div className={admin.more}>
+              <span className={site.small}>
+                {data.items.length} sur {data.total}
+              </span>
+              <button
+                type="button"
+                className={`${site.btn} ${site.btnLine}`}
+                disabled={status === 'loading'}
+                onClick={() => setShown((count) => count + MORE)}
+              >
+                Afficher plus
+              </button>
+            </div>
+          )}
         </>
-      ))}
-
-      <Link to="/admin/articles/nouveau" className={styles.fab} aria-label="Nouvel article">
-        +
-      </Link>
-    </section>
+      )}
+    </div>
   );
 }

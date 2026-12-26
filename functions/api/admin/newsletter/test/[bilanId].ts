@@ -54,7 +54,7 @@ export const onRequestPost: Handler = async ({ request, env, params }) => {
       .all();
 
     const siteOrigin = new URL(request.url).origin;
-    const edition = buildEdition(bilan, avis.results, siteOrigin);
+    const edition = buildEdition(bilan, avis.results, siteOrigin, subject);
     const bilanUrl = `${siteOrigin}/coups-de-coeur?mois=${bilanId}`;
     const token = await unsubscribeToken(testAddress, unsubSecret);
     const unsubscribeUrl = `${siteOrigin}/desinscription?token=${token}`;

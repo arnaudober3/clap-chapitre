@@ -38,15 +38,6 @@ export function monthName(month: number): string {
 }
 
 /**
- * A signed figure with French grouping ("38" → "+38", "-1284" → "-1 284"). A
- * gain has to wear its plus sign to read as a movement rather than a total; a
- * loss already carries its own minus, and zero stays bare.
- */
-export function signedNumber(value: number): string {
-  return value > 0 ? `+${frNumber(value)}` : frNumber(value);
-}
-
-/**
  * A French month name turned into its "de …" complement, elided before a vowel
  * ("Juin" → "de juin", "Août" → "d’août"). Only avril, août and octobre start
  * with a vowel, but the test is written on the letter so it never has to be
@@ -78,50 +69,51 @@ export function longDate(iso?: string): string {
   if (!year || !month || !day) return '';
   return new Date(year, month - 1, day)
     .toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
-    .replace(NBSP, ' ');
+    .replace(NBSP, ' ')
+    .replace(/^1 /, '1er ');
 }
 
 /**
- * How long ago something was edited, as the drafts listing says it
- * ("Modifié il y a 2 jours").
- *
- * `now` is a parameter rather than a call to `Date.now()` inside: a test that
- * cannot pin the clock can only assert that *something* was rendered, and this
- * string is the whole content of a column.
- *
- * Days are counted on calendar days, not on 24-hour blocks — something edited at
- * 23:00 reads "hier" at 07:00 the next morning, which is what a reader means.
+ * "aujourd’hui", "hier", "il y a 5 jours", from a stored UTC timestamp. Calendar
+ * days, not elapsed hours: what was written last night was written yesterday.
  */
-export function editedLabel(iso?: string, now: number = Date.now()): string {
-  if (!iso) return '';
-  const edited = new Date(iso.replace(' ', 'T') + (iso.includes('Z') ? '' : 'Z'));
-  if (Number.isNaN(edited.getTime())) return '';
+export function sinceLabel(instant?: string, now: number = Date.now()): string {
+  if (!instant) return '';
+  const then = new Date(instant.replace(' ', 'T') + (instant.includes('Z') ? '' : 'Z'));
+  if (Number.isNaN(then.getTime())) return '';
 
   const startOfDay = (time: number) => {
     const date = new Date(time);
     return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
   };
-  const days = Math.round((startOfDay(now) - startOfDay(edited.getTime())) / 86_400_000);
+  const days = Math.round((startOfDay(now) - startOfDay(then.getTime())) / 86_400_000);
 
-  if (days <= 0) return "Modifié aujourd'hui";
-  if (days === 1) return 'Modifié hier';
-  return `Modifié il y a ${days} jours`;
+  if (days <= 0) return 'aujourd’hui';
+  if (days === 1) return 'hier';
+  return `il y a ${days} jours`;
 }
 
-/**
- * Short French date from a sortable ISO day ("2026-07-12" → "12 juil. 2026").
- * The parts are parsed by hand and rebuilt as a local date so the result never
- * shifts a day depending on the runner's timezone. An absent/malformed value
- * renders the em dash the admin listing uses for "not published yet".
- */
-export function shortDate(iso?: string): string {
-  const parts = iso?.split('-');
-  if (!parts || parts.length !== 3) return '—';
-  const [year, month, day] = parts.map(Number);
-  if (!year || !month || !day) return '—';
-  return new Date(year, month - 1, day)
-    .toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
-    .replace(NBSP, ' ');
+/** "Modifié hier", from a stored UTC timestamp. */
+export function editedLabel(iso?: string, now: number = Date.now()): string {
+  const since = sinceLabel(iso, now);
+  return since && `Modifié ${since}`;
+}
+
+/** "18 juillet", or "18 juillet 2025" once the year is over. From `AAAA-MM-JJ`. */
+export function dayLabel(iso: string, now: Date = new Date()): string {
+  const label = longDate(iso);
+  const year = ` ${now.getFullYear()}`;
+  return label.endsWith(year) ? label.slice(0, -year.length) : label;
+}
+
+/** "214 abonné·es" */
+export function subscribersLabel(count: number): string {
+  return `${frNumber(count)} ${count === 1 ? 'abonné·e' : 'abonné·es'}`;
+}
+
+/** "de juillet", "d’août", from a month's `AAAA-MM`. */
+export function ofMonthId(id: string): string {
+  return ofMonth(monthName(Number(id.slice(5, 7))));
 }
 
 /**

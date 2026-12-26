@@ -3,8 +3,8 @@ import {
   deltaPct,
   isCrawler,
   isPeriod,
+  lastDays,
   lastMonths,
-  monthAbbrev,
   WINDOWS,
 } from '../../functions/_lib/audience';
 
@@ -64,11 +64,13 @@ describe('TB-7 isPeriod / WINDOWS', () => {
   });
 });
 
-describe('TB-7 monthAbbrev / lastMonths', () => {
-  it('maps a year-month to the site’s established short French form', () => {
-    expect(monthAbbrev('2026-01')).toBe('jan');
-    expect(monthAbbrev('2026-08')).toBe('août');
-    expect(monthAbbrev('2026-12')).toBe('déc');
+describe('TB-7 lastDays / lastMonths', () => {
+  it('walks a run of days ending today, across a month', () => {
+    expect(lastDays(3, new Date(Date.UTC(2026, 7, 1)))).toEqual([
+      '2026-07-30',
+      '2026-07-31',
+      '2026-08-01',
+    ]);
   });
 
   it('walks a continuous run of calendar months ending on the current one', () => {

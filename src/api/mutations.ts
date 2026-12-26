@@ -11,7 +11,7 @@
  * ever travels up, which is the same contract `map.ts` enforces on the way down.
  */
 import { apiSend, apiUpload } from './client';
-import { notifyArticlesChanged, notifyBilansChanged } from './adminEvents';
+import { notifyContentChanged, notifyCommentsChanged } from './adminEvents';
 import type { AdminSection, Medium, SectionKind } from '../../shared/content';
 
 const ADMIN = { admin: true } as const;
@@ -24,6 +24,22 @@ const ADMIN = { admin: true } as const;
  * differently-shaped thing than what the API returns. `WireArticle` carries
  * likes, views and a comment count; none of those are the editor's to set.
  * -------------------------------------------------------------------------- */
+
+/** The publication date of each section that is online. */
+export type SectionDates = Partial<Record<SectionKind, string>>;
+
+/** What a save answers: the dates it found on file, for an "Annuler". */
+export interface SavedArticle {
+  id: string;
+  dates?: SectionDates;
+}
+
+export interface SavedBilan {
+  id: string;
+  publishedAt?: string | null;
+  /** The booked e-mail that taking the month offline cancelled. */
+  cancelled?: { subject: string; scheduledAt: string } | null;
+}
 
 export interface ArticlePayload {
   title: string;
@@ -44,17 +60,8 @@ export interface ArticlePayload {
   relatedToTitle?: string;
   relatedToNote?: string;
   related?: Array<{ id: string; note: string }>;
-}
-
-export interface BilanCardPayload {
-  id: string;
-  title: string;
-  excerpt: string;
-  hook?: string;
-  forThoseWho?: string;
-  body?: string;
-  relatedToTitle?: string;
-  relatedToNote?: string;
+  /** Gives back the dates an unpublication cleared. */
+  dates?: SectionDates;
 }
 
 export interface BilanPayload {
@@ -66,7 +73,8 @@ export interface BilanPayload {
   status: 'draft' | 'published';
   /** The selection, in editorial order — the order is the data. */
   avis: string[];
-  edits: BilanCardPayload[];
+  /** Gives back the date an unpublication cleared. */
+  publishedAt?: string;
 }
 
 /* -------------------------------------------------------------------------- *
@@ -74,15 +82,15 @@ export interface BilanPayload {
  * -------------------------------------------------------------------------- */
 
 /** Creates an avis. The id is derived from the title server-side. */
-export function createArticle(payload: ArticlePayload): Promise<{ id: string }> {
-  return apiSend<{ id: string }>('/api/admin/articles', 'POST', payload, ADMIN).then((result) => {
-    notifyArticlesChanged();
+export function createArticle(payload: ArticlePayload): Promise<SavedArticle> {
+  return apiSend<SavedArticle>('/api/admin/articles', 'POST', payload, ADMIN).then((result) => {
+    notifyContentChanged();
     return result;
   });
 }
 
-export function updateArticle(id: string, payload: ArticlePayload): Promise<{ id: string }> {
-  return apiSend<{ id: string }>(
+export function updateArticle(id: string, payload: ArticlePayload): Promise<SavedArticle> {
+  return apiSend<SavedArticle>(
     `/api/admin/articles/${encodeURIComponent(id)}`,
     'PUT',
     payload,
@@ -96,14 +104,14 @@ export function deleteArticle(id: string): Promise<void> {
     'DELETE',
     undefined,
     ADMIN,
-  ).then(() => notifyArticlesChanged());
+  ).then(() => notifyContentChanged());
 }
 
 /** Create or replace, depending on whether the form is editing something. */
 export function saveArticle(
   id: string | undefined,
   payload: ArticlePayload,
-): Promise<{ id: string }> {
+): Promise<SavedArticle> {
   return id ? updateArticle(id, payload) : createArticle(payload);
 }
 
@@ -111,24 +119,18 @@ export function saveArticle(
  * Bilans
  * -------------------------------------------------------------------------- */
 
-export function createBilan(payload: BilanPayload): Promise<{ id: string }> {
-  return apiSend<{ id: string }>('/api/admin/bilans', 'POST', payload, ADMIN).then((result) => {
-    notifyBilansChanged();
-    return result;
-  });
+export function createBilan(payload: BilanPayload): Promise<SavedBilan> {
+  return apiSend<SavedBilan>('/api/admin/bilans', 'POST', payload, ADMIN);
 }
 
 /** A PUT can flip `status`, so the published count needs the same nudge as a create. */
-export function updateBilan(id: string, payload: BilanPayload): Promise<{ id: string }> {
-  return apiSend<{ id: string }>(
+export function updateBilan(id: string, payload: BilanPayload): Promise<SavedBilan> {
+  return apiSend<SavedBilan>(
     `/api/admin/bilans/${encodeURIComponent(id)}`,
     'PUT',
     payload,
     ADMIN,
-  ).then((result) => {
-    notifyBilansChanged();
-    return result;
-  });
+  );
 }
 
 export function deleteBilan(id: string): Promise<void> {
@@ -137,10 +139,10 @@ export function deleteBilan(id: string): Promise<void> {
     'DELETE',
     undefined,
     ADMIN,
-  ).then(() => notifyBilansChanged());
+  );
 }
 
-export function saveBilan(id: string | undefined, payload: BilanPayload): Promise<{ id: string }> {
+export function saveBilan(id: string | undefined, payload: BilanPayload): Promise<SavedBilan> {
   return id ? updateBilan(id, payload) : createBilan(payload);
 }
 
@@ -216,17 +218,28 @@ export function coverStyle(key: string): CoverStyle | undefined {
  * Moderation
  * -------------------------------------------------------------------------- */
 
-export function approveComment(id: string): Promise<{ id: string }> {
+export function setCommentStatus(
+  id: string,
+  status: 'approved' | 'pending',
+): Promise<{ id: string }> {
   return apiSend<{ id: string }>(
     `/api/admin/comments/${encodeURIComponent(id)}`,
     'PUT',
-    { status: 'approved' },
+    { status },
     ADMIN,
-  );
+  ).then((result) => {
+    notifyCommentsChanged();
+    return result;
+  });
 }
 
 export function deleteComment(id: string): Promise<void> {
-  return apiSend<void>(`/api/admin/comments/${encodeURIComponent(id)}`, 'DELETE', undefined, ADMIN);
+  return apiSend<void>(
+    `/api/admin/comments/${encodeURIComponent(id)}`,
+    'DELETE',
+    undefined,
+    ADMIN,
+  ).then(notifyCommentsChanged);
 }
 
 export interface CommentReplyResult {

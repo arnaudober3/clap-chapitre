@@ -1,549 +1,175 @@
-/* Admin article form (design 6c desktop → 7b mobile). Mobile-first: one column,
-   the settings blocks flow inline and the category chips move up under the
-   title via `order`. Colors via var(--…) only. */
-
-.page {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-/* ---- Top bar ---- */
-.topbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--border-2);
-}
-
-.breadcrumb {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 12px;
-  color: var(--faint);
-  min-width: 0;
-}
-
-.breadcrumbLink {
-  color: var(--muted-2);
-  text-decoration: none;
-}
-
-.breadcrumbLink:hover {
-  color: var(--accent);
-  text-decoration: none;
-}
-
-.breadcrumbCurrent {
-  color: var(--ink);
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.topbarActions {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-}
-
-.invalid {
-  font-size: 12px;
-  color: var(--danger);
-}
-
-.primaryButton {
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--bg);
-  background: var(--ink);
-  border: none;
-  border-radius: 8px;
-  padding: 10px 16px;
-  cursor: pointer;
-}
-
-.primaryButton:hover {
-  background: var(--accent);
-}
-
-/* ---- Body ----
-   On mobile the two columns dissolve (`display: contents`) so title, category,
-   accroche, body… become siblings of one flex column and can be ordered the way
-   design 7b stacks them. The columns come back at lg. */
-.body {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
-.main,
-.sidebar {
-  display: contents;
-}
-
-.fieldTitle {
-  order: 1;
-}
-
-.sideCategory {
-  order: 2;
-}
-
-.tabs {
-  order: 3;
-  min-width: 0;
-}
-
-.panel {
-  order: 4;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  min-width: 0;
-}
-
-.sideAnnounce {
-  order: 7;
-}
-
-.sideRow {
-  order: 6;
-  display: flex;
-  gap: 14px;
-}
-
-.field {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.label {
-  display: block;
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--body);
-  font-weight: 600;
-  margin-bottom: 7px;
-}
-
-.titleInput {
-  border: none;
-  border-bottom: 2px solid var(--border-2);
+/* The title is written as it will read: no box around it. */
+.title {
+  width: 100%;
+  padding: 4px 0 8px;
+  border: 0;
+  border-bottom: 1px solid transparent;
   background: transparent;
-  font-family: var(--font-serif), serif;
-  font-size: 24px;
   color: var(--ink);
-  padding: 4px 0 10px;
+  font: 500 44px/1.2 var(--font-serif);
+  letter-spacing: -0.02em;
+  transition: border-color 0.15s;
 }
 
-.titleInput:focus {
-  outline: none;
-  border-bottom-color: var(--accent);
+.title::placeholder {
+  color: var(--soft);
+  opacity: 1;
 }
 
-.hookInput,
-.forThoseWhoInput {
-  border: 1px solid var(--border-2);
-  background: var(--surface-card);
-  border-radius: 9px;
-  padding: 11px 13px;
-  font-family: var(--font-serif), serif;
-  font-style: italic;
-  font-size: 15px;
-  color: var(--muted);
+.title:hover {
+  border-color: var(--line);
 }
 
-.forThoseWhoInput {
-  background: var(--surface);
-  font-size: 14px;
-  color: var(--body);
+.title:focus {
+  border-color: var(--ink);
+  outline: 0;
 }
 
-.hookInput:focus,
-.forThoseWhoInput:focus,
-.textarea:focus,
-.metaInput:focus {
-  outline: none;
-  border-color: var(--border-pill);
+/* ---- The text ---- */
+.rich {
+  overflow: hidden;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  transition: border-color 0.15s;
 }
 
-/* ---- Body editor ---- */
-.bodyHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+.rich:focus-within {
+  border-color: var(--ink);
 }
 
 .toolbar {
   display: flex;
-  gap: 5px;
-  margin-bottom: 7px;
+  gap: 2px;
+  padding: 4px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
 }
 
-.tool {
-  width: 30px;
-  height: 28px;
-  border: 1px solid var(--border-2);
-  border-radius: 6px;
-  background: var(--surface-card);
-  font-family: inherit;
-  font-size: 12px;
-  color: var(--nav-idle);
-  cursor: pointer;
+.toolbar button {
+  border-radius: 8px;
 }
 
-.tool:hover {
-  border-color: var(--border-pill);
+.toolbar button:hover {
+  background: var(--bg);
+}
+
+.toolbar button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.text {
+  min-height: 340px;
+  padding: 22px 24px;
   color: var(--ink);
+  font: 400 19px/1.7 var(--font-serif);
+  overflow-wrap: break-word;
 }
 
-.toolBold {
-  font-weight: 700;
+.text:focus {
+  outline: 0;
 }
 
-.toolItalic {
-  font-style: italic;
+.text > * {
+  margin: 0;
 }
 
-.textarea {
-  border: 1px solid var(--border-2);
-  background: var(--surface-card);
-  border-radius: 10px;
-  padding: 15px 16px;
-  min-height: 330px;
-  font-family: inherit;
-  font-size: 14px;
-  line-height: 1.7;
-  color: var(--body);
-  resize: vertical;
+.text > * + * {
+  margin-top: 18px;
 }
 
-/* ---- Section tabs: the state each one carries ---- */
-.statePill {
-  padding: 3px 9px;
-  border-radius: var(--radius-pill);
-  background: var(--status-published-bg);
-  color: var(--status-published-fg);
-  font-size: 10px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.stateDraft {
-  background: var(--status-draft-bg);
-  color: var(--status-draft-fg);
-}
-
-.stateEmpty {
-  padding: 0;
-  background: none;
-  color: var(--body);
-  font-size: 12px;
-  font-weight: 400;
-}
-
-/* ---- Rich text (opinion, résumé) ---- */
-.rich {
-  border: 1px solid var(--border-pill);
-  border-radius: 10px;
-  background: var(--surface-card);
-  overflow: hidden;
-}
-
-.rich:focus-within {
-  border-color: var(--accent);
-}
-
-.richBox {
-  min-height: 380px;
-  padding: 22px 24px 28px;
-  outline: none;
-  font-family: var(--font-serif), serif;
-  font-size: 17px;
-  line-height: 1.7;
+.text h2 {
   color: var(--ink);
-  overflow-wrap: anywhere;
+  font: 500 30px/1.15 var(--font-serif);
 }
 
-.richBoxEmpty::before {
-  content: attr(data-placeholder);
-  float: left;
-  height: 0;
-  color: var(--muted);
+.text blockquote {
+  padding-left: 32px;
   font-style: italic;
-  pointer-events: none;
-}
-
-/* At any depth: browsers nest what the toolbar creates inside a paragraph. */
-.richBox :where(p, div, h2, ul, ol, blockquote, hr) {
-  margin: 0 0 14px;
-  color: inherit;
-}
-
-.richBox h2 {
-  margin-top: 26px;
-  font-size: 26px;
-  font-weight: 500;
-  line-height: 1.1;
-  letter-spacing: -0.01em;
-}
-
-.richBox > h2:first-child {
-  margin-top: 0;
-}
-
-.richBox blockquote {
-  padding-left: 18px;
-  border-left: 3px solid var(--gold);
-  font-size: 23px;
-  font-style: italic;
+  font-size: 22px;
   line-height: 1.4;
 }
 
-.richBox :is(ul, ol) {
+.text ul {
   padding-left: 22px;
 }
 
-.richBox a {
+.text hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.text a {
   text-decoration: underline;
 }
 
-.richBox hr {
-  border: none;
-  border-top: 1px solid var(--border);
+.textError {
+  margin: -12px 0 24px;
 }
 
-/* ---- Sidebar blocks ---- */
-.sideBlock {
-  min-width: 0;
+/* ---- The e-mail ---- */
+.mailbox.mailbox {
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
 }
 
-/* Side by side (design 7b): the cover sets the row's height (aspect-ratio
-   2/3), the metadata rows stay top-aligned at their own rhythm instead of
-   stretching to match it. */
-.sideRow {
+.check.check {
+  display: flex;
   align-items: flex-start;
-}
-
-.sideRow > .sideBlock {
-  display: flex;
-  flex-direction: column;
-}
-
-.sideTitle {
-  font-size: 10px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--body);
-  font-weight: 600;
-  margin-bottom: 9px;
-}
-
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-}
-
-.chip {
-  font-family: inherit;
-  font-size: 13px;
-  color: var(--nav-idle);
-  background: var(--surface-card);
-  border: 1px solid var(--border-2);
-  border-radius: 9px;
-  padding: 9px 15px;
+  gap: 12px;
+  min-height: 44px;
+  font-weight: 400;
   cursor: pointer;
 }
 
-.chip:hover {
-  border-color: var(--border-pill);
-  color: var(--ink);
-}
-
-.chipActive,
-.chipActive:hover {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--on-dark);
-  font-weight: 600;
-}
-
-.dropzone {
-  aspect-ratio: 2 / 3;
-  width: 100px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  border: 1px dashed var(--border-pill);
-  border-radius: 10px;
-  background: var(--surface);
-  text-align: center;
-}
-
-.dropzoneFilled {
-  border-style: solid;
-  border-color: var(--border-2);
-}
-
-.dropIcon {
-  font-size: 20px;
-  color: var(--faint);
-  line-height: 1;
-}
-
-.dropText {
-  font-size: 11px;
-  color: var(--faint);
-  line-height: 1.4;
-}
-
-.metaRows {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.metaRow {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  border: 1px solid var(--border-2);
-  background: var(--surface-card);
-  border-radius: 9px;
-  padding: 7px 11px;
-}
-
-.metaLabel {
-  width: 50px;
+.check input {
   flex: none;
-  font-size: 12px;
-  color: var(--body);
-}
-
-.metaInput {
-  flex: 1;
-  min-width: 0;
-  border: none;
-  background: none;
-  font-family: inherit;
-  font-size: 12px;
-  color: var(--ink);
-}
-
-.metaInput::placeholder {
-  color: var(--faint);
-}
-
-/* ---- md: the cover and metadata row breathes ---- */
-@media (min-width: 768px) {
-  .sideRow {
-    gap: 24px;
-  }
-
-  .sideBlock {
-    flex: 1;
-  }
-}
-
-/* ---- lg: two columns, the settings become a real sidebar (design 6c) ---- */
-@media (min-width: 1024px) {
-  .body {
-    display: grid;
-    grid-template-columns: 1fr 290px;
-    gap: 26px;
-    align-items: start;
-  }
-
-  /* The columns exist again, so the mobile ordering is irrelevant. */
-  .main,
-  .sidebar {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-  }
-
-  .main {
-    gap: 18px;
-  }
-
-  .sidebar {
-    gap: 22px;
-    background: var(--surface);
-    border: 1px solid var(--border-2);
-    border-radius: var(--radius-card);
-    padding: 20px;
-  }
-
-  .sideRow {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 22px;
-  }
-
-  .primaryButton {
-    padding: 8px 16px;
-  }
-
-  .titleInput {
-    font-size: 28px;
-  }
-
-  .toolWide {
-    display: block;
-  }
-
-  .chip {
-    font-size: 12px;
-    padding: 6px 12px;
-    border-radius: 8px;
-  }
-
-  .dropzone {
-    width: 100%;
-  }
-}
-
-/* ---- Annonce: tell the subscribers about this avis ---- */
-.announceCheck {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  color: var(--ink);
-  cursor: pointer;
-}
-
-.announceCheck input {
+  width: 20px;
+  height: 20px;
+  margin: 1px 0 0;
   accent-color: var(--accent);
 }
 
-.announceNote {
-  margin: 6px 0 0;
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.announceTest {
+.test {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 10px;
+  gap: 12px;
 }
 
-.announceTest > input {
-  flex: 1 1 140px;
+.test input {
+  flex: 1 1 220px;
+  width: auto;
+}
+
+/* ---- À lire ensuite ---- */
+.related {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  gap: 8px 14px;
+  align-items: center;
+}
+
+.related textarea {
+  grid-column: 1 / -1;
+  min-height: 72px;
+  font-size: 15px;
+  line-height: 1.4;
+  resize: vertical;
+}
+
+@media (max-width: 860px) {
+  .title {
+    font-size: 30px;
+  }
+
+  .text {
+    min-height: 260px;
+    padding: 16px;
+    font-size: 18px;
+  }
+
+  .text h2 {
+    font-size: 22px;
+  }
 }

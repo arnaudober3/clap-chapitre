@@ -14,12 +14,9 @@ describe('SC-2 design tokens', () => {
     expect(tokens).toMatch(/--gold:\s*#d8a24a/);
   });
 
-  it('tokens.css defines the shell/rail sizes and breakpoints', () => {
-    expect(tokens).toMatch(/--rail-width:\s*240px/);
+  it('gives the two shells one palette', () => {
     expect(tokens).toMatch(/--shell-max/);
-    expect(tokens).toMatch(/--bp-sm/);
-    expect(tokens).toMatch(/--bp-md/);
-    expect(tokens).toMatch(/--bp-lg/);
+    expect(tokens).not.toMatch(/data-shell/);
   });
 
   it('global.css uses tokens for body background/color and IBM Plex Sans', () => {

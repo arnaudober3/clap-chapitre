@@ -1,25 +1,19 @@
 /**
- * Newsletter derivation — pure, network-free. "Le courrier du mois" is not
- * written by hand: it is generated from a bilan culturel, so this module maps
- * a real `Bilan` onto the newsletter shape rather than owning any editorial
- * copy of its own.
- *
- * Relocated out of `mock/newsletter.ts`, which this replaces: the newsletter
- * is no longer a mock-only feature, so its pure helpers move next to
- * `src/format.ts` and `src/media.ts`, the other single-purpose modules at this
- * level.
+ * "Le courrier du mois" is not written by hand: it is composed from a month, so
+ * this module maps a real `Bilan` onto what the preview shows — the same shape
+ * `functions/_lib/newsletter-email.ts` builds for the real send — and speaks the
+ * dates of a send. Pure, network-free.
  */
-import type { Bilan, Medium } from '../shared/content';
-import { MEDIUM_CHIP_LABEL } from './media';
+import type { Bilan } from '../shared/content';
+import { MEDIUM_LABEL } from './media';
 import { accrocheOf } from './sections';
-import { ofMonth, shortDate } from './format';
+import { dayLabel } from './format';
 
 /** One coup de cœur as the e-mail renders it. */
 export interface NewsletterHighlight {
   id: string;
-  medium: Medium;
-  /** Eyebrow above the title, e.g. "Film · coup de cœur". */
-  label: string;
+  /** 'Film', 'Série'… */
+  medium: string;
   title: string;
   /** The avis' Accroche. */
   hook: string;
@@ -27,67 +21,41 @@ export interface NewsletterHighlight {
   cover: string;
 }
 
-/** A whole edition, ready to preview. Derived from one bilan. */
+/** A whole edition, ready to preview. Its heading is the subject the editor types. */
 export interface NewsletterEdition {
-  /** The source bilan's 'YYYY-MM' id. */
-  id: string;
-  monthLabel: string;
-  year: number;
-  /** "Le courrier du mois · Juin 2026". */
-  eyebrow: string;
-  title: string;
   mood: string;
-  /** The pre-filled mail subject. */
-  subject: string;
   highlights: NewsletterHighlight[];
+  /** The label of the button, which counts the whole selection. */
+  cta: string;
 }
 
-/** A send slot: a sortable ISO day plus a 24h "HH:MM" time. */
+/** A departure on the Paris calendar: a sortable ISO day and a 24h "HH:MM" time. */
 export interface ScheduleSlot {
   date: string;
   time: string;
 }
 
-/**
- * How many coups de cœur the e-mail carries. The newsletter is a teaser, not
- * the bilan itself — it shows the first two and sends the reader to the site.
- */
+/** The newsletter is a teaser: it shows the first two and sends the reader to the site. */
 export const HIGHLIGHTS_IN_EMAIL = 2;
 
-/**
- * Where a test mail goes by default — "M'envoyer un test" means the editor.
- * Just a client-side default for the input; the server carries no notion of
- * "the admin's e-mail".
- */
+/** Where "M'envoyer un test" goes. The server has no notion of "the editor's e-mail". */
 export const EDITOR_EMAIL = 'marie-zoe@clapetchapitre.fr';
 
-/** The hour a scheduled newsletter goes out, if the editor keeps the default. */
-const DEFAULT_SEND_TIME = '09:00';
+/** How far ahead a departure can be booked, today included. */
+const DAYS_AHEAD = 14;
 
-/** "Coups de cœur — Juin 2026" — how a source reads in the picker. */
-export function sourceLabel(bilan: Bilan): string {
-  return `Coups de cœur — ${bilan.monthLabel} ${bilan.year}`;
-}
+/** The hours offered. Nobody is written to at night. */
+const FIRST_HOUR = 7;
+const LAST_HOUR = 22;
 
-/** The month a given edition covers, e.g. "de juin 2026". */
-export function editionLabel(bilan: Bilan): string {
-  return `${ofMonth(bilan.monthLabel)} ${bilan.year}`;
-}
-
-/** Build the previewable edition from a bilan. */
 export function editionFor(bilan: Bilan): NewsletterEdition {
+  const count = bilan.avis.length;
   return {
-    id: bilan.id,
-    monthLabel: bilan.monthLabel,
-    year: bilan.year,
-    eyebrow: `Le courrier du mois · ${bilan.monthLabel} ${bilan.year}`,
-    title: bilan.title,
     mood: bilan.mood ?? '',
-    subject: `Clap et chapitre — ${bilan.title}`,
+    cta: count > HIGHLIGHTS_IN_EMAIL ? `Voir les ${count} coups de cœur` : 'Voir sur le site',
     highlights: bilan.avis.slice(0, HIGHLIGHTS_IN_EMAIL).map((avis) => ({
       id: avis.id,
-      medium: avis.medium,
-      label: `${MEDIUM_CHIP_LABEL[avis.medium]} · coup de cœur`,
+      medium: MEDIUM_LABEL[avis.medium],
       title: avis.title,
       hook: accrocheOf(avis),
       cover: avis.cover,
@@ -95,45 +63,86 @@ export function editionFor(bilan: Bilan): NewsletterEdition {
   };
 }
 
-/**
- * The slot the schedule form opens on: the morning after the bilan went
- * online (for a published bilan), or today for one still in draft.
- */
-export function proposedSlotFor(bilan: Bilan): ScheduleSlot {
-  const base = bilan.status === 'published' ? bilan.publishedAt : new Date().toISOString().slice(0, 10);
-  const [year, month, day] = base.split('-').map(Number);
-  const next = new Date(year, month - 1, day + 1);
-  const iso = [
-    next.getFullYear(),
-    String(next.getMonth() + 1).padStart(2, '0'),
-    String(next.getDate()).padStart(2, '0'),
-  ].join('-');
-  return { date: iso, time: DEFAULT_SEND_TIME };
+/** A stored UTC instant ("2026-07-18 07:00:00"), as the clock reads in Paris. */
+export function slotOf(utcInstant: string): ScheduleSlot {
+  return parisSlot(new Date(`${utcInstant.replace(' ', 'T')}Z`));
 }
 
-/** "3 juil. 2026 à 09:00" — how a slot reads once confirmed. */
-export function slotLabel(slot: ScheduleSlot): string {
-  return `${shortDate(slot.date)} à ${slot.time}`;
-}
-
-/**
- * A stored UTC instant ('2026-07-03 07:00:00', what `scheduled_at` holds) →
- * its Paris-local French reading. The server never stores or emits the
- * French string — this is `shortDate`'s counterpart for a full instant
- * rather than a bare day, built with the browser's own `Intl`, the same way
- * `functions/_lib/schedule.ts` uses the runtime's `Intl` server-side.
- */
-export function instantLabel(utcInstant: string): string {
-  const date = new Date(`${utcInstant.replace(' ', 'T')}Z`);
-  const parts = new Intl.DateTimeFormat('fr-FR', {
+function parisSlot(date: Date): ScheduleSlot {
+  const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Europe/Paris',
-    day: 'numeric',
-    month: 'short',
     year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
     hour: '2-digit',
     minute: '2-digit',
     hourCycle: 'h23',
   }).formatToParts(date);
   const get = (type: string) => parts.find((part) => part.type === type)?.value ?? '';
-  return `${get('day')} ${get('month')} ${get('year')} à ${get('hour')}:${get('minute')}`;
+  return {
+    date: `${get('year')}-${get('month')}-${get('day')}`,
+    time: `${get('hour')}:${get('minute')}`,
+  };
+}
+
+/** "18 juillet", the Paris day of a stored instant. */
+export function instantDay(utcInstant: string, now: Date = new Date()): string {
+  return dayLabel(slotOf(utcInstant).date, now);
+}
+
+/** "9 h", "9 h 30" */
+export function hourLabel(time: string): string {
+  const [hour, minute] = time.split(':');
+  return `${Number(hour)}\u00a0h${minute === '00' ? '' : `\u00a0${minute}`}`;
+}
+
+function weekday(date: string): string {
+  const [year, month, day] = date.split('-').map(Number);
+  const label = new Date(year, month - 1, day).toLocaleDateString('fr-FR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  });
+  return label.replace(/\b1 /, '1er ');
+}
+
+/** "mercredi 5 août à 9 h" */
+export function slotLabel(slot: ScheduleSlot): string {
+  return `${weekday(slot.date)} à ${hourLabel(slot.time)}`;
+}
+
+function daysAfter(date: string, count: number): string {
+  const [year, month, day] = date.split('-').map(Number);
+  return new Date(Date.UTC(year, month - 1, day + count)).toISOString().slice(0, 10);
+}
+
+/** The hours a day still offers: all of them, except on the day itself. */
+export function hoursOn(date: string, now: Date = new Date()): string[] {
+  const today = parisSlot(now);
+  return Array.from(
+    { length: LAST_HOUR - FIRST_HOUR + 1 },
+    (_, index) => `${String(FIRST_HOUR + index).padStart(2, '0')}:00`,
+  ).filter((time) => date > today.date || time > today.time);
+}
+
+/** A day the way it is said: "Demain", "Mercredi 5 août". */
+export function departureDay(date: string, now: Date = new Date()): string {
+  const today = parisSlot(now).date;
+  if (date === today) return 'Aujourd’hui';
+  if (date === daysAfter(today, 1)) return 'Demain';
+  const label = weekday(date);
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
+
+/** The days a departure can be booked on. */
+export function departureDays(now: Date = new Date()): string[] {
+  const today = parisSlot(now).date;
+  return Array.from({ length: DAYS_AHEAD }, (_, index) => daysAfter(today, index)).filter(
+    (date) => hoursOn(date, now).length > 0,
+  );
+}
+
+/** What the form opens on: tomorrow morning. */
+export function proposedSlot(now: Date = new Date()): ScheduleSlot {
+  return { date: daysAfter(parisSlot(now).date, 1), time: '09:00' };
 }

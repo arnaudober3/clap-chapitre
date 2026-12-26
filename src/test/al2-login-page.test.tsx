@@ -43,7 +43,7 @@ describe('AL-2 admin login page', () => {
 
   it('offers a way back to the public site', () => {
     renderAt('/admin/login');
-    expect(screen.getByRole('link', { name: /Retour au site/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Voir le site' })).toHaveAttribute(
       'href',
       '/',
     );
@@ -54,7 +54,7 @@ describe('AL-2 admin login page', () => {
     await signIn(ADMIN_USERNAME, 'mauvais-mot-de-passe');
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Identifiants incorrects.',
+      'Identifiant ou mot de passe incorrect.',
     );
     expect(getToken()).toBeNull();
     expect(screen.getByTestId('admin-login-page')).toBeInTheDocument();

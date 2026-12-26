@@ -1,246 +1,83 @@
-import { useEffect, useMemo, useState } from "react";
-import {
-  Link,
-  useLocation,
-  useNavigate,
-  useResolvedPath,
-} from "react-router-dom";
-import {
-  adminPrimaryNav,
-  adminPagesNav,
-  adminNav,
-  type AdminNavItem,
-} from "./adminNav";
-import { ThemeToggle, LogoMark } from "../ui";
-import { useAuth } from "../../auth/AuthContext";
-import { useAdminKicker } from "./adminPageMeta";
-import { useAdminArticles, useAdminBilans, useAdminComments } from "../../api/admin";
-import { onArticlesChanged, onBilansChanged } from "../../api/adminEvents";
-import { DEFAULT_QUERY, DEFAULT_BILAN_QUERY } from "../../content/query";
-import styles from "./AdminLayout.module.css";
+import { useEffect, useRef } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { adminNav } from './adminNav';
+import { useAdminShell } from './adminShell';
+import { useAdminComments } from '../../api/admin';
+import { onContentChanged, onCommentsChanged } from '../../api/adminEvents';
+import { useAuth } from '../../auth/AuthContext';
+import { LogoMark, SiteIcon, ThemeButton } from '../ui';
+import { REVEAL_MARGIN } from './Header';
+import site from '../ui/site.module.css';
+import layout from './Layout.module.css';
+import styles from './AdminLayout.module.css';
 
-/** True when `pathname` is the item's route (exact for /admin, prefix otherwise). */
-function isItemActive(pathname: string, to: string): boolean {
-  const here = pathname.toLowerCase();
-  const target = to.toLowerCase();
-  const end = to === "/admin";
-  return here === target || (!end && here.startsWith(`${target}/`));
-}
-
-/**
- * Compact "C" brand mark + label — reused by rail head, top bar and drawer.
- * `kicker` overrides the default "Espace admin" line: on mobile the top bar
- * doubles as the page header (design 8b), so it carries the page's own summary
- * and drops the uppercase treatment.
- */
-function BrandMark({ label, kicker }: { label: string; kicker?: string }) {
-  return (
-    <div className={styles.brand}>
-      <LogoMark size={34} className={styles.brandMark} />
-      <div className={styles.brandText}>
-        <span className={styles.brandTitle}>{label}</span>
-        <span className={kicker ? `${styles.brandKicker} ${styles.brandKickerPlain}` : styles.brandKicker}>
-          {kicker ?? 'Espace admin'}
-        </span>
-      </div>
-    </div>
-  );
-}
-
-/** A single admin nav link with active treatment, optional badge, and gold dot. */
-function AdminNavLink({
-                          item,
-                          onNavigate
-                      }: {
-    item: AdminNavItem,
-    onNavigate?: () => void,
-    key?: string
-}) {
+/** The back-office's one bar: the public one's shape, its own destinations. */
+export default function AdminHeader() {
   const { pathname } = useLocation();
-  const { pathname: toPathname } = useResolvedPath(item.to);
-  const isActive = isItemActive(pathname, toPathname);
-
-  return (
-    <Link
-      to={item.to}
-      className={
-        isActive ? `${styles.navLink} ${styles.navLinkActive}` : styles.navLink
-      }
-      aria-current={isActive ? "page" : undefined}
-      onClick={onNavigate}
-    >
-      <span className={styles.navLabel}>{item.label}</span>
-      {item.badge !== undefined && (
-        <span
-          className={
-            isActive ? `${styles.badge} ${styles.badgeActive}` : styles.badge
-          }
-        >
-          {item.badge}
-        </span>
-      )}
-    </Link>
-  );
-}
-
-/** Publications + Pages du site groups, shared by rail and drawer. */
-function NavGroups({
-  primaryNav,
-  onNavigate,
-}: {
-  primaryNav: AdminNavItem[];
-  onNavigate?: () => void;
-}) {
-  return (
-    <>
-      <div className={styles.navSectionLabel}>Publications</div>
-      <nav className={styles.navGroup} aria-label="Publications">
-        {primaryNav.map((item) => (
-          <AdminNavLink key={item.to} item={item} onNavigate={onNavigate} />
-        ))}
-      </nav>
-      <div className={styles.navSectionLabel}>Pages du site</div>
-      <nav className={styles.navGroup} aria-label="Pages du site">
-        {adminPagesNav.map((item) => (
-          <AdminNavLink key={item.to} item={item} onNavigate={onNavigate} />
-        ))}
-      </nav>
-    </>
-  );
-}
-
-/** "Voir le site" link, sign-out and theme toggle, shared by rail and drawer. */
-function RailFoot({ onNavigate }: { onNavigate?: () => void }) {
   const { signOut } = useAuth();
-  const navigate = useNavigate();
+  const { leave } = useAdminShell();
+  const { data, reload } = useAdminComments('pending', 1, 1);
+  const pending = data?.pending ?? 0;
 
-  // Signing out drops the token, which makes RequireAuth reject every /admin
-  // path — going to the login page ourselves keeps the transition explicit.
-  function onSignOut() {
-    onNavigate?.();
-    signOut();
-    navigate("/admin/login", { replace: true });
-  }
+  useEffect(() => onCommentsChanged(reload), [reload]);
+  // A deleted article takes its comments with it.
+  useEffect(() => onContentChanged(reload), [reload]);
+
+  const nav = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const list = nav.current;
+    const entry = list?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!list || !entry || list.scrollWidth <= list.clientWidth) return;
+    list.scrollLeft = entry.offsetLeft - list.offsetLeft - REVEAL_MARGIN;
+    // The count widens its entry, and moves the ones after it.
+  }, [pathname, pending]);
 
   return (
-    <div className={styles.foot}>
-      <div className={styles.footRow}>
-        <Link to="/" className={styles.backLink} onClick={onNavigate}>
-          ← Voir le site
+    <header className={`${site.wrap} ${layout.top} ${styles.top}`}>
+      <Link to="/admin" className={layout.brand} aria-label="Admin, accueil">
+        <LogoMark size={36} />
+        <span>
+          Clap <em>et</em> chapitre
+        </span>
+        <span className={styles.tag}>Admin</span>
+      </Link>
+
+      <nav className={`${layout.nav} ${styles.nav}`} aria-label="Menu de l’admin" ref={nav}>
+        {adminNav.map((item) => (
+          <Link
+            key={item.to}
+            to={item.to}
+            className={layout.navLink}
+            aria-current={
+              pathname === item.to || (item.to !== '/admin' && pathname.startsWith(`${item.to}/`))
+                ? 'page'
+                : undefined
+            }
+          >
+            {item.label}
+            {item.to === '/admin/commentaires' && pending > 0 && (
+              <span className={styles.count} aria-label={`, ${pending} à relire`}>
+                {pending}
+              </span>
+            )}
+          </Link>
+        ))}
+      </nav>
+
+      <div className={styles.tools}>
+        <Link to="/" className={site.icon} aria-label="Voir le site" title="Voir le site">
+          <SiteIcon name="out" size={20} />
         </Link>
-        {/* Icon only: the label would double the height of the foot for an
-            action taken once a session. The name lives in aria-label/title. */}
+        <ThemeButton />
         <button
           type="button"
-          className={styles.footAction}
-          onClick={onSignOut}
+          className={site.icon}
           aria-label="Se déconnecter"
           title="Se déconnecter"
+          onClick={() => leave(signOut)}
         >
-          <span aria-hidden="true">⏻</span>
+          <SiteIcon name="logout" size={20} />
         </button>
-      </div>
-      <ThemeToggle />
-    </div>
-  );
-}
-
-export default function AdminHeader() {
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const closeDrawer = () => setDrawerOpen(false);
-  const { pathname } = useLocation();
-  const pageKicker = useAdminKicker();
-  const { data: moderation } = useAdminComments('pending', 1, 1);
-  const { data: articles, reload: reloadArticles } = useAdminArticles(DEFAULT_QUERY, 1);
-  const { data: bilans, reload: reloadBilans } = useAdminBilans(DEFAULT_BILAN_QUERY, 1);
-
-  // The header mounts once for the whole admin session, so its counts would
-  // otherwise go stale the moment a form elsewhere creates, publishes or
-  // deletes something — see adminEvents.ts.
-  useEffect(() => onArticlesChanged(reloadArticles), [reloadArticles]);
-  useEffect(() => onBilansChanged(reloadBilans), [reloadBilans]);
-
-  const primaryNav = useMemo(
-    () =>
-      adminPrimaryNav.map((item) => {
-        if (item.to === '/admin/commentaires') {
-          return moderation?.pending ? { ...item, badge: moderation.pending } : item;
-        }
-        if (item.to === '/admin/articles') {
-          return { ...item, badge: articles?.catalogue.total ?? 0 };
-        }
-        if (item.to === '/admin/coups-de-coeur') {
-          return { ...item, badge: bilans?.catalogue.published ?? 0 };
-        }
-        return item;
-      }),
-    [moderation?.pending, articles?.catalogue.total, bilans?.catalogue.published],
-  );
-
-  // Mobile top-bar title = the active section's label (defaults to dashboard).
-  const activeItem =
-    adminNav.find((item) => isItemActive(pathname, item.to)) ?? adminNav[0];
-
-  return (
-    <header>
-      {/* Desktop left rail */}
-      <aside className={styles.rail}>
-        <div className={styles.railBrand}>
-          <BrandMark label="Clap et chapitre" />
-        </div>
-        <div className={styles.railDivider} />
-        <NavGroups primaryNav={primaryNav} />
-        <RailFoot />
-      </aside>
-
-      {/* Mobile top bar — the active section over the page's own summary. */}
-      <div className={styles.topbar}>
-        <BrandMark label={activeItem.label} kicker={pageKicker} />
-        <button
-          type="button"
-          className={styles.hamburger}
-          aria-label="Ouvrir le menu"
-          aria-expanded={drawerOpen}
-          onClick={() => setDrawerOpen(true)}
-        >
-          ☰
-        </button>
-      </div>
-
-      {/* Mobile drawer overlay */}
-      <div
-        className={
-          drawerOpen
-            ? `${styles.drawerRoot} ${styles.drawerOpen}`
-            : styles.drawerRoot
-        }
-      >
-        <div
-          className={styles.scrim}
-          onClick={closeDrawer}
-          aria-hidden="true"
-        />
-        <div
-          className={styles.drawer}
-          role="dialog"
-          aria-modal="true"
-          aria-label="Menu de l’espace admin"
-          aria-hidden={!drawerOpen}
-        >
-          <div className={styles.drawerHead}>
-            <BrandMark label="Clap et chapitre" />
-            <button
-              type="button"
-              className={styles.close}
-              aria-label="Fermer le menu"
-              onClick={closeDrawer}
-            >
-              ✕
-            </button>
-          </div>
-          <NavGroups primaryNav={primaryNav} onNavigate={closeDrawer} />
-          <RailFoot onNavigate={closeDrawer} />
-        </div>
       </div>
     </header>
   );

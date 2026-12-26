@@ -60,7 +60,7 @@ export const onRequestPost: Handler = async ({ request, env, params }) => {
       .all();
 
     const siteOrigin = new URL(request.url).origin;
-    const edition = buildEdition(bilan, avis.results, siteOrigin);
+    const edition = buildEdition(bilan, avis.results, siteOrigin, subject);
     const bilanUrl = `${siteOrigin}/coups-de-coeur?mois=${bilanId}`;
 
     const subscribers = await db
@@ -89,7 +89,7 @@ export const onRequestPost: Handler = async ({ request, env, params }) => {
              (id, bilan_id, subject, title, status, sent_at, recipient_count, failure_count)
            VALUES (?, ?, ?, ?, 'sent', ?, ?, ?)`,
         )
-        .bind(id, bilanId, subject, edition.title, now(), sent, failed),
+        .bind(id, bilanId, subject, String(bilan.title), now(), sent, failed),
       db.prepare(`DELETE FROM newsletter_sends WHERE bilan_id = ? AND status = 'scheduled'`).bind(bilanId),
     ]);
 

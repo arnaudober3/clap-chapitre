@@ -17,7 +17,6 @@ import AdminBilansPage from "./pages/AdminBilans";
 import AdminBilanFormPage from "./pages/AdminBilanForm";
 import AdminNewsletterPage from "./pages/AdminNewsletter";
 import AdminAProposPage from "./pages/AdminAPropos";
-import AdminMeSuivrePage from "./pages/AdminMeSuivre";
 import AdminCommentsPage from "./pages/AdminComments";
 import AdminNotFoundPage from "./pages/AdminNotFound";
 import NotFoundPage from "./pages/NotFound";
@@ -74,19 +73,16 @@ export default function App() {
           <Route path="*" element={<NotFoundPage />} />
         </Route>
 
-        {/* The sign-in page sits outside AdminLayout: no rail, no drawer, and no
+        {/* The sign-in page sits outside AdminLayout: no menu and no
             guard — it is the way back in. Its static "login" segment outranks the
             "*" child of /admin below (react-router v6 route ranking). */}
         <Route path="/admin/login" element={<AdminLoginPage />} />
 
-        {/* Espace admin — its own shell (rail/drawer), separate from the public
+        {/* Espace admin — its own shell, separate from the public
             Layout, and behind RequireAuth: an anonymous visitor on any /admin/**
             path lands on /admin/login and is sent back here once signed in.
-            Every rail destination is built: Tableau de bord, Articles and
-            Coups de cœur (listing and editor alike), Newsletter, and both
-            "Pages du site" editors ("À propos" and "Me suivre"). An unknown
-            /admin/** path gets the same 404 affiche as the public site, inside
-            the admin shell. */}
+            An unknown /admin/** path gets the public site's 404, inside the
+            admin shell. */}
         <Route
           path="/admin"
           element={
@@ -114,7 +110,8 @@ export default function App() {
             element={<RenamedRoute from="/admin/newsletter" to="/admin/courrier-du-mois" />}
           />
           <Route path="a-propos" element={<AdminAProposPage />} />
-          <Route path="me-suivre" element={<AdminMeSuivrePage />} />
+          {/* The networks are edited with the rest of "À propos". */}
+          <Route path="me-suivre" element={<Navigate to="/admin/a-propos" replace />} />
           <Route path="*" element={<AdminNotFoundPage />} />
         </Route>
       </Routes>

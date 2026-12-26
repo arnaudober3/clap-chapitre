@@ -14,6 +14,13 @@ export interface BilanMonth {
   month: number;
 }
 
+/** The year it is in Paris. */
+export function currentYear(from = new Date()): number {
+  return Number(
+    new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Paris', year: 'numeric' }).format(from),
+  );
+}
+
 export function lastMonth(from = new Date()): BilanMonth {
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone: 'Europe/Paris',

@@ -1,5 +1,5 @@
 import { teaser } from './richtext';
-import type { SectionKind, SectionStates } from '../shared/content';
+import type { SectionKind } from '../shared/content';
 
 /**
  * The three sections of an article, in tab order — the single source of their
@@ -20,14 +20,15 @@ export const SECTION_OBJECT: Record<SectionKind, string> = {
   resume: 'le résumé',
 };
 
-/** The state pill, agreeing in gender. An empty section has no pill. */
-export function sectionStateLabel(
-  kind: SectionKind,
-  state: SectionStates[SectionKind],
-): string {
-  if (state === 'empty') return 'Vide';
-  if (state === 'draft') return 'Brouillon';
-  return kind === 'resume' ? 'Publié' : 'Publiée';
+/** The same, opening a sentence: "L’opinion est en ligne." */
+export function sectionSubject(kind: SectionKind): string {
+  const object = SECTION_OBJECT[kind];
+  return object.charAt(0).toUpperCase() + object.slice(1);
+}
+
+/** What agrees with a section: "partie", "modifié". */
+export function sectionAgrees(kind: SectionKind, word: string): string {
+  return kind === 'resume' ? word : `${word}e`;
 }
 
 /**

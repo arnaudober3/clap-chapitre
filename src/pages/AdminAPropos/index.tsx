@@ -1,171 +1,200 @@
-import { useState } from "react";
-import PortraitField from "./PortraitField";
-import YearStatsFields from "./YearStatsFields";
-import { useAdminPageKicker } from "../../components/layout/adminPageMeta";
-import { useAPropos, type AProposContent } from "../../api/content";
-import { saveApropos } from "../../api/mutations";
-import { useMutation } from "../../api/useMutation";
-import { useSaved } from "../../api/useSaved";
-import { EditorActions, PageError, PageLoading } from "../../components/ui";
+import { useState } from 'react';
+import Networks, { missingIn } from './Networks';
 import {
+  useAPropos,
+  useMeSuivre,
+  type AProposContent,
+  type MeSuivreContent,
+} from '../../api/content';
+import { saveApropos, saveMeSuivre } from '../../api/mutations';
+import { useDraft } from '../../api/useDraft';
+import { useMutation } from '../../api/useMutation';
+import { useUnsaved } from '../../components/layout/adminShell';
+import { EditorBar, FailedNote, ImageField, Loading, Skeleton } from '../../components/ui';
+import {
+  BLANK_APROPOS_CONTENT,
   aproposFormValues,
   aproposPayload,
-  BLANK_APROPOS_CONTENT,
   type AProposFormValues,
-  type YearStatField,
-} from "../../content/apropos";
-import styles from "./AdminAPropos.module.css";
-
-/** Design 6f's standfirst — also the page summary the mobile top bar carries. */
-const SUBTITLE = "Ce que voient les visiteurs sur la page À propos";
+} from '../../content/apropos';
+import {
+  BLANK_MESUIVRE_CONTENT,
+  mesuivreFormValues,
+  mesuivrePayload,
+  type SocialLinkField,
+} from '../../content/mesuivre';
+import site from '../../components/ui/site.module.css';
+import admin from '../../components/ui/admin.module.css';
+import styles from './AdminAPropos.module.css';
 
 /**
- * Admin editor for the public "À propos" page (design 6f desktop → 7e mobile).
- * Unlike the article and bilan editors this is a singleton page: there is no
- * listing above it, so the header names the page instead of a breadcrumb.
- *
- * The page content is fetched, and the form is mounted only once it has
- * arrived. That is what lets `useState` keep an initialiser instead of needing
- * an effect to refill fields the editor may already be typing in.
- *
- * A 404 here means the row was never written — an empty database, not a load
- * failure — and it is exactly the case this editor exists to fix, so the form
- * still mounts, on `BLANK_APROPOS_CONTENT`: the first "Enregistrer" then
- * creates the row rather than being blocked behind a retry button.
+ * The "À propos" page, and the networks every page ends on: two rows in the
+ * database, one screen, one save. What the design no longer edits (the year's
+ * figures, the intro of the former "Me suivre") is sent back as stored.
  */
-export default function AdminAProposPage() {
-  const { data, status, notFound, reload } = useAPropos();
+function AProposForm({ page, follow }: { page: AProposContent; follow: MeSuivreContent }) {
+  const [values, setValues] = useState(() => aproposFormValues(page));
+  const [portrait, setPortrait] = useState(page.portraitImage);
+  const [links, setLinks] = useState(() => mesuivreFormValues(follow).links);
+  const [checked, setChecked] = useState(false);
+  const draft = useDraft();
 
-  if (status === 'loading' || status === 'idle') return <PageLoading />;
-  if (status === 'error' && !notFound) return <PageError onRetry={reload} />;
-  return <AProposForm content={data ?? BLANK_APROPOS_CONTENT} />;
-}
+  const save = useMutation(async () => {
+    await saveApropos(aproposPayload(page, values, portrait));
+    await saveMeSuivre(mesuivrePayload(follow, { intro: follow.intro, links }));
+    return true;
+  });
 
-function AProposForm({ content }: { content: AProposContent }) {
-  const [values, setValues] = useState<AProposFormValues>(() => aproposFormValues(content));
-  const { saved, touch, watch, setSaved } = useSaved();
-  // The portrait lives beside `values`: it belongs to the row, not to the
-  // five fields `AProposFormValues` was drawn around. Its alt text is not
-  // edited here any more — `Hero.tsx` fixes it in code.
-  const [portrait, setPortrait] = useState(content.portraitImage);
-  const save = useMutation(saveApropos);
-
-  // On mobile the shell's top bar is the page header (design 7e): it shows
-  // "À propos" over this line, so the page keeps its own title block for lg.
-  useAdminPageKicker(SUBTITLE);
-
-  /** Any edit invalidates the "Enregistré" line — it describes the last save. */
   function patch(next: Partial<AProposFormValues>) {
     setValues((previous) => ({ ...previous, ...next }));
-    touch();
+    draft.touch();
   }
 
-  function patchStat(index: number, next: Partial<YearStatField>) {
-    setValues((previous) => ({
-      ...previous,
-      stats: previous.stats.map((row, position) =>
-        position === index ? { ...row, ...next } : row,
-      ),
-    }));
-    touch();
+  async function submit(): Promise<boolean> {
+    if (links.some(missingIn)) {
+      setChecked(true);
+      return false;
+    }
+    setChecked(false);
+    const saved = draft.watch();
+    if (!(await save.run())) return false;
+    saved();
+    return true;
   }
 
-  async function submit() {
-    const unchanged = watch();
-    if (await save.run(aproposPayload(content, values, portrait))) setSaved(unchanged());
+  useUnsaved(draft.dirty, submit);
+
+  return (
+    <div className={site.enter} data-testid="admin-apropos-page">
+      <div className={admin.edpage}>
+        <EditorBar
+          title="À propos"
+          dirty={draft.dirty}
+          pending={save.pending}
+          error={save.error}
+          savedAt={draft.savedAt}
+          live
+          onSave={() => void submit()}
+        />
+
+        <div className={`${admin.ed} ${styles.body}`}>
+          <div>
+            <div className={admin.f}>
+              <label htmlFor="apropos-title">Titre</label>
+              <input
+                id="apropos-title"
+                className={site.field}
+                value={values.title}
+                placeholder="Bonjour, moi c’est…"
+                onChange={(event) => patch({ title: event.target.value })}
+              />
+            </div>
+            <div className={admin.f}>
+              <label htmlFor="apropos-intro">Accroche</label>
+              <input
+                id="apropos-intro"
+                className={`${site.field} ${admin.serif}`}
+                value={values.intro}
+                placeholder="La phrase qui ouvre la page"
+                onChange={(event) => patch({ intro: event.target.value })}
+              />
+            </div>
+            <div className={admin.f}>
+              <label htmlFor="apropos-bio">Présentation</label>
+              <textarea
+                id="apropos-bio"
+                className={site.field}
+                rows={5}
+                value={values.bio}
+                onChange={(event) => patch({ bio: event.target.value })}
+              />
+            </div>
+            <div className={admin.f}>
+              <label htmlFor="apropos-quote">
+                Citation <span className={admin.hint}>sans les guillemets</span>
+              </label>
+              <input
+                id="apropos-quote"
+                className={`${site.field} ${admin.serif}`}
+                value={values.quote}
+                onChange={(event) => patch({ quote: event.target.value })}
+              />
+            </div>
+            <Networks
+              links={links}
+              checked={checked}
+              onChange={(next: SocialLinkField[]) => {
+                setLinks(next);
+                draft.touch();
+              }}
+            />
+          </div>
+
+          <aside className={admin.side}>
+            <section>
+              <h2>Portrait</h2>
+              <ImageField
+                value={portrait}
+                onChange={(key) => {
+                  setPortrait(key);
+                  draft.touch();
+                }}
+                kind="portrait"
+                label="Portrait"
+                data-testid="apropos-portrait-field"
+              />
+            </section>
+          </aside>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function AdminAProposPage() {
+  const page = useAPropos();
+  const follow = useMeSuivre();
+
+  // Neither row exists before its first save: a 404 is a blank form.
+  if ([page, follow].some((query) => query.status === 'error' && !query.notFound)) {
+    return (
+      <>
+        <div className={admin.phead}>
+          <h1 className={`${site.h1} ${site.mid}`}>À propos</h1>
+        </div>
+        <FailedNote
+          text="La page n’a pas pu se charger."
+          onRetry={() => {
+            page.reload();
+            follow.reload();
+          }}
+        />
+      </>
+    );
+  }
+
+  if ([page, follow].some((query) => query.status === 'loading' || query.status === 'idle')) {
+    return (
+      <>
+        <h1 className={`${site.h1} ${site.mid} ${styles.loadingTitle}`}>À propos</h1>
+        <Loading className={`${admin.ed} ${styles.loading}`}>
+          <div>
+            {[48, 48, 146, 48].map((height, index) => (
+              <Skeleton key={index} height={height} style={{ marginTop: index ? 48 : 0 }} />
+            ))}
+          </div>
+          <div className={admin.side}>
+            <Skeleton width="200px" height={250} />
+          </div>
+        </Loading>
+      </>
+    );
   }
 
   return (
-    <section className={styles.page} data-testid="admin-apropos-page" data-anim="stagger">
-      <div className={styles.topbar}>
-        <div className={styles.headerText}>
-          <h1 className={styles.title}>Page « À propos »</h1>
-          <p className={styles.subtitle}>{SUBTITLE}</p>
-        </div>
-        <div className={styles.topbarActions}>
-          {/* Singleton row: nothing to publish, nothing to delete. */}
-          <EditorActions
-            pending={save.pending}
-            error={save.error}
-            saved={saved}
-            onSave={() => void submit()}
-            saveLabel="Enregistrer"
-            data-testid="apropos-actions"
-          />
-        </div>
-      </div>
-
-      <div className={styles.body} data-anim="stagger">
-        {/* Portrait beside title + accroche at lg (6f); stacked, portrait
-            centred, on the phone (7e). */}
-        <div className={styles.identity}>
-          <PortraitField
-            value={portrait}
-            onChange={(key) => {
-              setPortrait(key);
-              touch();
-            }}
-          />
-          <div className={styles.identityFields}>
-            <div className={styles.field}>
-              <label className={styles.label} htmlFor="apropos-title">
-                Titre
-              </label>
-              <input
-                id="apropos-title"
-                className={styles.titleInput}
-                value={values.title}
-                onChange={(event) => patch({ title: event.target.value })}
-                placeholder="Bonjour, moi c’est…"
-              />
-            </div>
-
-            <div className={styles.field}>
-              <label className={styles.label} htmlFor="apropos-intro">
-                Accroche
-              </label>
-              <input
-                id="apropos-intro"
-                className={styles.introInput}
-                value={values.intro}
-                onChange={(event) => patch({ intro: event.target.value })}
-                placeholder="La phrase qui ouvre la page…"
-              />
-            </div>
-          </div>
-        </div>
-
-        <div className={styles.field}>
-          <label className={styles.label} htmlFor="apropos-bio">
-            Présentation
-          </label>
-          {/* One textarea for the whole bio: a blank line starts a paragraph,
-              the way the public page splits it. */}
-          <textarea
-            id="apropos-bio"
-            className={styles.bioInput}
-            value={values.bio}
-            onChange={(event) => patch({ bio: event.target.value })}
-            placeholder="Qui écrit, et pourquoi…"
-          />
-        </div>
-
-        <div className={styles.field}>
-          <label className={styles.label} htmlFor="apropos-quote">
-            Citation mise en avant
-          </label>
-          {/* The guillemets are not typed here — the public page adds them. */}
-          <input
-            id="apropos-quote"
-            className={styles.quoteInput}
-            value={values.quote}
-            onChange={(event) => patch({ quote: event.target.value })}
-            placeholder="La phrase à mettre en exergue…"
-          />
-        </div>
-
-        <YearStatsFields rows={values.stats} onChange={patchStat} />
-      </div>
-    </section>
+    <AProposForm
+      page={page.data ?? BLANK_APROPOS_CONTENT}
+      follow={follow.data ?? BLANK_MESUIVRE_CONTENT}
+    />
   );
 }

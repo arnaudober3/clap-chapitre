@@ -109,10 +109,7 @@ export function anApropos(over: Partial<AProposContent> = {}): AProposContent {
     bioEmphasis: ['mes coups de cœur'],
     quote: '« Un avis n’est jamais qu’une conversation. »',
     statsTitle: 'Cette année',
-    stats: [
-      { label: 'Films & séries', value: 63 },
-      { label: 'Livres', value: 24 },
-    ],
+    stats: { screen: 1, books: 1, picks: 2 },
     follow: {
       title: 'On garde le contact ?',
       copy: 'Le bilan du mois arrive dans votre boîte.',
@@ -216,8 +213,6 @@ VALUES (1,'À propos','Bonjour, moi c’est','Marie-Zoé','J’écris sur ce que
  'Je tiens ce carnet depuis quatre ans.
 
 Chaque fin de mois, je rassemble mes coups de cœur.','mes coups de cœur','« Un avis n’est jamais qu’une conversation. »','Cette année','On garde le contact ?','Le bilan du mois arrive dans votre boîte.','Me suivre →','/me-suivre');
-
-INSERT INTO apropos_stats (position,label,value) VALUES (1,'Films & séries',63),(2,'Livres',24);
 
 INSERT INTO page_mesuivre (id,eyebrow,title,intro,newsletter_eyebrow,newsletter_title,newsletter_copy,newsletter_placeholder,newsletter_cta)
 VALUES (1,'Me suivre','On garde le contact','Choisissez votre endroit préféré — je poste au fil de l’eau sur les réseaux, et je résume tout une fois par mois dans la newsletter.','Par e-mail','Le courrier du mois','Tous les coups de cœur du mois et une reco rien que pour vous.','votre@email.fr','S’abonner');

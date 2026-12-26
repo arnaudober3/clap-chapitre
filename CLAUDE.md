@@ -21,21 +21,23 @@ to render its empty states, and the editor fills it herself. There is a
 demonstration set outside `migrations/` — `npm run db:example` — to see the site
 alive locally.
 
-**The site writes too.** The four editors persist: avis and bilans can be
-created, saved, published, unpublished and deleted; the "À propos" and "Me
-suivre" pages are saved whole. "Me suivre" has no public page any more: the footer
-lists its networks, the rest of the row is stored and unused. Visitors can post comments — which land in a
+**The site writes too.** The three editors persist: avis and bilans can be
+created, saved, published, unpublished and deleted; the "À propos" page is saved
+whole, with the networks the footer lists — those live in the "Me suivre" row,
+whose other columns are sent back as they were read. "Me suivre" has neither a
+public page nor an editor any more. Visitors can post comments — which land in a
 moderation queue and stay invisible until released from `/admin/commentaires` —
 toggle a ♡, deduplicated per address, and share to a channel, on an avis. The API
 takes the same three on a month, which the public page no longer offers. Covers and the
 portrait are real images in R2, uploaded from the forms.
 
-**The admin dashboard's KPI band and 12-month trend are computed from real
-audience events**, not stored placeholders: every visit to a published avis or
-bilan, every like, every approved comment and every share click is logged
-(`view_hits`, `share_hits`, `likes.created_at`, `comments.created_at`), and
-`GET /api/admin/dashboard` derives the four cards' values and deltas, and the
-trend's points, from those tables at read time.
+**The admin's home says what waits, then the audience.** "À faire" is derived at
+read time (`functions/api/admin/dashboard.ts`): an e-mail that never left, comments
+to read, a published month not mailed yet, unfinished months and sections. The four
+KPIs, their deltas and the chart are computed from real audience events, not stored
+placeholders: every visit to a published avis or bilan, every like, every approved
+comment and every share click is logged (`view_hits`, `share_hits`,
+`likes.created_at`, `comments.created_at`).
 
 **An article has three sections — critique, opinion, résumé — each written and
 published on its own.** The critique *is* the avis row (`articles`: hook, body,
@@ -64,13 +66,16 @@ of an article that has none.
 The rich text is a Markdown subset (`src/richtext.ts`: `## `, `- `, `> `, `---`,
 `**`, `_`, `[text](url)`), parsed to a tree that `RichText` renders and the editor
 turns into DOM nodes — never `innerHTML`. The critique's body keeps its own
-renderer (`ArticleBody`, where italic is `*`).
+renderer (`ArticleBody`, where italic is `*`) and its own pair of functions for the
+editor (`src/critique.ts`: `parseCritique`, `domToCritique`). Opening an old text and
+saving it must not change it — `art11` holds that.
 
-Three actions, not one, in every editor (`src/components/ui/EditorActions`):
-**Enregistrer** stores without touching the publication state, **Publier** /
-**Dépublier** changes only that, **Supprimer** asks first. A single button could
-not express the difference, and a draft going live because "Enregistrer" was the
-only control on screen is exactly the mistake this prevents.
+Three actions, not one, in every editor (`src/components/ui/EditorBar`):
+**Enregistrer** (**Mettre à jour** once live) stores without touching the
+publication state, **Publier** / **Dépublier** changes only that, **Supprimer** asks
+first. Unpublishing can be undone from its toast, at the original date: the PUT
+answers with the dates it held and accepts them back. A draft going live because
+"Enregistrer" was the only control on screen is exactly the mistake this prevents.
 
 **The newsletter sends real e-mail**, through Resend. On screen it is always "le
 courrier du mois" (`/admin/courrier-du-mois`); `newsletter` is the code's word. "Le courrier du mois" is
@@ -94,7 +99,9 @@ on that tab (`?section=`). **The avis proof copy is local and Preview only**:
 `announce-test/:articleId` answers 404 unless `NEWSLETTER_TEST_SENDS=1`, and
 `GET /api/admin/articles/:id` carries `testSends` so the field disappears with
 it — production leaves the variable unset. The bilan's `test/:bilanId` is not
-affected. Scheduled sends fire unattended: `functions/api/admin/newsletter/dispatch.ts`
+affected. The subject typed is also
+the e-mail's heading. Unpublishing or deleting a month cancels its booked e-mail
+(`_lib/bilan-mail.ts`). Scheduled sends fire unattended: `functions/api/admin/newsletter/dispatch.ts`
 is polled by a small, **separate** Cloudflare Worker with a Cron Trigger —
 `cron-newsletter/`, its own `wrangler.toml`, deployed on its own — since Pages
 Functions carry no cron support. `src/mock/` no longer exists.
@@ -163,23 +170,23 @@ POST /api/shares                      records a share click → 201 { recorded }
 POST /api/newsletter/subscribe        (re)subscribes an address → 201 { subscribed: true }
 POST /api/newsletter/unsubscribe      flips a token to unsubscribed → 200 { unsubscribed: true } | 404
 
-GET    /api/admin/articles?status=&medium=&search=&sort=&page=  listing + catalogue totals
+GET    /api/admin/articles?status=&medium=&search=&sort=&page=  listing + catalogue totals (&perPage=)
 POST   /api/admin/articles                                      creates → 201 { id }
 GET    /api/admin/articles/:id                                  one avis, drafts included
 PUT    /api/admin/articles/:id                                  replaces it wholesale
 DELETE /api/admin/articles/:id                                  204
-GET    /api/admin/bilans?search=&sort=&page=                    listing + the month in progress
+GET    /api/admin/bilans                                        every month + the one that can be started
 POST   /api/admin/bilans                                        creates → 201 | 409
-GET    /api/admin/bilans/:id                                    one month, or 'next'
-PUT    /api/admin/bilans/:id                                    month + selection + chips + cards
+GET    /api/admin/bilans/:id                                    one month, or 'next', + its e-mail
+PUT    /api/admin/bilans/:id                                    month + selection + chips
 DELETE /api/admin/bilans/:id                                    204
 PUT    /api/admin/pages/apropos                                 upserts the page
 PUT    /api/admin/pages/me-suivre                               upserts the page
-GET    /api/admin/comments?status=&page=                        the moderation queue
+GET    /api/admin/comments?status=&page=                        the moderation queue, answers under their comment
 PUT    /api/admin/comments/:id                                  approves (or re-queues)
 DELETE /api/admin/comments/:id                                  204
 POST   /api/admin/uploads?kind=                                 raw image bytes → 201 { key }
-GET    /api/admin/dashboard?period=                             the six cards, computed from real events
+GET    /api/admin/dashboard?period=                             what waits, KPIs, series, most read
 GET    /api/admin/newsletter                                    audience stats, send history, what's scheduled
 POST   /api/admin/newsletter/send/:bilanId                      sends the edition now → 201 | 404 | 409
 POST   /api/admin/newsletter/test/:bilanId                      sends one proof copy → 200 { sent: true }
@@ -225,10 +232,8 @@ accepting slightly different things.
 - **A new bilan covers last month**, on the Paris calendar (`_lib/bilan-month.ts`):
   the one written in February is January's, whatever is already on file. Once
   that month has its bilan there is nothing to start, and the listing drops its
-  "Nouveaux coups de cœur" button until the month is over.
-- Saving a bilan **also writes into `articles`**: its cards edit the avis inline.
-  It never touches their medium, cover or publication, so a month cannot
-  unpublish an avis as a side effect.
+  "Préparer …" button until the month is over.
+- Saving a bilan never touches its avis: an article is edited on its own page only.
 - Anything a foreign key would reject is checked first (`hasMissingRelated`,
   `mediaOf`), because a constraint abort is indistinguishable from "the
   migrations were never applied" — one is a 422, the other a 503.
@@ -334,9 +339,12 @@ default texts and `migrations/0009_courrier-du-mois.sql` a third, and
   without carrying its avis; counting would zero them out.
 - **No display strings are stored.** `articles.published_at` is ISO and the
   French date is built at render time. `bilans.month_label` is the one exception,
-  and only because the admin search reads it.
+  one that `monthName()` in `src/format.ts` could now replace.
 - The comment thread is **one polymorphic table**, one level deep, enforced by a
   trigger — the only guard there is while nothing writes through an API.
+- "Cette année" on "À propos" is **counted at read time** (`functions/api/pages/
+  apropos.ts`): published films and series, published livres, distinct works picked in
+  the year's months, on the Paris calendar. `apropos_stats` is no longer read.
 - The editorial pages are **columns and ordered tables**, not JSON documents: the
   forms edit field by field, and content gets inserted by hand.
 - Accent-insensitive search is an expression built in `functions/_lib/sql.ts`; it
@@ -414,8 +422,7 @@ also typechecks `src/`. Widen those interfaces as queries need more of the API.
 
 **The medium abstraction** (`src/media.ts`) is the single source of truth mapping
 `Medium` (`'film' | 'serie' | 'livre' | 'doc'`) ↔ URL segment (`films`/`series`/…)
-↔ display label. Use `MEDIA`, `SEGMENT_TO_MEDIUM`, `MEDIUM_TO_SEGMENT`,
-`DEFAULT_SEGMENT` rather than hardcoding medium strings or route segments.
+↔ display label. Use `MEDIA`, `MEDIUM_TO_SEGMENT` and `MEDIUM_LABEL` rather than hardcoding medium strings or route segments.
 
 **The sections** (`src/sections.ts`) follow the same rule for
 `SectionKind`: order, labels, and the state pills' wording come from there.
@@ -425,7 +432,15 @@ also typechecks `src/`. Widen those interfaces as queries need more of the API.
 phone the menu scrolls sideways under the brand; there is no drawer. Two signals go
 up from the page to its siblings: the medium of an avis (`activeMedium.tsx`) and
 "nothing to follow here", which hides the footer's e-mail form (`followForm.tsx`).
-The back-office has its own shell (`AdminLayout`, rail and drawer).
+
+**The back-office shell** (`AdminLayout`, `adminNav.ts`) is the same bar with six
+pages and what is left to moderate. It owns what must outlive a page, handed out by
+`useAdminShell()` (`adminShell.tsx`): the toast and its "Annuler", the question before
+something final (`ask`), the guard on an unsaved text (`useDraft` registers it), and
+the "Session expirée" dialog that signs back in over the text and replays the save.
+Deleting a comment is only sent once its toast is gone. Two window events
+(`src/api/adminEvents.ts`) tell the bar and the listings about a write made
+elsewhere, since `useApi` caches nothing.
 
 **From a card to its article**: `ArticleLink` carries the avis in the navigation
 state, so the page opens at once on the poster and the title and only the text is
@@ -460,13 +475,10 @@ takes the data as a prop.** One page per screen knows there is a network.
 the reset/base. Fonts (Newsreader serif, IBM Plex Sans) are loaded in `index.html`.
 Component styles use CSS Modules (`*.module.css`) colocated with their component.
 
-**The public site and the back-office no longer look alike.** The public one is
-drawn with `src/components/ui/site.module.css` — text, buttons, posters, cards,
-panels, fields, skeletons; one breakpoint, 860px — and the few tokens it does not
-share are scoped to `[data-shell='site']` in `tokens.css`. The back-office uses
-`ui.module.css` and its own modules. Newsreader is loaded with its optical sizes,
-which `global.css` pins to 16 for the back-office and the public shell releases.
-The reveal cascade (`data-anim`, `useReveal`) is the back-office's only.
+**One look for the whole site.** The public pages and the back-office share
+`src/components/ui/site.module.css` — text, buttons, posters, cards, panels, fields,
+skeletons; one breakpoint, 860px. `admin.module.css` adds only what the back-office
+alone has: rows, menus, tabs, dialog, toast. Look there before writing a page style.
 
 **Page structure**: each page is a folder under `src/pages/<Name>/` with an
 `index.tsx` entry, its own sub-components, and a colocated `*.module.css`.
@@ -486,6 +498,9 @@ Cross-page reusable primitives live in `src/components/ui/` (barrel-exported fro
   and its SQL form. `TEST_ENV` still carries **no** `DB` — a test that never asks
   for one gets the 500 an unconfigured deployment would give, which is what keeps
   `requireDb` honest.
+- An admin page is tested through `openAdmin(path)` (`src/test/openAdmin.tsx`), which
+  renders the whole app: without the shell, the toasts, the questions and the guard
+  do nothing.
 - A fake `prepare()` returning canned rows was the alternative, and it was
   rejected: it would have to recognise queries by their text, so rewording one
   would break twenty page tests for the wrong reason.

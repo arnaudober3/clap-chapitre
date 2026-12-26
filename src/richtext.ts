@@ -181,8 +181,8 @@ function inlineNodes(nodes: Inline[], doc: Document): Node[] {
 
 const BLOCK_TAG = { paragraph: 'p', heading: 'h2', quote: 'blockquote' } as const;
 
-export function richTextNodes(source: string, doc: Document = document): Node[] {
-  return parseRichText(source).map((block) => {
+export function richTextNodes(blocks: Block[], doc: Document = document): Node[] {
+  return blocks.map((block) => {
     if (block.type === 'rule') return doc.createElement('hr');
     if (block.type === 'list') {
       const list = doc.createElement('ul');
@@ -222,14 +222,14 @@ const TYPED_NBSP = /(?<![«\d])\u00a0(?![?!:;»%€\d])/g;
 
 type Marks = { strong?: boolean; em?: boolean; link?: boolean };
 
-function inlineMarkdown(nodes: Iterable<Node>, marks: Marks = {}): string {
+function inlineMarkdown(nodes: Iterable<Node>, dialect: Dialect, marks: Marks = {}): string {
   let out = '';
   for (const node of nodes) {
     if (node.nodeType === 3) {
       out += (node.textContent ?? '')
         .replace(/[\n\t\r]+/g, ' ')
         .replace(TYPED_NBSP, ' ')
-        .replace(/[\\*_[\]]/g, '\\$&');
+        .replace(dialect.special, '\\$&');
       continue;
     }
     if (!isElement(node)) continue;
@@ -242,33 +242,51 @@ function inlineMarkdown(nodes: Iterable<Node>, marks: Marks = {}): string {
     const mark =
       tag === 'B' || tag === 'STRONG' ? 'strong' : tag === 'I' || tag === 'EM' ? 'em' : undefined;
     if (mark && !marks[mark]) {
-      const inner = inlineMarkdown(node.childNodes, { ...marks, [mark]: true });
-      const wrap = mark === 'strong' ? '**' : '_';
+      const inner = inlineMarkdown(node.childNodes, dialect, { ...marks, [mark]: true });
+      const wrap = mark === 'strong' ? '**' : dialect.em;
       out += inner.trim() ? `${wrap}${inner}${wrap}` : inner;
       continue;
     }
 
     const href = tag === 'A' && !marks.link && safeHref(node.getAttribute('href') ?? '');
     if (href) {
-      const inner = inlineMarkdown(node.childNodes, { ...marks, link: true });
+      const inner = inlineMarkdown(node.childNodes, dialect, { ...marks, link: true });
       out += inner.trim() ? `[${inner}](${hrefText(href)})` : inner;
       continue;
     }
-    out += inlineMarkdown(node.childNodes, marks);
+    out += inlineMarkdown(node.childNodes, dialect, marks);
   }
   return out;
 }
 
 /** One block's lines, trimmed, none of them blank — a blank one would split it. */
-function lines(nodes: Iterable<Node>): string[] {
-  return inlineMarkdown(nodes)
+function lines(nodes: Iterable<Node>, dialect: Dialect): string[] {
+  return inlineMarkdown(nodes, dialect)
     .split('\n')
     .map((line) => line.trim())
     .filter(Boolean);
 }
 
 /** A line of prose that happens to start like a block. */
-const guard = (line: string) => line.replace(/^(#|>|-)/, '\\$1');
+/**
+ * How a text is written down. The critique has its own way (`critique.ts`), older
+ * than this one.
+ */
+export interface Dialect {
+  em: string;
+  /** What would read as markup and must be escaped. */
+  special: RegExp;
+  /** What would turn a line of text into another kind of block. */
+  opening: RegExp;
+  lineBreak: string;
+}
+
+const RICH: Dialect = {
+  em: '_',
+  special: /[\\*_[\]]/g,
+  opening: /^(?=[#>-])/,
+  lineBreak: '\n',
+};
 
 /**
  * What the editor holds → what gets saved.
@@ -277,13 +295,15 @@ const guard = (line: string) => line.replace(/^(#|>|-)/, '\\$1');
  * list inside a paragraph, a paragraph inside a quote — so this reads structure
  * rather than expecting one. Unknown elements keep their text.
  */
-export function domToRichText(root: Node): string {
+export function domToRichText(root: Node, dialect: Dialect = RICH): string {
   const blocks: string[] = [];
 
   function walk(nodes: Node[]) {
     let loose: Node[] = [];
     const flush = () => {
-      const text = lines(loose).map(guard).join('\n');
+      const text = lines(loose, dialect)
+        .map((line) => line.replace(dialect.opening, '\\'))
+        .join(dialect.lineBreak);
       if (text) blocks.push(text);
       loose = [];
     };
@@ -301,17 +321,20 @@ export function domToRichText(root: Node): string {
         const items = [...node.querySelectorAll('li')]
           .map((item) =>
             // A nested list's items are listed on their own, not inside their parent.
-            lines([...item.childNodes].filter((child) => !/^[UO]L$/.test(child.nodeName))).join(' '),
+            lines(
+              [...item.childNodes].filter((child) => !/^[UO]L$/.test(child.nodeName)),
+              dialect,
+            ).join(' '),
           )
           .filter(Boolean);
         if (items.length) blocks.push(items.map((item) => `- ${item}`).join('\n'));
       } else if (node.tagName === 'BLOCKQUOTE') {
         const inner = [...node.childNodes].some(isBlock)
-          ? [...node.childNodes].flatMap((child) => lines(isBlock(child) ? child.childNodes : [child]))
-          : lines(node.childNodes);
-        if (inner.length) blocks.push(inner.map((line) => `> ${line}`).join('\n'));
+          ? [...node.childNodes].flatMap((child) => lines(isBlock(child) ? child.childNodes : [child], dialect))
+          : lines(node.childNodes, dialect);
+        if (inner.length) blocks.push(inner.map((line) => `> ${line}`).join(dialect.lineBreak));
       } else if (/^H\d$/.test(node.tagName)) {
-        const text = lines(node.childNodes).join(' ');
+        const text = lines(node.childNodes, dialect).join(' ');
         if (text) blocks.push(`## ${text}`);
       } else {
         walk([...node.childNodes]);

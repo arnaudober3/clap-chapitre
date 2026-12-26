@@ -1,5 +1,5 @@
 /**
- * GET /api/admin/comments?status=&page= → 200 { items, total, page, perPage, pending }
+ * GET /api/admin/comments?status=&page=&perPage= → 200 { items, total, page, perPage, pending }
  *
  * The moderation queue. Without it the `pending` status would be a trap: comments
  * would pile up in a state nothing can ever release.
@@ -8,6 +8,7 @@
  * from every avis and every bilan, and "on which page was this said" is the first
  * thing a moderator needs. `pending` counts the whole backlog whatever the
  * current filter, so the badge in the nav does not move when the list is filtered.
+ * An answer of Marie-Zoé's is not a row: it comes as its comment's `reply`.
  *
  * Behind the admin JWT.
  */
@@ -46,7 +47,10 @@ export const onRequestGet: Handler = async ({ request, env }) => {
     return badRequest('status');
   }
 
-  const where = status ? 'WHERE c.status = ?' : '';
+  // Marie-Zoé's answers are not messages to moderate: each shows under its comment.
+  const where = `WHERE NOT (c.is_author = 1 AND c.parent_id IS NOT NULL)${
+    status ? ' AND c.status = ?' : ''
+  }`;
   const values = status ? [status] : [];
 
   try {
@@ -55,7 +59,10 @@ export const onRequestGet: Handler = async ({ request, env }) => {
         .prepare(
           `SELECT c.id, c.target_type, c.target_id, c.parent_id, c.author, c.body,
                   c.comment_date, c.created_at, c.likes, c.status,
-                  coalesce(a.title, b.title) AS target_title
+                  coalesce(a.title, b.title) AS target_title,
+                  (SELECT r.id FROM comments r WHERE r.parent_id = c.id LIMIT 1) AS reply_id,
+                  (SELECT r.body FROM comments r
+                    WHERE r.parent_id = c.id AND r.is_author = 1 LIMIT 1) AS reply_body
              FROM comments c
              LEFT JOIN articles a ON c.target_type = 'article' AND a.id = c.target_id
              LEFT JOIN bilans   b ON c.target_type = 'bilan'   AND b.id = c.target_id
@@ -74,7 +81,9 @@ export const onRequestGet: Handler = async ({ request, env }) => {
         targetType: String(row.target_type),
         targetId: String(row.target_id),
         targetTitle: String(row.target_title ?? ''),
-        isReply: Boolean(row.parent_id),
+        // One answer per comment, and none to an answer.
+        canReply: !row.parent_id && !row.reply_id,
+        reply: row.reply_body ? String(row.reply_body) : undefined,
         author: String(row.author),
         body: String(row.body),
         // ISO, like everywhere else — the French is built in src/format.ts.

@@ -1,13 +1,9 @@
 /**
  * The statements that write a bilan.
  *
- * A month is three things at once — its own row, an ordered selection of avis,
- * and the per-medium chips — plus a fourth the form makes easy to miss: the
- * bilan editor edits the *content* of the avis it features, inline on each card.
- * Saving a month therefore writes into `articles` too.
- *
- * All four go into one batch, so a month can never end up saved with a stale
- * selection or chips that count something else.
+ * A month is three things at once: its own row, an ordered selection of avis and
+ * the per-medium chips. All three go into one batch, so a month can never end up
+ * saved with a stale selection or chips that count something else.
  */
 import { reorder } from './write';
 import type { BilanInput } from './inputs';
@@ -121,55 +117,4 @@ export async function mediaOf(db: D1Database, avis: string[]): Promise<Map<strin
     .all<{ id: string; medium: Medium }>();
 
   return new Map(results.map((row) => [row.id, row.medium]));
-}
-
-/** The card fields the bilan form owns — the avis columns it edits inline. */
-const CARD_COLUMNS = [
-  'title',
-  'excerpt',
-  'hook',
-  'for_those_who',
-  'body',
-  'related_to_title',
-  'related_to_note',
-  'updated_at',
-] as const;
-
-/**
- * The inline card edits, one UPDATE per card.
- *
- * Each card is written whole, for the same reason the avis PUT replaces rather
- * than patches: the form holds every one of these fields on screen, so "the
- * editor cleared the hook" and "the payload omitted the hook" would otherwise be
- * the same request. Sending the complete card makes clearing a field possible.
- *
- * The other columns of an avis — medium, cover, status, publication — are not
- * here and must not be: the bilan form does not show them, and a month must not
- * be able to unpublish an avis as a side effect of being saved.
- */
-export function cardEdits(
-  db: D1Database,
-  edits: BilanInput['edits'],
-  updatedAt: string,
-): D1PreparedStatement[] {
-  return edits.map((edit) =>
-    db
-      .prepare(
-        `UPDATE articles SET ${CARD_COLUMNS.map((c) =>
-          // An empty excerpt leaves the stored one: the card has no field for it.
-          c === 'excerpt' ? "excerpt = coalesce(nullif(?, ''), excerpt)" : `${c} = ?`,
-        ).join(', ')} WHERE id = ?`,
-      )
-      .bind(
-        edit.title,
-        edit.excerpt,
-        edit.hook ?? null,
-        edit.forThoseWho ?? null,
-        edit.body ?? null,
-        edit.relatedTo?.title ?? null,
-        edit.relatedTo?.note ?? null,
-        updatedAt,
-        edit.id,
-      ),
-  );
 }

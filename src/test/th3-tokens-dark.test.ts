@@ -17,7 +17,7 @@ describe('TH-3 dark theme tokens', () => {
     );
     expect(match).not.toBeNull();
     const block = match![1];
-    for (const token of ['--bg', '--surface', '--ink', '--body', '--border', '--accent']) {
+    for (const token of ['--bg', '--surface', '--ink', '--body', '--line', '--accent']) {
       expect(block).toContain(`${token}:`);
     }
   });

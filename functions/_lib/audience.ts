@@ -27,7 +27,7 @@ export const WINDOWS = {
 export type Period = keyof typeof WINDOWS;
 
 export function isPeriod(value: string): value is Period {
-  return value in WINDOWS;
+  return Object.prototype.hasOwnProperty.call(WINDOWS, value);
 }
 
 /**
@@ -41,31 +41,12 @@ export function deltaPct(current: number, previous: number): number {
   return Math.round(((current - previous) / previous) * 100);
 }
 
-/**
- * French month abbreviations, in the exact short form the dashboard has
- * always used (`stat_trend.month_label` before it was computed). Duplicated
- * rather than imported from `src/format.ts` — `functions/_lib` stays
- * independent of `src/`, the same tradeoff already made for base64url.
- */
-const MONTH_ABBREV = [
-  'jan',
-  'fév',
-  'mar',
-  'avr',
-  'mai',
-  'juin',
-  'juil',
-  'août',
-  'sep',
-  'oct',
-  'nov',
-  'déc',
-];
-
-/** `'2026-07'` → `'juil'`. */
-export function monthAbbrev(yearMonth: string): string {
-  const month = Number(yearMonth.slice(5, 7));
-  return MONTH_ABBREV[month - 1] ?? '';
+/** The last `count` days, `AAAA-MM-JJ`, oldest first, today included. */
+export function lastDays(count: number, from = new Date()): string[] {
+  return Array.from({ length: count }, (_, index) => {
+    const day = Date.UTC(from.getUTCFullYear(), from.getUTCMonth(), from.getUTCDate() - count + 1 + index);
+    return new Date(day).toISOString().slice(0, 10);
+  });
 }
 
 /**

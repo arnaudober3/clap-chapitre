@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
-import { CardGrid, PosterThumb } from '../components/ui';
+import { CardGrid, Cover } from '../components/ui';
 import gridStyles from '../components/ui/site.module.css';
 
 describe('AR-1 CardGrid', () => {
@@ -25,14 +25,14 @@ describe('AR-1 CardGrid', () => {
   });
 });
 
-describe('AR-1 PosterThumb', () => {
+describe('AR-1 Cover', () => {
   it('paints the stored key from /api/media, framed, and still emits no <img>', () => {
     // The cover used to be the CSS gradient itself. It is an R2 key now, and
     // the tile stays a painted <div> — an <img> would need a width and a
     // height the grid does not want to think about.
     const cover = `cover-${'b'.repeat(64)}.webp`;
-    render(<PosterThumb cover={cover} />);
-    const tile = screen.getByTestId('poster-thumb');
+    render(<Cover cover={cover} />);
+    const tile = screen.getByTestId('cover');
 
     expect(tile.style.backgroundImage).toContain(`/api/media/${cover}`);
     // Without these the tile would show one corner of the poster.
@@ -43,9 +43,9 @@ describe('AR-1 PosterThumb', () => {
   });
 
   it('renders a fallback tile (no crash, no inline image) for an empty cover', () => {
-    expect(() => render(<PosterThumb cover="" />)).not.toThrow();
-    const tile = screen.getByTestId('poster-thumb');
-    expect(tile).toHaveAttribute('data-empty', 'true');
+    expect(() => render(<Cover cover="" />)).not.toThrow();
+    const tile = screen.getByTestId('cover');
+    expect(tile).toHaveTextContent('C');
     // Nothing inline: the stylesheet's neutral tile shows through, which is
     // what an avis with no affiche yet should look like.
     expect(tile.style.backgroundImage).toBe('');
@@ -57,12 +57,11 @@ describe('AR-1 tokens only', () => {
   const root = resolve(__dirname, '../..');
   const files = [
     'src/components/ui/CardGrid.tsx',
-    'src/components/ui/PosterThumb.tsx',
+    'src/components/ui/Cover.tsx',
     'src/components/ui/index.ts',
-    'src/components/ui/ui.module.css',
     'src/components/ui/site.module.css',
-    'src/components/ui/Pagination/index.tsx',
-    'src/components/ui/Pagination/Pagination.module.css',
+    'src/components/ui/admin.module.css',
+    'src/components/ui/ImageField/ImageField.module.css',
   ];
 
   it('no src/components/ui file contains a raw hex color literal', () => {

@@ -3,9 +3,8 @@ import SiteIcon from './SiteIcon';
 import styles from './site.module.css';
 
 /**
- * The public site's light/dark switch. A visitor who never touches it follows
- * their system; the first press settles the matter. The back-office keeps the
- * three-way `ThemeToggle`, which can go back to "Auto".
+ * The light/dark switch of both shells. Whoever never touches it follows their
+ * system; the first press settles the matter.
  */
 export default function ThemeButton() {
   const { applied, setPreference } = useTheme();

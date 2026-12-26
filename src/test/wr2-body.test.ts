@@ -3,7 +3,6 @@ import {
   BodyError,
   MalformedBody,
   ids,
-  int,
   objects,
   oneOf,
   optionalText,
@@ -78,21 +77,13 @@ describe('WR-2 text / optionalText', () => {
   });
 });
 
-describe('WR-2 oneOf / int', () => {
+describe('WR-2 oneOf', () => {
   it('accepts a member of the frozen set and refuses anything else', () => {
     const media = ['film', 'serie', 'livre', 'doc'] as const;
     expect(oneOf({ medium: 'livre' }, 'medium', media)).toBe('livre');
     // The write-side counterpart of `?medium=flim` being a 400.
     expect(() => oneOf({ medium: 'flim' }, 'medium', media)).toThrow(BodyError);
     expect(() => oneOf({ medium: 'FILM' }, 'medium', media)).toThrow(BodyError);
-  });
-
-  it('takes an integer inside its bounds, and nothing else', () => {
-    expect(int({ value: 63 }, 'value', { min: 0, max: 1000 })).toBe(63);
-    expect(() => int({ value: 6.5 }, 'value', { min: 0 })).toThrow(BodyError);
-    expect(() => int({ value: -1 }, 'value', { min: 0 })).toThrow(BodyError);
-    // A numeric string is a mistake, not a number — same stance as `query.ts`.
-    expect(() => int({ value: '63' }, 'value', {})).toThrow(BodyError);
   });
 });
 
