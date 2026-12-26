@@ -172,7 +172,7 @@ function renderShell(subject: string, card: string, unsubscribeUrl: string, site
 /**
  * Standalone, inline-styled HTML — no external stylesheet, no CSS custom
  * property, both silently ignored by mail clients. The back-office's
- * `EmailPreview.tsx` draws the same thing: change one, change the other.
+ * `MailPreview.tsx` draws the same thing: change one, change the other.
  */
 export function renderEmailHtml(
   edition: EmailEdition,
@@ -268,7 +268,7 @@ export function renderAnnouncementHtml(announcement: Announcement, unsubscribeUr
                     : ''
                 }${heading(announcement.title)}${lead(announcement.hook)}${ctaButton(
                   announcement.articleUrl,
-                  'Lire l’avis',
+                  'Lire l’article',
                 )}`;
 
   return renderShell(announcement.subject, card, unsubscribeUrl, announcement.articleUrl);
