@@ -49,7 +49,7 @@ export default function SectionTabs({
       ref={list}
       role="tablist"
       aria-label={label}
-      className={renderState ? `${styles.tabs} ${styles.withState}` : styles.tabs}
+      className={`${styles.tabs} ${renderState ? styles.withState : ''}`}
       onKeyDown={onKeyDown}
     >
       {kinds.map((kind) => {
@@ -67,7 +67,7 @@ export default function SectionTabs({
             onClick={() => onSelect(kind)}
           >
             {SECTION_LABEL[kind]}
-            {renderState?.(kind)}
+            {renderState && <span className={styles.state}>{renderState(kind)}</span>}
           </button>
         );
       })}

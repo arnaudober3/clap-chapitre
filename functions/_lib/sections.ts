@@ -12,7 +12,7 @@
 import { publication, type Publication } from './write';
 import type { ArticleInput } from './inputs';
 import type { Row } from './rows';
-import type { AdminSection, SecondaryKind, SectionStates } from '../../shared/content';
+import type { AdminSection, SecondaryKind, SectionKind, SectionStates } from '../../shared/content';
 
 /** In editorial order: the first published one introduces the article. */
 export const SECONDARY_KINDS = ['opinion', 'resume'] as const satisfies readonly SecondaryKind[];
@@ -41,13 +41,13 @@ export function publishSections(
 ): ArticlePublication {
   const critique = publication(
     input.status,
-    existing && !existing.critique_held ? existing.published_at : null,
+    critiqueDate(existing) ?? input.dates.critique,
   );
   const sections = input.sections.map((section) => ({
     kind: section.kind,
     excerpt: section.excerpt,
     body: section.body,
-    ...publication(section.status, dates.get(section.kind)),
+    ...publication(section.status, dates.get(section.kind) ?? input.dates[section.kind]),
   }));
 
   const ordered = SECONDARY_KINDS.map((kind) => sections.find((entry) => entry.kind === kind));
@@ -59,6 +59,19 @@ export function publishSections(
     critique_held: intro && critique.status === 'draft' ? 1 : 0,
     sections,
   };
+}
+
+function critiqueDate(existing?: ExistingArticle): string | null {
+  return existing && !existing.critique_held ? existing.published_at : null;
+}
+
+/** The dates a save found on file: what undoing an unpublication sends back. */
+export function datesBefore(
+  existing: ExistingArticle,
+  dates: ReadonlyMap<string, string | null>,
+): Partial<Record<SectionKind, string>> {
+  const all = [['critique', critiqueDate(existing)], ...dates] as Array<[SectionKind, string | null]>;
+  return Object.fromEntries(all.filter(([, date]) => date !== null));
 }
 
 /** `[{kind, published_at}]` → the dates `publishSections` keeps. */
@@ -86,11 +99,20 @@ export function critiqueStatus(row: Row): 'draft' | 'published' {
   return row.status === 'published' && row.critique_held !== 1 ? 'published' : 'draft';
 }
 
+/** Nothing was ever written in the critique of `articles a`. */
+const CRITIQUE_EMPTY = `(a.excerpt = '' AND a.hook IS NULL AND a.body IS NULL
+  AND a.for_those_who IS NULL)`;
+
+/** `articles a` has at least one section waiting to be published. */
+export const HAS_DRAFT = `(a.status = 'draft'
+  OR (a.critique_held = 1 AND NOT ${CRITIQUE_EMPTY})
+  OR EXISTS (SELECT 1 FROM article_sections s
+              WHERE s.article_id = a.id AND s.status = 'draft'))`;
+
 /** The listing's three state columns. */
 export const SECTION_STATE_COLUMNS = `
   a.critique_held,
-  (a.excerpt = '' AND a.hook IS NULL AND a.body IS NULL AND a.for_those_who IS NULL)
-    AS critique_empty,
+  ${CRITIQUE_EMPTY} AS critique_empty,
   (SELECT s.status FROM article_sections s
     WHERE s.article_id = a.id AND s.kind = 'opinion') AS opinion_status,
   (SELECT s.status FROM article_sections s

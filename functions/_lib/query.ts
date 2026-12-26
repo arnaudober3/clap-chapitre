@@ -10,7 +10,7 @@
  * so an endpoint never has to remember which of its parameters can fail.
  */
 import { fold } from './text';
-import { isArticleSort, isBilanSort, type ArticleSort, type BilanSort } from './sql';
+import { isArticleSort, type ArticleSort } from './sql';
 import type { Medium } from '../../shared/content';
 
 export class QueryError extends Error {
@@ -46,13 +46,6 @@ export function readArticleSort(url: URL): ArticleSort {
   const raw = url.searchParams.get('sort');
   if (raw === null || raw === '') return 'recent';
   if (!isArticleSort(raw)) throw new QueryError('sort');
-  return raw;
-}
-
-export function readBilanSort(url: URL): BilanSort {
-  const raw = url.searchParams.get('sort');
-  if (raw === null || raw === '') return 'recent';
-  if (!isBilanSort(raw)) throw new QueryError('sort');
   return raw;
 }
 

@@ -2,8 +2,9 @@ import { useEffect, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useMutation } from '../../api/useMutation';
 import { unsubscribeNewsletter } from '../../api/mutations';
+import { useHideFollowForm } from '../../components/layout/followForm';
 import { Seo } from '../../seo/Seo';
-import styles from './Unsubscribe.module.css';
+import site from '../../components/ui/site.module.css';
 
 /**
  * `/desinscription?token=...` — where the newsletter's "Se désabonner" link
@@ -16,6 +17,8 @@ export default function UnsubscribePage() {
   const token = searchParams.get('token') ?? '';
   const mutation = useMutation(unsubscribeNewsletter);
   const { run } = mutation;
+  // Not the moment to offer the subscription.
+  useHideFollowForm();
 
   // Guards against React 18 StrictMode's double-invoke in dev, and against the
   // token changing under an already-fired request.
@@ -27,44 +30,35 @@ export default function UnsubscribePage() {
     void run(token);
   }, [token, run]);
 
+  const failed = mutation.status === 'error';
+  const badLink = !token || (failed && mutation.error?.isNotFound);
+  const [title, copy] = badLink
+    ? ['Ce lien ne fonctionne plus', 'Ouvrez le lien de désinscription du dernier e-mail reçu.']
+    : failed
+      ? ['Désinscription', 'Elle n’est pas passée. Réessayez dans un instant.']
+      : mutation.status === 'done'
+        ? ['Vous êtes désabonné·e', 'Vous ne recevrez plus d’e-mails de Clap et chapitre.']
+        : ['Désinscription…', 'Un instant.'];
+
   return (
-    <section className={styles.page} data-testid="unsubscribe-page">
+    <section className={site.note} data-testid="unsubscribe-page" aria-live="polite">
       <Seo
-          title="Désinscription"
-          description="Se désabonner du courrier du mois."
-          path="/desinscription"
-          noindex
-        />
-      <div className={styles.card}>
-        {!token ? (
-          <>
-            <h1 className={styles.title}>Lien invalide</h1>
-            <p className={styles.copy}>Ce lien de désinscription est incomplet.</p>
-          </>
-        ) : mutation.status === 'error' ? (
-          <>
-            <h1 className={styles.title}>Lien invalide</h1>
-            <p className={styles.copy}>
-              {mutation.error?.isNotFound
-                ? "Ce lien de désinscription n'est plus valable."
-                : "La désinscription n'a pas pu être confirmée."}
-            </p>
-          </>
-        ) : mutation.status === 'done' ? (
-          <>
-            <h1 className={styles.title}>Vous êtes désabonné·e</h1>
-            <p className={styles.copy}>Vous ne recevrez plus le courrier du mois.</p>
-          </>
-        ) : (
-          <>
-            <h1 className={styles.title}>Désinscription…</h1>
-            <p className={styles.copy}>Un instant.</p>
-          </>
-        )}
-        <Link to="/" className={styles.link}>
-          Retour à l'accueil
+        title="Désinscription"
+        description="Se désabonner du courrier du mois."
+        path="/desinscription"
+        noindex
+      />
+      <h1 className={`${site.h1} ${site.mid}`}>{title}</h1>
+      <p className={site.lead}>{copy}</p>
+      {failed && !badLink ? (
+        <button type="button" className={site.btn} onClick={() => void run(token)}>
+          Réessayer
+        </button>
+      ) : (
+        <Link to="/" className={`${site.btn} ${site.btnLine}`}>
+          Voir les derniers articles
         </Link>
-      </div>
+      )}
     </section>
   );
 }

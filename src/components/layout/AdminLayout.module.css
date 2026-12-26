@@ -1,282 +1,75 @@
-/* Espace admin shell. Mobile-first: top bar + drawer by default; a fixed 236px
-   rail takes over at the lg breakpoint (tokens --bp-lg = 1024px). Mirrors the
-   public Layout.module.css structure, tuned denser for a back-office tool. */
+/* What the back-office's bar adds to the public one's (Layout.module.css). */
 
-.shell {
-  min-height: 100%;
+.top.top {
+  gap: 32px;
+}
+
+.nav.nav {
+  gap: 24px;
+}
+
+.tag {
+  margin-left: -4px;
+  color: var(--soft);
+  font: 400 13px/1 var(--font-sans);
+}
+
+.tools {
   display: flex;
-  flex-direction: column;
-  background: var(--bg);
+  margin-right: -12px;
 }
 
-.content {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-width: 0;
-  container-type: inline-size;
-  container-name: admin-content;
-}
-
-.main {
-  flex: 1;
-  min-width: 0;
-  width: 100%;
-  padding: 16px 16px 84px;
-}
-
-/* ---- Brand mark (compact "C") ---- */
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-
-.brandMark {
-  flex: none;
-}
-
-.brandText {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.brandTitle {
-  font-family: var(--font-serif), serif;
-  font-size: 15px;
-  line-height: 1;
-  color: var(--ink);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  text-box: trim-both cap alphabetic;
-}
-
-.brandKicker {
-  font-size: 10px;
-  letter-spacing: 0.11em;
-  text-transform: uppercase;
-  color: var(--faint);
-  line-height: 1.5;
-  margin-top: 12px;
-  text-box: trim-both cap alphabetic;
-}
-
-/* A page summary reads as a sentence, not as a label. */
-.brandKickerPlain {
-  letter-spacing: normal;
-  text-transform: none;
-}
-
-/* ---- Nav (shared by rail and drawer) ---- */
-.navSectionLabel {
-  font-size: 9px;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
-  color: var(--faint);
-  font-weight: 600;
-  padding: 0 20px;
-  margin: 14px 0 6px;
-}
-
-.navGroup {
-  composes: navGroup from './shared.module.css';
-}
-
-.navLink {
-  composes: navLink from './shared.module.css';
-}
-
-.navLabel {
-  min-width: 0;
-}
-
-.navLinkActive {
-  composes: navLinkActive from './shared.module.css';
-}
-
-.badge {
-  margin-left: auto;
-  font-size: 10px;
-  font-weight: 600;
-  color: var(--faint);
-  background: var(--border-2);
-  padding: 1px 7px;
-  border-radius: var(--radius-pill);
-}
-
-.badgeActive {
-  color: var(--on-dark-muted);
-  background: rgba(255, 255, 255, 0.14);
-}
-
-.navDivider,
-.railDivider {
-  height: 1px;
-  background: var(--border);
-  margin: 12px 18px;
-}
-
-/* ---- Foot (back link + theme toggle) ---- */
-.foot {
-  margin-top: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 24px 22px 0;
-}
-
-.backLink {
-  font-size: 9px;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
-  color: var(--faint);
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.backLink:hover {
-  color: var(--accent);
-  text-decoration: none;
-}
-
-/* "Voir le site" on the left, sign-out pushed to the right — one line instead
-   of two, since signing out happens once a session. */
-.footRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-/* Sign-out — glyph only (the label is carried by aria-label/title), sized to
-   match the rail's other tap targets. */
-.footAction {
-  flex: none;
+.count {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
-  font-family: inherit;
-  font-size: 13px;
-  line-height: 1;
-  color: var(--faint);
-  background: none;
-  border: none;
+  min-width: 20px;
+  height: 20px;
+  margin-left: 6px;
+  padding: 0 6px;
   border-radius: var(--radius-pill);
-  padding: 0;
-  cursor: pointer;
-}
-
-.footAction:hover {
-  color: var(--accent);
-  background: var(--nav-hover);
-}
-
-.avatar {
-  width: 30px;
-  height: 30px;
-  flex: none;
-  border-radius: 50%;
-  background: var(--portrait-grad);
-  color: var(--on-dark);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 12px;
+  background: var(--accent);
+  color: var(--bg);
+  font-size: 13px;
   font-weight: 600;
-}
-
-/* ---- Desktop rail (hidden on mobile) ---- */
-.rail {
-  display: none;
-  width: 240px;
-  flex: none;
-  background: var(--surface);
-  border-right: 1px solid var(--border);
-  padding: 22px 0 28px;
-  flex-direction: column;
-}
-
-.railBrand {
-  padding: 0 20px;
-}
-
-/* ---- Mobile top bar ---- */
-.topbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 18px;
-  background: var(--surface);
-  border-bottom: 1px solid var(--border-2);
-}
-
-.hamburger {
-  font-size: 21px;
   line-height: 1;
-  color: var(--nav-idle);
-  background: none;
-  border: none;
-  padding: 0;
-  width: 24px;
-  text-align: right;
 }
 
-/* ---- Mobile drawer ---- */
-.drawerRoot {
-  composes: drawerRoot from './shared.module.css';
+.page {
+  flex: 1;
+  padding-block: 16px 88px;
 }
 
-.drawerOpen {
-  composes: drawerOpen from './shared.module.css';
+/* ---- Sign-in ---- */
+.login {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  width: 380px;
+  max-width: calc(100% - 40px);
+  margin-inline: auto;
+  padding-block: 64px;
 }
 
-.scrim {
-  composes: scrim from './shared.module.css';
+.login svg {
+  margin-bottom: 20px;
 }
 
-.drawer {
-  composes: drawer from './shared.module.css';
+.login h1 {
+  margin-bottom: 28px;
 }
 
-.drawerHead {
-  composes: drawerHead from './shared.module.css';
-}
-
-.close {
-  composes: close from './shared.module.css';
-}
-
-/* ---- Desktop (lg) — rail on, mobile chrome off ---- */
-@media (min-width: 1024px) {
-  .shell {
-    flex-direction: row;
+@media (max-width: 860px) {
+  .top.top {
+    gap: 0;
   }
 
-  .rail {
-    display: flex;
-    position: sticky;
-    top: 0;
-    align-self: flex-start;
-    height: 100vh;
-  }
-
-  .topbar {
+  .tag {
     display: none;
   }
 
-  .drawerRoot {
-    display: none;
-  }
-
-  .main {
-    padding: 22px 28px 26px;
-  }
-
-  .foot {
-    padding: 24px 16px 0;
+  .page {
+    padding-bottom: 64px;
   }
 }

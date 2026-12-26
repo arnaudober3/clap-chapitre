@@ -3,8 +3,8 @@ import { resolve } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import ArticleBody, { ForThoseWho } from '../pages/Article/ArticleBody';
-import RelatedGrid from '../pages/Article/RelatedGrid';
+import ArticleBody from '../pages/Article/ArticleBody';
+import ReadNext from '../pages/Article/ReadNext';
 import { anArticle } from './fixtures';
 import type { PublishedArticle } from '../../shared/content';
 
@@ -14,7 +14,7 @@ const bodySource = readFileSync(
   'utf8',
 );
 const relatedSource = readFileSync(
-  resolve(root, 'src/pages/Article/RelatedGrid.tsx'),
+  resolve(root, 'src/pages/Article/ReadNext.tsx'),
   'utf8',
 );
 const css = readFileSync(
@@ -22,7 +22,7 @@ const css = readFileSync(
   'utf8',
 );
 
-// A body long enough to exercise the drop cap, several paragraphs and the quote.
+// A body long enough to exercise several paragraphs and the quote.
 const avis = anArticle({
   body: [
     'Il y a des films qui ressemblent à une maison qu’on quitte en septembre.',
@@ -35,16 +35,13 @@ const avis = anArticle({
 const paragraphs = avis.body!.split('\n\n');
 
 describe('ART-3 ArticleBody', () => {
-  it('renders every paragraph, the drop cap and the pull quote', () => {
+  it('renders every paragraph and the pull quote', () => {
     render(<ArticleBody article={avis} />);
 
     const rendered = screen.getAllByTestId('article-paragraph');
     expect(rendered).toHaveLength(paragraphs.length);
     expect(paragraphs.length).toBeGreaterThanOrEqual(5);
 
-    const dropCap = screen.getByTestId('drop-cap');
-    expect(dropCap).toHaveTextContent(paragraphs[0].charAt(0));
-    expect(rendered[0]).toContainElement(dropCap);
     expect(rendered[0].textContent).toBe(paragraphs[0]);
 
     const quote = screen.getByTestId('article-pull-quote');
@@ -59,9 +56,6 @@ describe('ART-3 ArticleBody', () => {
     const rendered = screen.getAllByTestId('article-paragraph');
     expect(rendered).toHaveLength(1);
     expect(rendered[0].textContent).toBe(avis.excerpt);
-    expect(screen.getByTestId('drop-cap')).toHaveTextContent(
-      avis.excerpt.charAt(0),
-    );
     expect(screen.queryByTestId('article-pull-quote')).toBeNull();
   });
 
@@ -71,7 +65,6 @@ describe('ART-3 ArticleBody', () => {
       const rendered = screen.getAllByTestId('article-paragraph');
       expect(rendered).toHaveLength(1);
       expect(rendered[0].textContent).toBe(avis.excerpt);
-      expect(screen.getByTestId('drop-cap')).toBeInTheDocument();
       unmount();
     }
   });
@@ -82,7 +75,7 @@ describe('ART-3 ArticleBody', () => {
   });
 });
 
-describe('ART-3 RelatedGrid', () => {
+describe('ART-3 ReadNext', () => {
   // The links arrive resolved from /api/articles/:id — unknown ids and the cap
   // at two are the endpoint's job now, and db3 covers them.
   const related = [
@@ -99,11 +92,11 @@ describe('ART-3 RelatedGrid', () => {
   it('renders the two related cards with their links, notes, media and gradient thumbs', () => {
     const { container } = render(
       <MemoryRouter>
-        <RelatedGrid items={related} />
+        <ReadNext items={related} />
       </MemoryRouter>,
     );
 
-    expect(screen.getByText('À rapprocher de')).toBeInTheDocument();
+    expect(screen.getByText('À lire ensuite')).toBeInTheDocument();
     const cards = screen.getAllByTestId('related-card');
     expect(cards).toHaveLength(2);
 
@@ -121,27 +114,22 @@ describe('ART-3 RelatedGrid', () => {
   it('renders nothing — eyebrow included — when there are no neighbours', () => {
     const { container: empty } = render(
       <MemoryRouter>
-        <RelatedGrid items={[]} />
+        <ReadNext items={[]} />
       </MemoryRouter>,
     );
     expect(empty).toBeEmptyDOMElement();
-    expect(screen.queryByText('À rapprocher de')).toBeNull();
+    expect(screen.queryByText('À lire ensuite')).toBeNull();
   });
 });
 
-describe('ART-3 ForThoseWho', () => {
-  it('renders the verdict panel, and nothing when the line is missing', () => {
-    const { unmount } = render(<ForThoseWho article={avis} />);
-    expect(screen.getByTestId('article-for-those-who')).toHaveTextContent(
+describe('ART-3 "Pour ceux qui…"', () => {
+  it('closes the text with the line, and leaves no trace when it is missing', () => {
+    const { rerender } = render(<ArticleBody article={avis} />);
+    expect(screen.getByTestId('article-body').lastElementChild).toHaveTextContent(
       avis.forThoseWho!,
     );
-    expect(screen.getByText('Pour ceux qui…')).toBeInTheDocument();
-    unmount();
-
-    const { container } = render(
-      <ForThoseWho article={{ ...avis, forThoseWho: undefined }} />,
-    );
-    expect(container).toBeEmptyDOMElement();
+    rerender(<ArticleBody article={{ ...avis, forThoseWho: undefined }} />);
+    expect(screen.queryByTestId('article-for-those-who')).toBeNull();
   });
 });
 

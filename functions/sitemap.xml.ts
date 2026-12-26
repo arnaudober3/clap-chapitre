@@ -17,18 +17,13 @@ import { SITE_URL } from './_lib/site';
 import type { D1Database, Handler } from './types';
 
 const STATIC_ROUTES = [
+  '/',
   '/films',
   '/series',
   '/livres',
   '/docs',
-  '/archives/films',
-  '/archives/series',
-  '/archives/livres',
-  '/archives/docs',
   '/coups-de-coeur',
-  '/coups-de-coeur/archives',
   '/a-propos',
-  '/me-suivre',
 ];
 
 interface SitemapEntry {

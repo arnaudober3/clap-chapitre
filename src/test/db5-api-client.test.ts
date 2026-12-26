@@ -79,7 +79,7 @@ describe('DB-5 apiGet', () => {
     const error = (await apiGet('/api/feed').catch((cause) => cause)) as ApiError;
     // Zero is not a status a server can send, so it cannot be mistaken for one.
     expect(error.status).toBe(0);
-    expect(error.message).toBe('Serveur injoignable. Réessaie dans un instant.');
+    expect(error.message).toBe('Serveur injoignable. Réessayez dans un instant.');
     expect(getToken()).toBe('un-jeton');
   });
 

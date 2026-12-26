@@ -44,10 +44,6 @@ const APROPOS = {
   followCopy: 'Ailleurs aussi.',
   followCta: 'Voir',
   followTo: '/me-suivre',
-  stats: [
-    { label: 'Films & séries', value: 63 },
-    { label: 'Livres', value: 21 },
-  ],
 };
 
 const MESUIVRE = {
@@ -80,10 +76,6 @@ describe('WR-5 À propos', () => {
     // The blank-line split is the round trip's other half: stored as one text,
     // handed over as the array the page maps.
     expect(payload.bio).toEqual(['Premier paragraphe.', 'Second paragraphe.']);
-    expect(payload.stats).toEqual([
-      { label: 'Films & séries', value: 63 },
-      { label: 'Livres', value: 21 },
-    ]);
   });
 
   it('upserts: it writes the page into a database that never had one', async () => {
@@ -94,29 +86,6 @@ describe('WR-5 À propos', () => {
 
     const row = await db.prepare('SELECT name FROM page_apropos WHERE id = 1').first();
     expect(row?.name).toBe('Marie-Zoé');
-  });
-
-  it('rewrites the ordered stats rather than renumbering them in place', async () => {
-    // `apropos_stats.position` is the primary key; an UPDATE-in-place reorder
-    // would collide on it.
-    await put(adminAproposRoute, APROPOS);
-    await put(adminAproposRoute, {
-      ...APROPOS,
-      stats: [
-        { label: 'Livres', value: 21 },
-        { label: 'Films & séries', value: 63 },
-        { label: 'Docs', value: 9 },
-      ],
-    });
-
-    const { results } = await db
-      .prepare('SELECT position, label FROM apropos_stats ORDER BY position')
-      .all<{ position: number; label: string }>();
-    expect(results).toEqual([
-      { position: 0, label: 'Livres' },
-      { position: 1, label: 'Films & séries' },
-      { position: 2, label: 'Docs' },
-    ]);
   });
 
   it('refuses a portrait key it did not mint', async () => {

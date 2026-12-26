@@ -1,295 +1,261 @@
 import { useState } from 'react';
-import { AdminSelect } from '../../components/ui';
-import { frNumber } from '../../format';
-import { EDITOR_EMAIL, instantLabel, slotLabel, type ScheduleSlot } from '../../newsletter';
-import { isPlausibleEmail } from '../../validation';
+import {
+  cancelNewsletterSchedule,
+  scheduleNewsletter,
+  sendNewsletter,
+  sendNewsletterTest,
+} from '../../api/mutations';
+import { useMutation } from '../../api/useMutation';
+import { useAdminShell } from '../../components/layout/adminShell';
+import { Menu } from '../../components/ui';
+import { frNumber, ofMonthId, subscribersLabel } from '../../format';
+import {
+  EDITOR_EMAIL,
+  departureDay,
+  departureDays,
+  hourLabel,
+  hoursOn,
+  proposedSlot,
+  slotLabel,
+  slotOf,
+  type ScheduleSlot,
+} from '../../newsletter';
+import type { NewsletterSchedule, NewsletterStats } from '../../api/admin';
+import site from '../../components/ui/site.module.css';
+import admin from '../../components/ui/admin.module.css';
 import styles from './AdminNewsletter.module.css';
 
-/** Which secondary action has its form open, if any. */
-type OpenForm = 'test' | 'schedule';
-
-/**
- * The "Cet envoi" card: the subject line, the bilan the edition is generated
- * from, who it goes to, and the send actions. The design's "Modèle" row is
- * dropped — there is only ever one template ("Résumé de bilan"), so the row
- * states a constant rather than a choice.
- *
- * The two secondary actions ask for what they need before doing anything: a
- * test needs an address, a schedule needs a date and a time. Both open an
- * inline form rather than a popover — the sidebar is 320px wide and a floating
- * panel would sit over the preview it is about. Only one is open at a time.
- *
- * Every action here is a real write — `onSend`/`onSendTest`/`onSchedule`/
- * `onCancelSchedule` are wired to the API in `AdminNewsletter/index.tsx`, and
- * this panel only owns the pending/error surface each one reports.
- */
-export default function SendPanel({
-  subject,
-  onSubjectChange,
-  sourceId,
-  onSourceChange,
-  sources,
-  recipientCount,
-  slot,
-  schedule,
-  onSchedule,
-  schedulePending,
-  scheduleError,
-  onCancelSchedule,
-  sent,
-  onSend,
-  sendPending,
-  sendError,
-  onSendTest,
-  testPending,
-  testError,
-}: {
+export interface SendPanelProps {
+  bilanId: string;
   subject: string;
-  onSubjectChange: (subject: string) => void;
-  sourceId: string;
-  onSourceChange: (id: string) => void;
-  sources: Array<{ id: string; label: string }>;
-  recipientCount: number;
-  /** The slot the schedule form opens on. */
-  slot: ScheduleSlot;
-  /** The slot this edition is booked for, if it has been scheduled. */
-  schedule?: { scheduledAt: string };
-  onSchedule: (date: string, time: string) => void | Promise<void>;
-  schedulePending: boolean;
-  scheduleError?: string;
-  onCancelSchedule: () => void;
-  sent: boolean;
-  onSend: () => void | Promise<void>;
-  sendPending: boolean;
-  sendError?: string;
-  onSendTest: (email: string) => void | Promise<void>;
-  testPending: boolean;
-  testError?: string;
-}) {
-  const [openForm, setOpenForm] = useState<OpenForm>();
-  const [testEmail, setTestEmail] = useState(EDITOR_EMAIL);
-  const [testFormatError, setTestFormatError] = useState<string>();
-  const [testSentTo, setTestSentTo] = useState<string>();
-  const [date, setDate] = useState(slot.date);
-  const [time, setTime] = useState(slot.time);
+  onSubject(subject: string): void;
+  stats: NewsletterStats;
+  booked?: NewsletterSchedule;
+  /** Something left, was booked or was cancelled: the page's figures are stale. */
+  onChanged(): void;
+}
 
-  /** Toggling one action closes the other, and clears the last acknowledgment. */
-  function toggle(form: OpenForm) {
-    setOpenForm((previous) => (previous === form ? undefined : form));
-    setTestFormatError(undefined);
-    setTestSentTo(undefined);
+/** A menu keeps showing a value it would no longer offer. */
+function withCurrent(options: string[], current: string): string[] {
+  return options.includes(current) ? options : [current, ...options];
+}
+
+export default function SendPanel({
+  bilanId,
+  subject,
+  onSubject,
+  stats,
+  booked,
+  onChanged,
+}: SendPanelProps) {
+  const { toast, ask } = useAdminShell();
+  const send = useMutation(sendNewsletter);
+  const test = useMutation(sendNewsletterTest);
+  const book = useMutation(scheduleNewsletter);
+  const cancel = useMutation(cancelNewsletterSchedule);
+  /** The slot being chosen; absent while the form is closed. */
+  const [slot, setSlot] = useState<ScheduleSlot>();
+
+  const departure = booked && slotOf(booked.scheduledAt);
+  const readers = subscribersLabel(stats.total);
+  const ready = subject.trim() !== '';
+
+  function askSend() {
+    ask({
+      title: `Envoyer à ${readers} ?`,
+      text: `Le courrier ${ofMonthId(bilanId)} part tout de suite. Il ne pourra pas être rattrapé.`,
+      ok: 'Envoyer',
+      onOk: async () => {
+        const sent = await send.run(bilanId, subject.trim());
+        if (!sent) return;
+        const lost = sent.failureCount > 0 ? `, ${sent.failureCount} non remis` : '';
+        toast(`Courrier envoyé à ${subscribersLabel(sent.recipientCount)}${lost}.`);
+        onChanged();
+      },
+    });
   }
 
-  async function submitTest() {
-    const address = testEmail.trim();
-    if (!isPlausibleEmail(address)) {
-      setTestFormatError('Cette adresse ne ressemble pas à un e-mail.');
-      return;
+  async function schedule({ date, time }: ScheduleSlot, said: string) {
+    if (!(await book.run(bilanId, subject.trim(), date, time))) return;
+    setSlot(undefined);
+    toast(said);
+    onChanged();
+  }
+
+  async function unbook() {
+    if (!booked || !departure) return;
+    const done = await cancel.run(bilanId).then(() => true);
+    if (!done) return;
+    toast('Départ annulé.', {
+      undo: () => {
+        scheduleNewsletter(bilanId, booked.subject, departure.date, departure.time).then(
+          onChanged,
+          () => toast('Le départ n’est pas programmé. Réessayez.'),
+        );
+      },
+    });
+    onChanged();
+  }
+
+  async function sendTest() {
+    if (await test.run(bilanId, subject.trim(), EDITOR_EMAIL)) {
+      toast(`Test envoyé à ${EDITOR_EMAIL}.`);
     }
-    setTestFormatError(undefined);
-    await onSendTest(address);
-    setTestSentTo(address);
-    setOpenForm(undefined);
   }
 
-  async function submitSchedule() {
-    await onSchedule(date, time);
-    setOpenForm(undefined);
+  function changeDay(date: string) {
+    if (!slot) return;
+    const hours = hoursOn(date);
+    setSlot({ date, time: hours.includes(slot.time) ? slot.time : hours[0] });
   }
 
   return (
-    <section
-      className={styles.card}
-      data-testid="newsletter-send-panel"
-      data-anim="stagger"
-    >
-      <p className={styles.cardLabel}>Cet envoi</p>
-
-      <div className={styles.field}>
-        <label className={styles.fieldLabel} htmlFor="newsletter-subject">
-          Objet
-        </label>
+    <section data-testid="newsletter-send-panel">
+      <div className={admin.f}>
+        <label htmlFor="newsletter-subject">Objet</label>
         <input
           id="newsletter-subject"
-          className={styles.input}
+          className={site.field}
           value={subject}
-          onChange={(event) => onSubjectChange(event.target.value)}
+          placeholder="Les longues soirées"
+          onChange={(event) => onSubject(event.target.value)}
         />
       </div>
+      <p>
+        <b className={admin.ink}>{readers}</b>{' '}
+        <span className={site.small}>
+          {stats.monthDelta > 0 ? '+' : stats.monthDelta < 0 ? '−' : ''}
+          {frNumber(Math.abs(stats.monthDelta))} en 30 jours
+        </span>
+      </p>
 
-      <div className={styles.field}>
-        <span className={styles.fieldLabel}>Source du contenu</span>
-        <AdminSelect
-          label="Source du contenu"
-          value={sourceId}
-          options={sources}
-          onChange={onSourceChange}
-          className={styles.sourceSelect}
-          data-testid="newsletter-source"
-        />
-      </div>
-
-      <div className={`${styles.row} ${styles.rowDivided}`}>
-        <span>Destinataires</span>
-        <span className={styles.rowValueStrong}>{frNumber(recipientCount)} abonnés</span>
-      </div>
+      {slot ? (
+        <>
+          <div className={styles.when}>
+            <div className={admin.f}>
+              <span className={admin.lab}>Jour</span>
+              <Menu
+                label="Jour"
+                options={withCurrent(departureDays(), slot.date).map((id) => ({
+                  id,
+                  label: departureDay(id),
+                }))}
+                value={slot.date}
+                onChange={changeDay}
+              />
+            </div>
+            <div className={admin.f}>
+              <span className={admin.lab}>Heure</span>
+              <Menu
+                label="Heure"
+                options={withCurrent(hoursOn(slot.date), slot.time).map((id) => ({
+                  id,
+                  label: hourLabel(id),
+                }))}
+                value={slot.time}
+                onChange={(time) => setSlot({ ...slot, time })}
+                end
+              />
+            </div>
+          </div>
+          {book.error && !book.pending && (
+            <p className={site.err} role="alert">
+              Le départ n’est pas programmé. Réessayez.
+            </p>
+          )}
+          <button
+            type="button"
+            className={`${site.btn} ${admin.wide}`}
+            disabled={book.pending || !ready}
+            onClick={() => void schedule(slot, 'Départ programmé.')}
+          >
+            {book.pending ? 'Enregistrement…' : 'Programmer'}
+          </button>
+          <button
+            type="button"
+            className={`${site.btn} ${site.btnLine} ${admin.wide}`}
+            onClick={() => {
+              setSlot(undefined);
+              book.reset();
+            }}
+          >
+            Annuler
+          </button>
+        </>
+      ) : booked && departure ? (
+        <>
+          <p>
+            Départ <b className={admin.ink}>{slotLabel(departure)}</b>
+          </p>
+          {/* The subject leaves with the booking: a new one has to be booked again. */}
+          {subject.trim() !== booked.subject && ready && (
+            <button
+              type="button"
+              className={`${site.btn} ${admin.wide}`}
+              disabled={book.pending}
+              onClick={() => void schedule(departure, 'Objet enregistré.')}
+            >
+              {book.pending ? 'Enregistrement…' : 'Enregistrer l’objet'}
+            </button>
+          )}
+          <button
+            type="button"
+            className={`${site.btn} ${site.btnLine} ${admin.wide}`}
+            onClick={() => setSlot(departure)}
+          >
+            Modifier
+          </button>
+          <button
+            type="button"
+            className={`${admin.link} ${admin.centred}`}
+            disabled={cancel.pending}
+            onClick={() => void unbook()}
+          >
+            Annuler le départ
+          </button>
+          {cancel.error && !cancel.pending && (
+            <p className={site.err} role="alert">
+              Le départ n’est pas annulé. Réessayez.
+            </p>
+          )}
+        </>
+      ) : (
+        <>
+          <button
+            type="button"
+            className={`${site.btn} ${admin.wide}`}
+            disabled={send.pending || !ready}
+            onClick={askSend}
+          >
+            {send.pending ? 'Envoi…' : 'Envoyer'}
+          </button>
+          <button
+            type="button"
+            className={`${site.btn} ${site.btnLine} ${admin.wide}`}
+            disabled={send.pending || !ready}
+            onClick={() => setSlot(proposedSlot())}
+          >
+            Programmer
+          </button>
+          {send.error && !send.pending && (
+            <p className={site.err} role="alert">
+              Le courrier n’est pas parti. Réessayez.
+            </p>
+          )}
+        </>
+      )}
 
       <button
         type="button"
-        className={styles.sendButton}
-        onClick={onSend}
-        disabled={sent || sendPending}
+        className={`${admin.link} ${admin.centred}`}
+        disabled={test.pending || !ready}
+        onClick={() => void sendTest()}
       >
-        {sent ? 'Envoyé' : sendPending ? 'Envoi…' : 'Envoyer maintenant'}
+        {test.pending ? 'Envoi du test…' : 'M’envoyer un test'}
       </button>
-      {sendError && (
-        <p className={styles.actionError} role="alert">
-          {sendError}
-        </p>
-      )}
-
-      <div className={styles.secondaryActions}>
-        <button
-          type="button"
-          className={
-            openForm === 'test'
-              ? `${styles.secondaryButton} ${styles.secondaryButtonOpen}`
-              : styles.secondaryButton
-          }
-          aria-expanded={openForm === 'test'}
-          onClick={() => toggle('test')}
-          disabled={sent}
-        >
-          M'envoyer un test
-        </button>
-        <button
-          type="button"
-          className={
-            openForm === 'schedule'
-              ? `${styles.secondaryButton} ${styles.secondaryButtonOpen}`
-              : styles.secondaryButton
-          }
-          aria-expanded={openForm === 'schedule'}
-          onClick={() => toggle('schedule')}
-          disabled={sent}
-        >
-          Programmer
-        </button>
-      </div>
-
-      {openForm === 'test' && (
-        <div className={styles.actionForm} data-testid="newsletter-test-form">
-          <label className={styles.fieldLabel} htmlFor="newsletter-test-email">
-            Adresse de test
-          </label>
-          <input
-            id="newsletter-test-email"
-            type="email"
-            className={styles.input}
-            value={testEmail}
-            onChange={(event) => {
-              setTestEmail(event.target.value);
-              setTestFormatError(undefined);
-            }}
-            aria-invalid={testFormatError !== undefined || !testError}
-            aria-describedby={testFormatError || testError ? 'newsletter-test-error' : undefined}
-          />
-          {(testFormatError || testError) && (
-            <p id="newsletter-test-error" className={styles.actionError} role="alert">
-              {testFormatError ?? testError}
-            </p>
-          )}
-          <div className={styles.actionFormActions}>
-            <button
-              type="button"
-              className={styles.actionConfirm}
-              onClick={submitTest}
-              disabled={testPending}
-            >
-              {testPending ? 'Envoi…' : 'Envoyer le test'}
-            </button>
-            <button
-              type="button"
-              className={styles.actionCancel}
-              onClick={() => toggle('test')}
-            >
-              Annuler
-            </button>
-          </div>
-        </div>
-      )}
-
-      {openForm === 'schedule' && (
-        <div className={styles.actionForm} data-testid="newsletter-schedule-form">
-          <div className={styles.slotFields}>
-            <div>
-              <label className={styles.fieldLabel} htmlFor="newsletter-schedule-date">
-                Date
-              </label>
-              <input
-                id="newsletter-schedule-date"
-                type="date"
-                className={styles.input}
-                value={date}
-                onChange={(event) => setDate(event.target.value)}
-              />
-            </div>
-            <div>
-              <label className={styles.fieldLabel} htmlFor="newsletter-schedule-time">
-                Heure
-              </label>
-              <input
-                id="newsletter-schedule-time"
-                type="time"
-                className={styles.input}
-                value={time}
-                onChange={(event) => setTime(event.target.value)}
-              />
-            </div>
-          </div>
-          {/* The confirmation the editor reads before committing — the slot in
-              full French, not the two raw fields above. Heure de Paris. */}
-          <p className={styles.actionConfirmCopy}>
-            L'envoi partira le {slotLabel({ date, time })} (heure de Paris) aux{' '}
-            {frNumber(recipientCount)} abonnés.
-          </p>
-          {scheduleError && (
-            <p className={styles.actionError} role="alert">
-              {scheduleError}
-            </p>
-          )}
-          <div className={styles.actionFormActions}>
-            <button
-              type="button"
-              className={styles.actionConfirm}
-              onClick={submitSchedule}
-              disabled={schedulePending}
-            >
-              {schedulePending ? 'Envoi…' : 'Confirmer'}
-            </button>
-            <button
-              type="button"
-              className={styles.actionCancel}
-              onClick={() => toggle('schedule')}
-            >
-              Annuler
-            </button>
-          </div>
-        </div>
-      )}
-
-      {testSentTo && (
-        <p className={styles.actionNote} role="status">
-          Test envoyé à {testSentTo}.
-        </p>
-      )}
-
-      {schedule && !sent && (
-        <p className={styles.actionNote} role="status">
-          Programmé pour le {instantLabel(schedule.scheduledAt)}.{' '}
-          <button type="button" className={styles.actionUndo} onClick={onCancelSchedule}>
-            Annuler
-          </button>
+      {test.error && !test.pending && (
+        <p className={site.err} role="alert">
+          Le test n’est pas parti. Réessayez.
         </p>
       )}
     </section>

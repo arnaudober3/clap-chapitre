@@ -23,24 +23,47 @@ function renderAt(path: string) {
 describe('SC-5 routing', () => {
   // The seed publishes one film and one livre; the other two media hold nothing,
   // which is a state the route has to render just as well.
-  const cases: Array<[string, string | null]> = [
-    ['/films', 'Un dernier été'],
-    ['/livres', 'L’année de la pluie'],
-    ['/series', null],
-    ['/docs', null],
+  const cases: Array<[string, string, string | null]> = [
+    ['/films', 'Films', 'Un dernier été'],
+    ['/livres', 'Livres', 'L’année de la pluie'],
+    ['/series', 'Séries', null],
+    ['/docs', 'Documentaires', null],
   ];
 
-  it.each(cases)('renders the feed for %s inside the Layout', async (path, hero) => {
+  it.each(cases)('renders the list for %s inside the Layout', async (path, heading, avisTitle) => {
     renderAt(path);
-    // Layout chrome present (brand "et"), plus the page's own content.
     expect(screen.getAllByText('et').length).toBeGreaterThan(0);
-    if (hero) {
-      expect(await screen.findByRole('heading', { name: hero })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: heading })).toBeInTheDocument();
+    if (avisTitle) {
+      expect(await screen.findByRole('heading', { name: avisTitle })).toBeInTheDocument();
     } else {
-      expect(
-        await screen.findByText('Aucun avis pour ce médium pour l’instant.'),
-      ).toBeInTheDocument();
+      expect(await screen.findByTestId('page-empty')).toBeInTheDocument();
     }
+  });
+
+  it('renders the home page at /, with nothing selected in the menu', async () => {
+    renderAt('/');
+    expect(await screen.findByTestId('home-hero')).toBeInTheDocument();
+    const menu = screen.getByRole('navigation', { name: 'Menu' });
+    expect(menu.querySelector('[aria-current]')).toBeNull();
+  });
+
+  // Addresses the site used to have, still in links and in search results.
+  it.each([
+    ['/archives', 'medium-list-page'],
+    ['/archives/livres', 'medium-list-page'],
+    ['/coups-de-coeur/archives', 'bilan-culturel-page'],
+    ['/me-suivre', 'a-propos-page'],
+  ])('leads %s to the page that took over', (path, testId) => {
+    renderAt(path);
+    const page = screen.getByTestId(testId);
+    expect(page).toBeInTheDocument();
+    if (path === '/archives/livres') expect(page).toHaveAttribute('data-medium', 'livre');
+  });
+
+  it('answers 404 to an archive that never existed', () => {
+    renderAt('/archives/disques');
+    expect(screen.getByTestId('not-found-page')).toBeInTheDocument();
   });
 
   it('renders the article page inside the Layout for /article/:id', async () => {
@@ -59,72 +82,25 @@ describe('SC-5 routing', () => {
   it('renders the not-found state for an unknown /article/:id', async () => {
     renderAt('/article/42');
     const page = screen.getByTestId('article-page');
-    expect(await within(page).findByText(/n’existe pas/)).toBeInTheDocument();
-    expect(within(page).queryByRole('heading', { level: 1 })).toBeNull();
+    expect(await within(page).findByText('Ce chapitre reste à écrire')).toBeInTheDocument();
   });
 
   it('renders the Coups de cœur page inside the Layout for /coups-de-coeur', async () => {
     renderAt('/coups-de-coeur');
-    // Layout chrome present (brand "et"), plus the real design-2a page. Per the
-    // design, "Coups de cœur" is an eyebrow (not a heading) — the H1 is the month.
     expect(screen.getAllByText('et').length).toBeGreaterThan(0);
     const page = screen.getByTestId('bilan-culturel-page');
-    // "Coups de cœur" also appears as a nav link in the Layout — scope to the page eyebrow.
     expect(await within(page).findByText('Coups de cœur')).toBeInTheDocument();
-  });
-
-  it('renders the AvisArchives archive inside the Layout for /archives', async () => {
-    renderAt('/archives');
-    expect(screen.getAllByText('et').length).toBeGreaterThan(0);
-    const page = screen.getByTestId('avis-archives-page');
-    expect(
-      within(page).getByRole('heading', { level: 1, name: 'Tous les avis' }),
-    ).toBeInTheDocument();
-  });
-
-  it('renders the BilanCulturelArchives page inside the Layout for /coups-de-coeur/archives', async () => {
-    renderAt('/coups-de-coeur/archives');
-    // Layout chrome present (brand "et"), plus the real design-2b page. Per the
-    // design, "Coups de cœur" is an eyebrow — the H1 is "Tous les coups de cœur".
-    expect(screen.getAllByText('et').length).toBeGreaterThan(0);
-    const page = screen.getByTestId('bilan-culturel-archives-page');
-    expect(
-      within(page).getByRole('heading', { level: 1, name: 'Tous les coups de cœur' }),
-    ).toBeInTheDocument();
   });
 
   it('renders the À propos page inside the Layout for /a-propos', async () => {
     renderAt('/a-propos');
-    // Layout chrome present (brand "et"), plus the real design-3b page. Per the
-    // design, "À propos" is an eyebrow (and a nav link) — the H1 is the greeting.
     expect(screen.getAllByText('et').length).toBeGreaterThan(0);
     // Queried after the wait: the page replaces its loading shell wholesale.
-    await screen.findByTestId('a-propos-hero');
+    await screen.findByTestId('a-propos-portrait');
     const page = screen.getByTestId('a-propos-page');
-    expect(within(page).getByText('À propos')).toBeInTheDocument();
     expect(
       within(page).getByRole('heading', { level: 1, name: /Marie-Zoé/ }),
     ).toBeInTheDocument();
-  });
-
-  it('renders the Me suivre page inside the Layout for /me-suivre', async () => {
-    renderAt('/me-suivre');
-    // Layout chrome present (brand "et"), plus the real design-3c page. Per the
-    // design, "Me suivre" is an eyebrow (and a nav link) — the H1 is the title.
-    expect(screen.getAllByText('et').length).toBeGreaterThan(0);
-    const page = screen.getByTestId('me-suivre-page');
-    expect(await within(page).findByText('Me suivre')).toBeInTheDocument();
-    expect(
-      within(page).getByRole('heading', { level: 1, name: 'On garde le contact' }),
-    ).toBeInTheDocument();
-  });
-
-  it('redirects / to /films with the Films nav item active', async () => {
-    renderAt('/');
-    // The rail and the mobile medium tab strip both render a "Films" link, so
-    // assert that at least one of them carries the active state.
-    const filmsLinks = screen.getAllByRole('link', { name: 'Films' });
-    expect(filmsLinks.some((link) => link.getAttribute('aria-current') === 'page')).toBe(true);
   });
 
   it('renders NotFound for an unknown route', async () => {
@@ -134,12 +110,7 @@ describe('SC-5 routing', () => {
       within(page).getByRole('heading', { name: /Ce chapitre reste à écrire/ }),
     ).toBeInTheDocument();
     expect(
-      within(page).getByRole('link', { name: /Retour à l'accueil/ }),
+      within(page).getByRole('link', { name: 'Voir les derniers articles' }),
     ).toBeInTheDocument();
-  });
-
-  it('marks the Home page with the "livre" medium on /livres', async () => {
-    renderAt('/livres');
-    expect(screen.getByTestId('home-page')).toHaveAttribute('data-medium', 'livre');
   });
 });

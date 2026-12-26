@@ -54,40 +54,29 @@ export const onRequestPut: Handler = async ({ request, env }) => {
       .first<{ portrait_image: string }>();
 
     const columns = ['id', ...COLUMNS];
-    await db.batch([
-      db
-        .prepare(
-          `INSERT OR REPLACE INTO page_apropos (${columns.join(', ')})
-           VALUES (${columns.map(() => '?').join(', ')})`,
-        )
-        .bind(
-          1,
-          input.eyebrow,
-          input.greeting,
-          input.name,
-          input.intro,
-          input.portraitImage,
-          input.bio,
-          input.bioEmphasis,
-          input.quote,
-          input.statsTitle,
-          input.followTitle,
-          input.followCopy,
-          input.followCta,
-          input.followTo,
-          now(),
-        ),
-      // Cleared and rewritten, like every ordered table here — `position` is the
-      // primary key, so renumbering in place would collide. `reorder` is not
-      // used: it scopes the deletion to an owner column, and this table has none
-      // (the page is a singleton, the whole table belongs to it).
-      db.prepare('DELETE FROM apropos_stats'),
-      ...input.stats.map((stat, index) =>
-        db
-          .prepare('INSERT INTO apropos_stats (position, label, value) VALUES (?, ?, ?)')
-          .bind(index, stat.label, stat.value),
-      ),
-    ]);
+    await db
+      .prepare(
+        `INSERT OR REPLACE INTO page_apropos (${columns.join(', ')})
+         VALUES (${columns.map(() => '?').join(', ')})`,
+      )
+      .bind(
+        1,
+        input.eyebrow,
+        input.greeting,
+        input.name,
+        input.intro,
+        input.portraitImage,
+        input.bio,
+        input.bioEmphasis,
+        input.quote,
+        input.statsTitle,
+        input.followTitle,
+        input.followCopy,
+        input.followCta,
+        input.followTo,
+        now(),
+      )
+      .run();
 
     try {
       await forget(db, requireBucket(env), existing?.portrait_image, input.portraitImage);

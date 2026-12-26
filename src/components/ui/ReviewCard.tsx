@@ -1,49 +1,38 @@
+import type { PublishedArticle } from '../../../shared/content';
+import { factsLine } from '../../format';
+import { MEDIUM_LABEL } from '../../media';
 import { accrocheOf } from '../../sections';
-import { Link } from 'react-router-dom';
-import { coverStyle } from '../../api/mutations';
-import type { Article } from '../../../shared/content';
-import { MEDIUM_ACCENT, MEDIUM_LABEL } from '../../media';
-import styles from './ReviewCard.module.css';
+import ArticleLink from './ArticleLink';
+import Cover from './Cover';
+import styles from './site.module.css';
 
-/**
- * Shared Salon review card for a single avis: a gradient cover with the title
- * overlaid, a colored medium label, the serif title, the Accroche and the
- * like/comment meta. Links to the avis (`/article/:id`). Self-contained and
- * responsive (horizontal on mobile, cover-on-top at the lg breakpoint) so both
- * the Home feed and the /avis archive render an identical card. Page-agnostic:
- * takes only an Article + optional className/testid.
- */
-export default function ReviewCard({
-  item,
-  className,
-  'data-testid': testId,
-}: {
-  item: Article;
-  className?: string;
-  'data-testid'?: string;
-}) {
+export interface ReviewCardProps {
+  item: PublishedArticle;
+  /**
+   * What the card adds to the title and the Accroche: its medium where media are
+   * mixed, its facts ("Drame · 1 h 47 · 2025") on the page of a single medium.
+   */
+  detail: 'medium' | 'facts';
+  /** 3 under a section's own heading. */
+  headingLevel?: 2 | 3;
+}
+
+/** One avis as a poster card, linking to its page. */
+export default function ReviewCard({ item, detail, headingLevel = 2 }: ReviewCardProps) {
+  const Heading = `h${headingLevel}` as 'h2' | 'h3';
   return (
-    <Link
-      to={`/article/${item.id}`}
-      className={className ? `${styles.card} ${className}` : styles.card}
-      data-testid={testId ?? 'review-card'}
-    >
-      <div className={styles.cardCover} style={coverStyle(item.cover)}>
-        <span className={styles.cardCoverTitle}>{item.title}</span>
-      </div>
-      <div className={styles.cardBody}>
-        <span
-          className={styles.cardMedium}
-          style={{ color: MEDIUM_ACCENT[item.medium] }}
-        >
+    <ArticleLink article={item} className={styles.card} data-testid="review-card">
+      <Cover cover={item.cover} />
+      {detail === 'medium' && (
+        <span className={`${styles.small} ${styles.med} ${styles.cardMedium}`}>
           {MEDIUM_LABEL[item.medium]}
         </span>
-        <h3 className={styles.cardTitle}>{item.title}</h3>
-        <p className={styles.cardExcerpt}>{accrocheOf(item)}</p>
-        <p className={styles.cardMeta}>
-          ♡ {item.likes} · {item.comments} commentaires
-        </p>
-      </div>
-    </Link>
+      )}
+      <Heading className={styles.cardTitle}>{item.title}</Heading>
+      <p className={styles.cardText}>{accrocheOf(item)}</p>
+      {detail === 'facts' && item.genreMeta && (
+        <span className={styles.small}>{factsLine(item.genreMeta)}</span>
+      )}
+    </ArticleLink>
   );
 }

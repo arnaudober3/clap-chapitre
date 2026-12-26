@@ -87,9 +87,18 @@ describe('WR-6 the queue', () => {
       // The queue mixes every thread, so "on which page" is the first thing a
       // moderator needs.
       targetTitle: 'Un dernier été',
-      isReply: false,
+      canReply: true,
     });
     expect(payload.pending).toBe(1);
+  });
+
+  it('shows Marie-Zoé’s answer under its comment, not as a message of its own', async () => {
+    const { items } = await (await admin('/api/admin/comments?status=approved', 'GET')).json();
+    expect(items.map((item: { id: string }) => item.id).sort()).toEqual(['c-article-1', 'c-bilan-1']);
+    expect(items.find((item: { id: string }) => item.id === 'c-article-1')).toMatchObject({
+      reply: 'Merci Camille.',
+      canReply: false,
+    });
   });
 
   it('counts the whole backlog whatever the filter, so the badge does not move', async () => {

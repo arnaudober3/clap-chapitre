@@ -1,121 +1,119 @@
-import { useState } from 'react';
+import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import BilansToolbar from './BilansToolbar';
-import BilanRow from './BilanRow';
-import CurrentBilanCard from './CurrentBilanCard';
-import { Pagination } from '../../components/ui';
-import { useAdminPageKicker } from '../../components/layout/adminPageMeta';
-import { useAdminBilans } from '../../api/admin';
-import { DEFAULT_BILAN_QUERY, type BilanQuery } from '../../content/query';
-import { PageError, PageLoading } from '../../components/ui';
-import { monthName } from '../../format';
-import type { PublishedBilan } from '../../../shared/content';
-import styles from './AdminBilans.module.css';
+import { useAdminBilans, type AdminBilanItem } from '../../api/admin';
+import { onContentChanged } from '../../api/adminEvents';
+import { Cover, FailedNote, Loading, SiteIcon, Skeleton } from '../../components/ui';
+import { frNumber, monthName } from '../../format';
+import { instantDay } from '../../newsletter';
+import site from '../../components/ui/site.module.css';
+import admin from '../../components/ui/admin.module.css';
 
-/**
- * Admin "Coups de cœur" listing (design 9a desktop → 9b mobile). Bilans are
- * monthly, so the month in progress gets a card of its own above a listing of
- * the published months — it is the thing the editor comes back to, and a card
- * tells it apart at a glance where a table row would not.
- *
- * The search, the sort and the paging happen in SQL. The month in progress
- * comes back beside the rows rather than among them, so a search never hides
- * it — it is not one result among fourteen, it is the thing being written.
- */
+/** Newest year first, each with its months in the order they came. */
+function byYear(items: AdminBilanItem[]): Array<[number, AdminBilanItem[]]> {
+  const years = new Map<number, AdminBilanItem[]>();
+  for (const item of items) years.set(item.year, [...(years.get(item.year) ?? []), item]);
+  return [...years];
+}
+
 export default function AdminBilansPage() {
-  const [query, setQuery] = useState<BilanQuery>(DEFAULT_BILAN_QUERY);
-  const [page, setPage] = useState(1);
-  const { data, status, reload } = useAdminBilans(query, page);
-
-  const counts = data?.catalogue ?? { published: 0, drafts: 0, since: undefined };
-  const draft = data?.draft;
-  // A bilan covers a month, and a month is only written once: while one is in
-  // progress there is nothing to start, so the page offers no way to — the card
-  // above the listing already leads back to it. Nor is there once last month has
-  // its bilan: the next one opens when this month is over.
-  const canCreate = draft === undefined && data?.next !== undefined;
-  // "depuis mai 2025" — the endpoint sends figures, the French is built here.
-  const since = counts.since
-    ? `${monthName(counts.since.month).toLowerCase()} ${counts.since.year}`
-    : '—';
-  const subtitle = `${counts.published} mois publiés · depuis ${since}`;
-  // On mobile the shell's top bar carries this line instead (design 9b), where
-  // the backlog matters more than the start date.
-  useAdminPageKicker(`${counts.published} publiés · ${counts.drafts} en cours`);
-
-  // The listing only ever holds published months; the endpoint filters on it.
-  const rows = (data?.items ?? []) as PublishedBilan[];
-  const total = data?.total ?? 0;
-  const perPage = data?.perPage ?? 1;
-  const pageCount = Math.max(1, Math.ceil(total / perPage));
-  const currentPage = Math.min(page, pageCount);
-
-  function updateQuery(patch: Partial<BilanQuery>) {
-    setQuery((previous) => ({ ...previous, ...patch }));
-    setPage(1);
-  }
+  const { data, status, reload } = useAdminBilans();
+  useEffect(() => onContentChanged(reload), [reload]);
+  const next = data?.next;
 
   return (
-    <section className={styles.page} data-testid="admin-bilans-page" data-anim="stagger">
-      <div className={styles.header}>
-        <div>
-          <h1 className={styles.title}>Coups de cœur</h1>
-          <p className={styles.subtitle}>{subtitle}</p>
-        </div>
-        {canCreate && (
-          <Link to="/admin/coups-de-coeur/nouveau" className={styles.newButton}>
-            <span className={styles.newButtonPlus} aria-hidden="true">
-              +
-            </span>
-            Nouveaux coups de cœur
+    <div className={site.enter} data-testid="admin-bilans-page">
+      <div className={admin.phead}>
+        <h1 className={`${site.h1} ${site.mid}`}>Coups de cœur</h1>
+        {next && (
+          <Link to="/admin/coups-de-coeur/nouveau" className={site.btn}>
+            <SiteIcon name="plus" size={20} />
+            Préparer {monthName(next.month).toLowerCase()} {next.year}
           </Link>
         )}
       </div>
 
-      {draft && <CurrentBilanCard bilan={draft} />}
-
-      <BilansToolbar query={query} onChange={updateQuery} />
-
-      {status === 'loading' && <PageLoading />}
-      {status === 'error' && <PageError onRetry={reload} />}
-
-      {status === 'ready' && (rows.length === 0 ? (
-        <p className={styles.empty}>Aucun mois ne correspond à cette recherche.</p>
+      {status === 'error' ? (
+        <FailedNote text="Les mois n’ont pas pu se charger." onRetry={reload} />
+      ) : !data ? (
+        <Loading className={`${admin.lines} ${admin.months}`}>
+          {Array.from({ length: 6 }, (_, index) => (
+            <div key={index} className={`${admin.tr} ${admin.ghost} ${admin.ghostMonth}`}>
+              <Skeleton width="90px" height={18} />
+              <Skeleton width="120px" height={50} />
+              <div className={admin.hide}>
+                <Skeleton width="130px" height={13} />
+              </div>
+            </div>
+          ))}
+        </Loading>
+      ) : data.items.length === 0 ? (
+        <div className={site.note}>
+          <p className={site.lead}>Aucun mois publié pour l’instant.</p>
+        </div>
       ) : (
-        <>
-          <div className={styles.tableHead} aria-hidden="true">
-            <span>Mois</span>
-            <span>Œuvres</span>
-            <span>Publié le</span>
-            <span className={styles.headRight}>Vues</span>
-            <span className={styles.headRight}>♥</span>
-            <span className={styles.headRight}>Statut</span>
-          </div>
-          <ul
-            className={styles.rows}
-            data-testid="admin-bilans-rows"
-            data-anim="stagger"
-          >
-            {rows.map((bilan) => (
-              <BilanRow key={bilan.id} bilan={bilan} />
-            ))}
-          </ul>
-          <Pagination
-            page={currentPage}
-            pageCount={pageCount}
-            shown={rows.length}
-            total={total}
-            noun="mois"
-            onPageChange={setPage}
-          />
-        </>
-      ))}
-
-      {canCreate && (
-        <Link to="/admin/coups-de-coeur/nouveau" className={styles.fab} aria-label="Nouveaux coups de cœur">
-          +
-        </Link>
+        byYear(data.items).map(([year, months], index) => (
+          <section key={year} className={admin.year}>
+            <h2 className={site.h2}>{year}</h2>
+            <div className={`${admin.table} ${admin.months}`}>
+              {index === 0 && (
+                <div className={`${admin.thead} ${site.small}`} aria-hidden="true">
+                  <span>Mois</span>
+                  <span>Choix</span>
+                  <span>Courrier</span>
+                  <span className={admin.right}>Vues</span>
+                  <span className={admin.right}>J’aime</span>
+                </div>
+              )}
+              <div className={admin.lines}>
+                {months.map((month) => (
+                  <MonthRow key={month.id} month={month} />
+                ))}
+              </div>
+            </div>
+          </section>
+        ))
       )}
-    </section>
+    </div>
   );
+}
+
+function MonthRow({ month }: { month: AdminBilanItem }) {
+  const live = month.status === 'published';
+  return (
+    <Link to={`/admin/coups-de-coeur/${month.id}`} className={admin.tr} data-testid="bilan-row">
+      <span className={admin.ttl}>{month.monthLabel}</span>
+      <span className={admin.stack}>
+        {month.covers.map((cover, index) => (
+          <Cover key={index} cover={cover} />
+        ))}
+      </span>
+      <span className={site.small}>
+        <MailState month={month} />
+      </span>
+      <span className={live ? admin.num : `${admin.num} ${admin.hide}`}>
+        {live && (
+          <>
+            {frNumber(month.views)}
+            <span className={admin.k}>&nbsp;{month.views === 1 ? 'vue' : 'vues'}</span>
+          </>
+        )}
+      </span>
+      <span className={`${admin.num} ${admin.hide}`}>{live && frNumber(month.likes)}</span>
+    </Link>
+  );
+}
+
+function MailState({ month }: { month: AdminBilanItem }) {
+  const { mail } = month;
+  if (mail && 'sentAt' in mail) {
+    return (
+      <>
+        <span className={admin.k}>Envoyé le</span>
+        {instantDay(mail.sentAt)}
+      </>
+    );
+  }
+  if (month.status === 'draft') return <span className={admin.pill}>Brouillon</span>;
+  if (mail) return <>Départ le {instantDay(mail.scheduledAt)}</>;
+  return <span className={admin.pill}>À envoyer</span>;
 }

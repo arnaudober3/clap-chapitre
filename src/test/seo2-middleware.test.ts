@@ -113,14 +113,23 @@ describe('SEO-2 addresses from when the section was "Bilan culturel"', () => {
   it('redirects them for good, query and archives included', async () => {
     for (const [from, to] of [
       ['https://clapchapitre.com/bilan-culturel?mois=2026-07', 'https://clapchapitre.com/coups-de-coeur?mois=2026-07'],
-      ['https://abc.clap-chapitre.pages.dev/bilan-culturel/archives', 'https://abc.clap-chapitre.pages.dev/coups-de-coeur/archives'],
+      ['https://abc.clap-chapitre.pages.dev/bilan-culturel/archives', 'https://abc.clap-chapitre.pages.dev/coups-de-coeur'],
       // One hop, not two.
       ['https://www.clapchapitre.com/bilan-culturel', 'https://clapchapitre.com/coups-de-coeur'],
+      // The pages that are gone, each to the one that took over.
+      ['https://clapchapitre.com/archives', 'https://clapchapitre.com/films'],
+      ['https://clapchapitre.com/archives/livres', 'https://clapchapitre.com/livres'],
+      ['https://www.clapchapitre.com/archives/series/', 'https://clapchapitre.com/series'],
+      ['https://clapchapitre.com/coups-de-coeur/archives', 'https://clapchapitre.com/coups-de-coeur'],
+      ['https://clapchapitre.com/me-suivre', 'https://clapchapitre.com/a-propos'],
     ]) {
       const res = await at(from);
       expect(res.status).toBe(301);
       expect(res.headers.get('location')).toBe(to);
     }
     expect(await at('https://clapchapitre.com/bilan-culturels')).toBe(SENTINEL);
+    // Never existed: the site answers with its own 404.
+    expect(await at('https://clapchapitre.com/archives/disques')).toBe(SENTINEL);
+    expect(await at('https://clapchapitre.com/admin/me-suivre')).toBe(SENTINEL);
   });
 });

@@ -1,168 +1,122 @@
-import { beforeEach, describe, it, expect } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
-import AdminArticlesPage from '../pages/AdminArticles';
+/** The articles' listing: what a row says, and what the toolbar asks the server. */
+import { beforeEach, describe, expect, it } from 'vitest';
+import { screen, waitFor, within } from '@testing-library/react';
 import { SEED } from './fixtures';
 import { useTestDb } from './api-server';
+import { openAdmin } from './openAdmin';
 
-/**
- * The listing pages seven rows at a time, so the catalogue has to be bigger than
- * a page for any of this to mean anything. The seed's three avis are topped up
- * with eleven filler ones — enough for two full pages and a short third.
- */
-const PAGE_SIZE = 7;
 const FILLER = Array.from({ length: 11 }, (_, index) => {
   const day = String(index + 1).padStart(2, '0');
-  return `('avis-${index}','Avis numéro ${index}','film','Résumé.','grad','Marie-Zoé','published','2026-06-${day}',${index},${index * 10})`;
+  return `('avis-${index}','Numéro ${index}','film','Résumé.','','Marie-Zoé','published','2026-06-${day}',${index},${index})`;
 }).join(',\n');
 
 const CATALOGUE = `${SEED}
 INSERT INTO articles (id,title,medium,excerpt,cover,author,status,published_at,likes,views)
-VALUES
-${FILLER};
+VALUES ${FILLER};
+INSERT INTO article_sections (article_id, kind, excerpt, body, status, published_at) VALUES
+  ('un-dernier-ete', 'opinion', 'A', 'Texte.', 'published', '2026-07-20'),
+  ('l-annee-de-la-pluie', 'resume', 'A', 'Texte.', 'draft', NULL);
 `;
-
-/** Two published avis in the seed, eleven fillers, one draft. */
 const TOTAL = 14;
-const DRAFTS = 1;
 
-function renderPage() {
-  return render(
-    <MemoryRouter>
-      <AdminArticlesPage />
-    </MemoryRouter>,
-  );
-}
+const rows = () => screen.findAllByTestId('article-row');
+const row = (title: string) =>
+  screen.getAllByTestId('article-row').find((node) => within(node).queryByText(title))!;
 
-function rows() {
-  return screen.getAllByTestId('admin-article-row');
-}
-
-/** The rows of the current page, once the request has settled. */
-async function loadedRows() {
-  await screen.findAllByTestId('admin-article-row');
-  return rows();
-}
-
-describe('AA-3 AdminArticlesPage', () => {
-  beforeEach(() => {
-    useTestDb(CATALOGUE);
+describe('AA-3 the articles listing', () => {
+  beforeEach(async () => {
+    await useTestDb(CATALOGUE);
   });
 
-  it('heads the page with the catalogue totals and the primary action', async () => {
-    renderPage();
-    expect(screen.getByTestId('admin-articles-page')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Articles');
-    // The totals describe the whole shelf, not the current page.
-    expect(await screen.findByText(`${TOTAL} articles · ${DRAFTS} brouillon`)).toBeInTheDocument();
-    for (const link of screen.getAllByRole('link', { name: 'Nouvel article' })) {
-      expect(link).toHaveAttribute('href', '/admin/articles/nouveau');
-    }
-  });
-
-  it('renders one page of rows, drafts first, each linking to its editor', async () => {
-    renderPage();
-    expect(await loadedRows()).toHaveLength(PAGE_SIZE);
-
-    // Whatever the sort, what is being written comes before what is online.
-    const first = rows()[0];
-    expect(within(first).getByText('Contre-champs')).toBeInTheDocument();
-    expect(within(first).getByRole('link', { name: 'Contre-champs' })).toHaveAttribute(
+  it('opens on eight rows, drafts first, and shows the rest on demand', async () => {
+    const { user } = openAdmin('/admin/articles');
+    expect(await rows()).toHaveLength(8);
+    expect((await rows())[0]).toHaveAttribute('href', '/admin/articles/contre-champs');
+    expect(screen.getByText(`8 sur ${TOTAL}`)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Nouvel article' })).toHaveAttribute(
       'href',
-      '/admin/articles/contre-champs',
+      '/admin/articles/nouveau',
     );
+
+    await user.click(screen.getByRole('button', { name: 'Afficher plus' }));
+    await waitFor(async () => expect(await rows()).toHaveLength(TOTAL));
+    expect(screen.queryByRole('button', { name: 'Afficher plus' })).toBeNull();
   });
 
-  it('shows a draft with its "Modifié…" line, a Brouillon pill and no figures', async () => {
-    renderPage();
-    await loadedRows();
-    const row = rows().find((node) => within(node).queryByText('Contre-champs'))!;
-
-    expect(within(row).getByText('Brouillon')).toBeInTheDocument();
-    expect(within(row).getByText(/^Modifié/)).toBeInTheDocument();
-    // No publication date: the column shows an em dash rather than a blank.
-    expect(within(row).getAllByText('—').length).toBeGreaterThan(0);
+  it('says where each section stands, and gives figures to what is online only', async () => {
+    openAdmin('/admin/articles');
+    await rows();
+    expect(row('Un dernier été')).toHaveTextContent('Film · 18 juillet 2026');
+    expect(within(row('Un dernier été')).getAllByRole('img', { name: 'En ligne' })).toHaveLength(2);
+    expect(within(row('L’année de la pluie')).getByText('Brouillon')).toBeInTheDocument();
+    expect(row('Contre-champs')).not.toHaveTextContent('vues');
+    expect(row('Un dernier été')).toHaveTextContent(/2\s180\svues/);
+    expect(row('Numéro 10')).toHaveTextContent(/10\svues/);
   });
 
-  it('gives every row a single target: the editor', async () => {
-    renderPage();
-    await loadedRows();
-    for (const row of rows()) {
-      const links = within(row).getAllByRole('link');
-      expect(links).toHaveLength(1);
-      expect(links[0].getAttribute('href')).toMatch(/^\/admin\/articles\//);
-    }
-    const published = rows().find((node) => within(node).queryByText('Un dernier été'))!;
-    expect(within(within(published).getByTestId('section-state-critique')).getByText('Publiée')).toBeInTheDocument();
+  it('writes one view in the singular', async () => {
+    await useTestDb(`${SEED} UPDATE articles SET views = 1 WHERE id = 'un-dernier-ete';`);
+    openAdmin('/admin/articles');
+    await rows();
+    expect(row('Un dernier été')).toHaveTextContent(/1\svue(?!s)/);
   });
 
-  it('filters on status, and the count follows', async () => {
-    const user = userEvent.setup();
-    renderPage();
-    await loadedRows();
-
-    await user.click(screen.getByRole('button', { name: /Brouillons/ }));
-    await screen.findByText(`${DRAFTS} article sur ${DRAFTS}`);
-    expect(rows()).toHaveLength(DRAFTS);
+  it('filters on the state, and counts the drafts whatever the filter', async () => {
+    const { user } = openAdmin('/admin/articles');
+    await rows();
+    // Two articles have something unfinished: a whole one, and a résumé.
+    await user.click(await screen.findByRole('button', { name: 'Brouillons 2' }));
+    await waitFor(async () => expect(await rows()).toHaveLength(2));
+    await user.click(screen.getByRole('button', { name: 'En ligne' }));
+    await waitFor(async () => expect(await rows()).toHaveLength(8));
+    expect(screen.queryByText('Contre-champs')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Brouillons 2' })).toBeInTheDocument();
   });
 
-  it('searches by title, accents aside, and falls back to an empty state', async () => {
-    const user = userEvent.setup();
-    renderPage();
-    await loadedRows();
-    const search = screen.getByLabelText('Rechercher un titre');
+  it('filters on the medium and sorts from their menus', async () => {
+    const { user } = openAdmin('/admin/articles');
+    await rows();
+    await user.click(screen.getByRole('button', { name: 'Médium : Médium' }));
+    await user.click(screen.getByRole('button', { name: 'Livres' }));
+    await waitFor(async () => expect(await rows()).toHaveLength(1));
+    expect(screen.getByRole('button', { name: 'Médium : Livres' })).toBeInTheDocument();
 
-    // Unaccented input finds the accented title: the column and the term are
-    // folded the same way, in SQL.
+    await user.click(screen.getByRole('button', { name: 'Tri : Plus récents' }));
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('button', { name: 'Plus vus' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Tri : Plus récents' }));
+    await user.click(screen.getByRole('button', { name: 'Plus vus' }));
+    expect(screen.getByRole('button', { name: 'Tri : Plus vus' })).toBeInTheDocument();
+  });
+
+  it('searches titles, accents aside, and offers a way out of an empty result', async () => {
+    const { user } = openAdmin('/admin/articles');
+    await rows();
+    const search = screen.getByRole('searchbox', { name: 'Chercher un titre' });
     await user.type(search, 'ete');
-    expect(await screen.findByText('Un dernier été')).toBeInTheDocument();
-    expect(rows().length).toBeLessThan(PAGE_SIZE);
+    await waitFor(async () => expect(await rows()).toHaveLength(1));
 
-    await user.clear(search);
     await user.type(search, 'zzz');
-    expect(
-      await screen.findByText('Aucun article ne correspond à cette recherche.'),
-    ).toBeInTheDocument();
-    expect(screen.queryAllByTestId('admin-article-row')).toHaveLength(0);
+    expect(await screen.findByText('Aucun article ne correspond.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Effacer les filtres' }));
+    expect(await rows()).toHaveLength(8);
+    expect(search).toHaveValue('');
+  });
+});
+
+describe('AA-3 the listing without content', () => {
+  it('says so on an empty site', async () => {
+    await useTestDb();
+    openAdmin('/admin/articles');
+    expect(await screen.findByText('Aucun article pour l’instant.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Effacer les filtres' })).toBeNull();
   });
 
-  it('pages through the catalogue and resets to page 1 when a filter changes', async () => {
-    const user = userEvent.setup();
-    renderPage();
-    await loadedRows();
-    const pageCount = Math.ceil(TOTAL / PAGE_SIZE);
-
-    expect(await screen.findByText(`${PAGE_SIZE} articles sur ${TOTAL}`)).toBeInTheDocument();
-    const pager = screen.getByRole('navigation', { name: 'Pagination' });
-    expect(within(pager).getByRole('button', { name: '1' })).toHaveAttribute(
-      'aria-current',
-      'page',
-    );
-    expect(within(pager).getByRole('button', { name: 'Page précédente' })).toBeDisabled();
-
-    const firstTitles = rows().map((row) => within(row).getAllByRole('link')[0].textContent);
-    await user.click(within(pager).getByRole('button', { name: '2' }));
-    await screen.findByText(/articles sur/);
-    const secondTitles = rows().map((row) => within(row).getAllByRole('link')[0].textContent);
-    // A second page, not the first one again — the offset really moved.
-    expect(secondTitles).not.toEqual(firstTitles);
-
-    await user.click(
-      within(screen.getByRole('navigation', { name: 'Pagination' })).getByRole('button', {
-        name: String(pageCount),
-      }),
-    );
-    await screen.findAllByTestId('admin-article-row');
-    expect(rows()).toHaveLength(TOTAL - PAGE_SIZE * (pageCount - 1));
-
-    // Changing a filter sends the listing back to the first page.
-    await user.click(screen.getByRole('button', { name: 'Publiés' }));
-    await screen.findAllByTestId('admin-article-row');
-    expect(
-      within(screen.getByRole('navigation', { name: 'Pagination' })).getByRole('button', {
-        name: '1',
-      }),
-    ).toHaveAttribute('aria-current', 'page');
+  it('offers to try again when it cannot load', async () => {
+    const { user } = openAdmin('/admin/articles'); // no database at all
+    expect(await screen.findByText('Les articles n’ont pas pu se charger.')).toBeInTheDocument();
+    await useTestDb(SEED);
+    await user.click(screen.getByRole('button', { name: 'Réessayer' }));
+    expect(await rows()).toHaveLength(3);
   });
 });

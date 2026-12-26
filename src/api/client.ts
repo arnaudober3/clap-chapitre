@@ -153,6 +153,8 @@ async function request<T>(path: string, options: SendOptions, write?: Write): Pr
       method: write?.method ?? 'GET',
       headers,
       body: payload,
+      // A deletion waits for its "Annuler" to expire: it may be sent as the tab closes.
+      keepalive: write?.method === 'DELETE',
       signal: options.signal,
     });
   } catch (error) {

@@ -1,138 +1,110 @@
-import { beforeEach, describe, it, expect } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
-import AdminDashboardPage from '../pages/AdminDashboard';
+/** The admin's home: what waits, then the audience. */
+import { beforeEach, describe, expect, it } from 'vitest';
+import { screen, waitFor, within } from '@testing-library/react';
 import { SEED } from './fixtures';
 import { useTestDb } from './api-server';
+import { openAdmin } from './openAdmin';
 
-/**
- * The dashboard's figures are all computed now: the palmarès and the drafts
- * list from the content tables (unchanged), and the KPI band and the trend
- * from real audience events — `view_hits`, `share_hits`, `likes.created_at`
- * and `comments.created_at`. This fixture plants exactly enough of each,
- * split between the default period's window (30 days) and the one before
- * it, so the KPI values and their deltas are known numbers rather than
- * whatever the seed happened to contain.
- *
- * `WITH RECURSIVE` generates the bulk counts (18/9/6 current, 6/3/2
- * previous) instead of eighteen near-identical `INSERT` lines each — the
- * exact day offset never matters, only which side of the 30-day boundary a
- * row lands on.
- */
-const DASHBOARD = `${SEED}
-WITH RECURSIVE day(n) AS (SELECT 0 UNION ALL SELECT n + 1 FROM day WHERE n < 17)
-INSERT INTO view_hits (target_type, target_id, viewed_at)
-SELECT CASE n % 3 WHEN 0 THEN 'article' WHEN 1 THEN 'article' ELSE 'bilan' END,
-       CASE n % 3 WHEN 0 THEN 'un-dernier-ete' WHEN 1 THEN 'l-annee-de-la-pluie' ELSE '2026-07' END,
-       datetime('now', '-' || n || ' days')
-  FROM day;
-
-WITH RECURSIVE day(n) AS (SELECT 31 UNION ALL SELECT n + 1 FROM day WHERE n < 36)
-INSERT INTO view_hits (target_type, target_id, viewed_at)
-SELECT 'article', 'un-dernier-ete', datetime('now', '-' || n || ' days')
-  FROM day;
-
-WITH RECURSIVE day(n) AS (SELECT 0 UNION ALL SELECT n + 1 FROM day WHERE n < 8)
-INSERT INTO likes (target_type, target_id, ip_hash, created_at)
-SELECT 'article', 'un-dernier-ete', 'dash-like-' || n, datetime('now', '-' || n || ' days')
-  FROM day;
-
-WITH RECURSIVE day(n) AS (SELECT 40 UNION ALL SELECT n + 1 FROM day WHERE n < 42)
-INSERT INTO likes (target_type, target_id, ip_hash, created_at)
-SELECT 'bilan', '2026-07', 'dash-like-prev-' || n, datetime('now', '-' || n || ' days')
-  FROM day;
-
-WITH RECURSIVE day(n) AS (SELECT 0 UNION ALL SELECT n + 1 FROM day WHERE n < 5)
-INSERT INTO share_hits (target_type, target_id, channel, created_at)
-SELECT 'article', 'un-dernier-ete',
-       CASE n % 3 WHEN 0 THEN 'facebook' WHEN 1 THEN 'x' ELSE 'copy' END,
-       datetime('now', '-' || n || ' days')
-  FROM day;
-
-INSERT INTO share_hits (target_type, target_id, channel, created_at) VALUES
-  ('bilan', '2026-07', 'whatsapp', datetime('now', '-50 days')),
-  ('bilan', '2026-07', 'email', datetime('now', '-52 days'));
-
--- Four approved comments in the current window, two in the previous one, and
--- one pending in the current window that must not be counted either side.
-INSERT INTO comments (id, target_type, target_id, parent_id, author, is_author, body, comment_date, likes, position, status, created_at) VALUES
-  ('c-dash-cur-1', 'article', 'un-dernier-ete', NULL, 'Nadia', 0, 'Un.', '2026-08-05', 0, 2, 'approved', datetime('now', '-1 days')),
-  ('c-dash-cur-2', 'article', 'un-dernier-ete', NULL, 'Omar', 0, 'Deux.', '2026-08-05', 0, 3, 'approved', datetime('now', '-2 days')),
-  ('c-dash-cur-3', 'bilan', '2026-07', NULL, 'Sami', 0, 'Trois.', '2026-08-05', 0, 2, 'approved', datetime('now', '-3 days')),
-  ('c-dash-cur-4', 'bilan', '2026-07', NULL, 'Yara', 0, 'Quatre.', '2026-08-05', 0, 3, 'approved', datetime('now', '-4 days')),
-  ('c-dash-prev-1', 'article', 'l-annee-de-la-pluie', NULL, 'Farid', 0, 'Cinq.', '2026-07-01', 0, 2, 'approved', datetime('now', '-45 days')),
-  ('c-dash-prev-2', 'bilan', '2026-07', NULL, 'Inès', 0, 'Six.', '2026-07-01', 0, 3, 'approved', datetime('now', '-46 days')),
-  ('c-dash-pending', 'article', 'un-dernier-ete', NULL, 'Bot', 0, 'Spam potentiel.', '2026-08-06', 0, 4, 'pending', datetime('now', '-1 days'));
+/** Six views in the last 30 days, two of them in the last 7; three in the 30 before. */
+const EVENTS = `
+INSERT INTO view_hits (target_type, target_id, viewed_at) VALUES
+  ${[1, 2, 10, 12, 15, 25, 31, 40, 50]
+    .map((days) => `('article', 'un-dernier-ete', datetime('now', '-${days} days'))`)
+    .join(',')};
+INSERT INTO comments (id,target_type,target_id,author,is_author,body,likes,position,status,created_at) VALUES
+  ('p1','article','un-dernier-ete','Sacha',0,'A',0,5,'pending','2026-08-02 10:00:00'),
+  ('p2','article','un-dernier-ete','Alix',0,'B',0,6,'pending','2026-08-04 10:00:00');
+INSERT INTO bilans (id,year,month,month_label,title,status) VALUES ('2026-08',2026,8,'Août','T','draft');
+INSERT INTO article_sections (article_id, kind, excerpt, body, status) VALUES
+  ('l-annee-de-la-pluie', 'opinion', 'A', 'Texte.', 'draft');
 `;
 
-beforeEach(async () => {
-  await useTestDb(DASHBOARD);
+const kpi = (label: string) =>
+  screen.getAllByTestId('kpi').find((node) => within(node).queryByText(label))!;
+
+describe('TB-3 what waits', () => {
+  beforeEach(async () => {
+    await useTestDb(SEED + EVENTS);
+  });
+
+  it('lists it by urgency, each on its way to where it is done', async () => {
+    openAdmin('/admin');
+    const todo = within(await screen.findByTestId('todo-list'));
+    const rows = todo.getAllByRole('link');
+    expect(rows.map((row) => row.getAttribute('href'))).toEqual([
+      '/admin/commentaires',
+      '/admin/courrier-du-mois?mois=2026-07',
+      '/admin/coups-de-coeur/2026-08',
+      ...rows.slice(3).map((row) => row.getAttribute('href')),
+    ]);
+    expect(rows[0]).toHaveTextContent('2 commentaires à relire');
+    expect(rows[0]).toHaveTextContent('Le plus ancien attend depuis le 2 août');
+    expect(rows[1]).toHaveTextContent('Courrier de juillet');
+    expect(rows[2]).toHaveTextContent('Août 2026');
+    const drafts = rows.slice(3).map((row) => row.textContent);
+    expect(drafts).toHaveLength(2);
+    expect(drafts.some((text) => /Contre-champs.*Critique en brouillon/.test(text!))).toBe(true);
+    expect(drafts.some((text) => /pluie.*Opinion en brouillon · modifiée/.test(text!))).toBe(true);
+  });
+
+  it('opens an article on the section that waits', async () => {
+    const { user } = openAdmin('/admin');
+    await user.click(await screen.findByRole('link', { name: /Opinion en brouillon/ }));
+    expect(await screen.findByRole('tab', { name: /^Opinion/ })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+  });
+
+  it('puts an e-mail that never left first', async () => {
+    await useTestDb(`${SEED}${EVENTS}
+      INSERT INTO newsletter_sends (id,bilan_id,subject,title,status)
+      VALUES ('x','2026-07','S','T','failed');`);
+    openAdmin('/admin');
+    const [first, ...others] = within(await screen.findByTestId('todo-list')).getAllByRole('link');
+    expect(first).toHaveTextContent('Le courrier de juillet n’est pas parti');
+    expect(others.some((row) => row.textContent?.includes('Courrier de juillet'))).toBe(false);
+  });
 });
 
-function renderPage() {
-  return render(
-    <MemoryRouter initialEntries={['/admin']}>
-      <AdminDashboardPage />
-    </MemoryRouter>,
-  );
-}
+describe('TB-3 the audience', () => {
+  it('counts the period on screen against the one before', async () => {
+    await useTestDb(SEED + EVENTS);
+    const { user } = openAdmin('/admin');
+    await screen.findByTestId('audience');
+    expect(kpi('Vues')).toHaveTextContent(/^6Vues\+100\s%$/);
+    expect(kpi('J’aime')).toHaveTextContent('Autant');
+    expect(screen.getByRole('img', { name: 'Vues par jour, 6 au total' }).children).toHaveLength(30);
 
-/** The stat card for `label`: its value and delta live in the same cell. */
-function statCell(page: HTMLElement, label: string): HTMLElement {
-  return within(page).getByText(label).parentElement as HTMLElement;
-}
+    await user.click(screen.getByRole('button', { name: '7 jours' }));
+    await waitFor(() => expect(kpi('Vues')).toHaveTextContent(/^2Vues/));
+    expect(screen.getByText('Évolution par rapport aux 7 jours précédents')).toBeInTheDocument();
 
-describe('TB-3 dashboard page', () => {
-  it('renders the title, KPIs and primary action', async () => {
-    renderPage();
-    await screen.findByRole('heading', { level: 1, name: 'Tableau de bord' });
-    const page = screen.getByTestId('admin-dashboard-page');
-
-    // 18 view_hits in the last 30 days, 6 in the 30 days before that:
-    // (18 - 6) / 6 = +200%.
-    const views = statCell(page, 'Vues');
-    expect(within(views).getByText('18')).toBeInTheDocument();
-    expect(within(views).getByText('↑200%')).toBeInTheDocument();
-
-    // 9 likes current, 3 previous: (9 - 3) / 3 = +200%.
-    const likes = statCell(page, 'Likes');
-    expect(within(likes).getByText('9')).toBeInTheDocument();
-    expect(within(likes).getByText('↑200%')).toBeInTheDocument();
-
-    // 4 approved comments current, 2 previous — the pending one counts on
-    // neither side: (4 - 2) / 2 = +100%.
-    const comments = statCell(page, 'Commentaires');
-    expect(within(comments).getByText('4')).toBeInTheDocument();
-    expect(within(comments).getByText('↑100%')).toBeInTheDocument();
-
-    // 6 shares current, 2 previous: (6 - 2) / 2 = +200%.
-    const shares = statCell(page, 'Partages');
-    expect(within(shares).getByText('6')).toBeInTheDocument();
-    expect(within(shares).getByText('↑200%')).toBeInTheDocument();
-
-    // The header's primary action carries the visible label (the FAB only has an
-    // aria-label), so match on visible text to target it unambiguously.
-    expect(within(page).getByText('Nouvel article')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: '12 mois' }));
+    const chart = await screen.findByRole('img', { name: 'Vues par mois, 9 au total' });
+    expect(chart.children).toHaveLength(12);
   });
 
-  it('lists every leaderboard publication', async () => {
-    renderPage();
-    await screen.findByText('Palmarès des publications');
-    // Ranked by the stored `views` counter, unaffected by `view_hits`: the
-    // bilan leads, then the two published avis. The draft is not ranked — it
-    // has no audience yet.
-    for (const title of ['Les longues soirées', 'Un dernier été', 'L’année de la pluie']) {
-      expect(screen.getAllByText(title).length).toBeGreaterThan(0);
-    }
+  it('ranks articles and months together, each linking to its own editor', async () => {
+    await useTestDb(SEED + EVENTS);
+    openAdmin('/admin');
+    const audience = within(await screen.findByTestId('audience'));
+    expect(audience.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+      '/admin/coups-de-coeur/2026-07',
+      '/admin/articles/un-dernier-ete',
+      '/admin/articles/l-annee-de-la-pluie',
+    ]);
   });
 
-  it('shows the drafts to finish and the newsletter status', async () => {
-    renderPage();
-    expect(await screen.findByText('À terminer')).toBeInTheDocument();
-    expect(screen.getAllByText('Contre-champs').length).toBeGreaterThan(0);
-    // The newsletter card now reads real figures from the database: no
-    // subscriber has ever been seeded here, so the count is honestly zero.
-    expect(await screen.findByText(/0 abonnés/)).toBeInTheDocument();
-    expect(screen.getByText(/prêt à partir/)).toBeInTheDocument();
+  it('says so while there is nothing to do and nothing to count', async () => {
+    await useTestDb();
+    openAdmin('/admin');
+    expect(
+      await screen.findByText('Rien n’attend. Tout ce qui est écrit est en ligne.'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Les premiers chiffres arriveront avec les premières visites.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: /^Vues par/ })).toBeNull();
   });
 });

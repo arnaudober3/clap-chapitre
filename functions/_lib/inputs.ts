@@ -10,10 +10,10 @@
  * caller cannot hand us a megabyte of title, and they are generous enough that
  * no real avis will ever meet one.
  */
-import { email, ids, int, objects, oneOf, optionalText, text, BodyError } from './body';
+import { email, ids, objects, oneOf, optionalText, text, BodyError } from './body';
 import { isMediaKey } from './media';
 import { MEDIA } from './query';
-import { slug } from './write';
+import { slug, today } from './write';
 import type { AdminSection, Medium, SectionKind } from '../../shared/content';
 
 const STATUSES = ['draft', 'published'] as const;
@@ -40,6 +40,8 @@ export interface ArticleInput {
   pullQuote?: string;
   relatedTo?: { title: string; note: string };
   related: Array<{ id: string; note: string }>;
+  /** Publication dates to give back — an "Annuler" just after unpublishing. */
+  dates: Partial<Record<SectionKind, string>>;
 }
 
 /**
@@ -86,6 +88,26 @@ export function readArticleInput(body: Record<string, unknown>): ArticleInput {
     relatedTo:
       relatedTitle && relatedNote ? { title: relatedTitle, note: relatedNote } : undefined,
     related: readRelated(body),
+    dates: readDates(body),
+  };
+}
+
+/** A past day, `AAAA-MM-JJ`: nothing here can postdate a publication. */
+function pastDate(body: Record<string, unknown>, field: string): string | undefined {
+  const value = optionalText(body, field, { max: 10 });
+  if (value !== undefined && (!DATE_SHAPE.test(value) || value > today())) throw new BodyError(field);
+  return value;
+}
+
+function readDates(body: Record<string, unknown>): ArticleInput['dates'] {
+  const { dates } = body;
+  if (dates === undefined || dates === null) return {};
+  if (typeof dates !== 'object' || Array.isArray(dates)) throw new BodyError('dates');
+  const entries = dates as Record<string, unknown>;
+  return {
+    critique: pastDate(entries, 'critique'),
+    opinion: pastDate(entries, 'opinion'),
+    resume: pastDate(entries, 'resume'),
   };
 }
 
@@ -116,7 +138,7 @@ function readSections(body: Record<string, unknown>): AdminSection[] {
 function readRelated(body: Record<string, unknown>): Array<{ id: string; note: string }> {
   return objects(body, 'related', { max: 2 }).map((entry) => ({
     id: text(entry, 'id', { max: 100 }),
-    note: text(entry, 'note', { max: 300 }),
+    note: optionalText(entry, 'note', { max: 300 }) ?? '',
   }));
 }
 
@@ -130,18 +152,8 @@ export interface BilanInput {
   status: Status;
   /** The month's selection, in editorial order — the order *is* the data. */
   avis: string[];
-  /** Per-avis edits the bilan form makes inline, each card sent whole. */
-  edits: BilanCardEdit[];
-}
-
-export interface BilanCardEdit {
-  id: string;
-  title: string;
-  excerpt: string;
-  hook?: string;
-  forThoseWho?: string;
-  body?: string;
-  relatedTo?: { title: string; note: string };
+  /** The publication date to give back — an "Annuler" just after unpublishing. */
+  publishedAt?: string;
 }
 
 /** 'AAAA-MM', the shape `bilans.id` is GLOB-constrained to. */
@@ -164,39 +176,8 @@ export function readBilanInput(body: Record<string, unknown>): BilanInput {
     mood: optionalText(body, 'mood', { max: 2000 }),
     status: oneOf(body, 'status', STATUSES),
     avis: ids(body, 'avis', { max: 60 }),
-    edits: readEdits(body),
+    publishedAt: pastDate(body, 'publishedAt'),
   };
-}
-
-/**
- * The bilan form edits its cards in place — title, hook, body, "pour ceux qui"
- * and the callout all belong to the avis, not to the month. So saving a bilan
- * writes into `articles` too, and this is that half of the payload.
- *
- * Each card is sent whole, not as a diff: `title` and `excerpt` are required
- * because the write sets every card column, and an omitted one would blank the
- * avis rather than leave it alone. The optional fields are genuinely clearable —
- * that is the difference between them.
- */
-function readEdits(body: Record<string, unknown>): BilanCardEdit[] {
-  return objects(body, 'edits', { max: 60 }).map((entry) => {
-    const relatedTitle = optionalText(entry, 'relatedToTitle', { max: 200 });
-    const relatedNote = optionalText(entry, 'relatedToNote', { max: 300 });
-    if (Boolean(relatedTitle) !== Boolean(relatedNote)) throw new BodyError('relatedTo');
-
-    return {
-      id: text(entry, 'id', { max: 100 }),
-      title: text(entry, 'title', { max: 200 }),
-      // Required to be sent, but may be empty: an article whose critique is not
-      // written yet can still sit in a month through its opinion or its résumé.
-      excerpt: entry.excerpt === '' ? '' : text(entry, 'excerpt', { max: 600 }),
-      hook: optionalText(entry, 'hook', { max: 600 }),
-      forThoseWho: optionalText(entry, 'forThoseWho', { max: 300 }),
-      body: optionalText(entry, 'body', { max: 40_000 }),
-      relatedTo:
-        relatedTitle && relatedNote ? { title: relatedTitle, note: relatedNote } : undefined,
-    };
-  });
 }
 
 export interface AproposInput {
@@ -213,7 +194,6 @@ export interface AproposInput {
   followCopy: string;
   followCta: string;
   followTo: string;
-  stats: Array<{ label: string; value: number }>;
 }
 
 export function readAproposInput(body: Record<string, unknown>): AproposInput {
@@ -243,10 +223,6 @@ export function readAproposInput(body: Record<string, unknown>): AproposInput {
     followCopy: text(body, 'followCopy', { max: 1000 }),
     followCta: text(body, 'followCta', { max: 120 }),
     followTo: text(body, 'followTo', { max: 200 }),
-    stats: objects(body, 'stats', { max: 12 }).map((entry) => ({
-      label: text(entry, 'label', { max: 120 }),
-      value: int(entry, 'value', { min: 0, max: 1_000_000 }),
-    })),
   };
 }
 

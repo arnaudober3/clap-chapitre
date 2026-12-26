@@ -1,105 +1,55 @@
-import { accrocheOf } from '../../sections';
 import { Link } from 'react-router-dom';
-import type { SectionKind, SectionStates } from '../../../shared/content';
-import type { AdminArticleItem } from '../../api/admin';
-import { MEDIUM_ACCENT, MEDIUM_CHIP_LABEL } from '../../media';
+import { Cover, SiteIcon } from '../../components/ui';
 import { frNumber } from '../../format';
-import { SECTION_KINDS, SECTION_LABEL, sectionStateLabel } from '../../sections';
-import styles from './AdminArticles.module.css';
+import { MEDIUM_LABEL } from '../../media';
+import { SECTION_KINDS, SECTION_LABEL } from '../../sections';
+import type { AdminArticleItem } from '../../api/admin';
+import site from '../../components/ui/site.module.css';
+import admin from '../../components/ui/admin.module.css';
 
-/** Placeholder for the figures a draft doesn't have yet. */
-const EMPTY = '—';
-
-/**
- * Where one section stands. The column head names it on the table; the stacked
- * card has no head, so the cell carries its own label there — and to a screen
- * reader on both.
- */
-function SectionCell({
-  kind,
-  state,
-}: {
-  kind: SectionKind;
-  state: SectionStates[SectionKind];
-}) {
-  return (
-    <span className={styles.sectionCell} data-testid={`section-state-${kind}`}>
-      <span className={styles.sectionName}>{SECTION_LABEL[kind]} </span>
-      {state === 'empty' ? (
-        <span className={styles.sectionEmpty} role="img" aria-label="Vide">
-          {EMPTY}
-        </span>
-      ) : (
-        <span className={state === 'draft' ? `${styles.pill} ${styles.pillDraft}` : styles.pill}>
-          {sectionStateLabel(kind, state)}
-        </span>
-      )}
-    </span>
-  );
-}
-
-/**
- * One catalogue entry. A single DOM serves both designs: a dense grid row at lg
- * (8a) and a stacked card below it (8b) — the `sectionsGroup` / `statsGroup`
- * wrappers collapse via `display: contents` on desktop so their children join
- * the row grid directly. The title link is stretched over the whole row, so
- * clicking anywhere opens the editor; the row of an article with nothing online
- * is highlighted, drops its figures, and shows its "Modifié…" line instead of the hook.
- */
-export default function ArticleRow({ item }: { item: AdminArticleItem }) {
-  const draft = item.status === 'draft';
+export default function ArticleRow({ article }: { article: AdminArticleItem }) {
+  const live = article.status === 'published';
 
   return (
-    <li
-      className={draft ? `${styles.row} ${styles.rowDraft}` : styles.row}
-      style={{ ['--row-accent' as string]: MEDIUM_ACCENT[item.medium] }}
-      data-testid="admin-article-row"
-    >
-      <span className={styles.stripe} aria-hidden="true" />
-
-      <span className={styles.titleCell}>
-        <Link to={`/admin/articles/${item.id}`} className={styles.rowTitle}>
-          {item.title}
-        </Link>
-        <span className={styles.rowSub}>
-          {draft ? item.updatedLabel : accrocheOf(item)}
+    <Link to={`/admin/articles/${article.id}`} className={admin.tr} data-testid="article-row">
+      <Cover cover={article.cover} />
+      <span>
+        <span className={admin.ttl}>{article.title}</span>
+        <span className={site.small}>
+          {MEDIUM_LABEL[article.medium]}
+          {live && ` · ${article.date}`}
         </span>
       </span>
-
-      <span className={styles.mediumCell}>
-        <span className={styles.chip}>{MEDIUM_CHIP_LABEL[item.medium]}</span>
+      <span className={admin.secs}>
+        {SECTION_KINDS.map((kind) => {
+          const state = article.sections[kind];
+          return (
+            <span
+              key={kind}
+              className={state === 'empty' ? `${admin.cell} ${admin.empty}` : admin.cell}
+            >
+              {state !== 'empty' && <span className={admin.k}>{SECTION_LABEL[kind]}</span>}
+              {state === 'published' && (
+                <span role="img" aria-label="En ligne">
+                  <SiteIcon name="check" size={20} />
+                </span>
+              )}
+              {state === 'draft' && <span className={admin.pill}>Brouillon</span>}
+            </span>
+          );
+        })}
       </span>
-
-      <span className={styles.sectionsGroup}>
-        {SECTION_KINDS.map((kind) => (
-          <SectionCell key={kind} kind={kind} state={item.sections[kind]} />
-        ))}
+      {/* Nothing was read, liked or commented before it went online. */}
+      <span className={live ? admin.num : `${admin.num} ${admin.hide}`}>
+        {live && (
+          <>
+            {frNumber(article.views)}
+            <span className={admin.k}>&nbsp;{article.views === 1 ? 'vue' : 'vues'}</span>
+          </>
+        )}
       </span>
-
-      <span className={styles.statsGroup}>
-        {/* A draft's placeholders stay quiet — the views emphasis would only
-            make an em dash shout. */}
-        <span
-          className={
-            draft
-              ? `${styles.numberCell} ${styles.cellEmpty}`
-              : `${styles.numberCell} ${styles.viewsCell}`
-          }
-        >
-          {draft ? EMPTY : frNumber(item.views)}
-          <span className={styles.cellUnit}> vues</span>
-        </span>
-        <span className={styles.numberCell}>
-          <span className={styles.cellUnit} aria-hidden="true">
-            ♥{' '}
-          </span>
-          {draft ? EMPTY : frNumber(item.likes)}
-        </span>
-        <span className={styles.numberCell}>
-          {draft ? EMPTY : frNumber(item.comments)}
-          <span className={styles.cellUnit}> comm.</span>
-        </span>
-      </span>
-    </li>
+      <span className={`${admin.num} ${admin.hide}`}>{live && frNumber(article.likes)}</span>
+      <span className={`${admin.num} ${admin.hide}`}>{live && frNumber(article.comments)}</span>
+    </Link>
   );
 }

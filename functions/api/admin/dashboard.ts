@@ -1,47 +1,26 @@
 /**
- * GET /api/admin/dashboard?period=30j → 200 { periods, defaultPeriod, kpis, leaderboard, trend, drafts }
+ * GET /api/admin/dashboard?period=30j → 200 { period, todo, kpis, leaderboard, series }
  *
- * The whole tableau de bord in one request: six cards, several queries, one
- * round-trip per phase. Changing the reporting period refetches the lot — a
- * rare action, and splitting the endpoint per card would trade one request
- * for six on the page that opens first.
+ * The admin's home page in one request: what waits for the editor, then the
+ * audience. Changing the period refetches the lot, which costs one round-trip
+ * either way.
  *
- * Every figure here is now computed from real audience events —
- * `view_hits`, `share_hits`, `likes.created_at`, `comments.created_at` — added
- * once the site actually recorded them. Before that, the KPI figures and the
- * trend points were stored constants: there was no events table to derive
- * them from, so inventing them from `views` alone would have been a chart
- * that lies about *when* those views happened. Now there is one.
- *
- * The KPI queries need to know which `period` was resolved before they can
- * run, and resolving `period` needs the `periods` table — so the handler runs
- * two batches: the period-independent cards first, then the KPI window
- * counts once `period` is known.
- *
- * An unknown `period` falls back to the default rather than 400: the parameter
- * comes from a dropdown, and a stale bookmark should show the dashboard, not an
- * error.
+ * Every figure is counted from the audience events (`view_hits`, `share_hits`,
+ * `likes.created_at`, `comments.created_at`); the ranking alone reads the running
+ * counters. An unknown `period` falls back to the default rather than 400: a stale
+ * address should show the page, not an error.
  *
  * Behind the admin JWT.
  */
 import { requireAdminDb } from '../../_lib/admin';
-import { deltaPct, isPeriod, lastMonths, monthAbbrev, WINDOWS } from '../../_lib/audience';
+import { deltaPct, isPeriod, lastDays, lastMonths, WINDOWS, type Period } from '../../_lib/audience';
 import { dbUnavailable, getOnly, json } from '../../_lib/http';
+import { rowToSectionStates, SECTION_STATE_COLUMNS } from '../../_lib/sections';
+import type { Row } from '../../_lib/rows';
 import type { D1Database, D1PreparedStatement, Handler } from '../../types';
 
-/** The leaderboard shows five rows, as the design does. */
 const LEADERBOARD_SIZE = 5;
-
-/** The trend shows a full year, oldest first. */
-const TREND_MONTHS = 12;
-
-/** One KPI card per real audience signal, in the order the strip renders them. */
-const KPI_CARDS = [
-  { key: 'views', label: 'Vues' },
-  { key: 'likes', label: 'Likes' },
-  { key: 'comments', label: 'Commentaires' },
-  { key: 'shares', label: 'Partages' },
-] as const;
+const DEFAULT_PERIOD: Period = '30j';
 
 export const onRequestGet: Handler = async ({ request, env }) => {
   const check = await requireAdminDb(request, env);
@@ -49,82 +28,81 @@ export const onRequestGet: Handler = async ({ request, env }) => {
   const { db } = check;
 
   const requested = new URL(request.url).searchParams.get('period') ?? '';
+  const period = isPeriod(requested) ? requested : DEFAULT_PERIOD;
 
   try {
-    const [periods, leaderboard, trendRows, drafts] = await db.batch([
-      db.prepare('SELECT id, label, position, is_default FROM stat_periods ORDER BY position'),
-      // Avis and bilans compete in the same ranking, so they are unioned before
-      // being ordered — ranking each separately would give two top-fives, not one.
-      db
-        .prepare(
-          `SELECT *
-           FROM (SELECT id, medium AS kind, title, views, id AS article_id
-                 FROM articles
-                 WHERE status = 'published'
-                 UNION ALL
-                 SELECT id, 'bilan' AS kind, title, views, NULL AS article_id
-                 FROM bilans
-                 WHERE status = 'published')
-           ORDER BY views DESC, id
-           LIMIT ?`,
-        )
-        .bind(LEADERBOARD_SIZE),
-      // A calendar month at a time, over the whole year — not scoped to the
-      // selected period, which is why this runs alongside `periods` rather
-      // than with the KPI counts below.
-      db
-        .prepare(
-          `SELECT strftime('%Y-%m', viewed_at) AS ym, count(*) AS n
-             FROM view_hits
-            WHERE viewed_at >= datetime('now', ?)
-            GROUP BY ym`,
-        )
-        .bind(`-${TREND_MONTHS} months`),
-      db
-        .prepare(
-          `SELECT id, title, 'article' AS kind FROM articles WHERE status = 'draft'
-           UNION ALL
-           SELECT id, title, 'bilan' AS kind FROM bilans WHERE status = 'draft'
-           ORDER BY id`,
+    const [leaderboard, views, articles, months, comments, missed, latest, subscribers, ...counts] =
+      await db.batch([
+        db
+          .prepare(
+            `SELECT id, 'article' AS kind, title, views FROM articles WHERE status = 'published'
+             UNION ALL
+             SELECT id, 'bilan' AS kind, title, views FROM bilans WHERE status = 'published'
+             ORDER BY views DESC, id
+             LIMIT ?`,
+          )
+          .bind(LEADERBOARD_SIZE),
+        viewsBy(db, period),
+        db.prepare(
+          `SELECT a.id, a.title, a.status, a.updated_at, ${SECTION_STATE_COLUMNS}
+             FROM articles a ORDER BY a.updated_at DESC, a.id`,
         ),
-    ]);
+        db.prepare(`SELECT id, updated_at FROM bilans WHERE status = 'draft' ORDER BY id DESC`),
+        db.prepare(
+          `SELECT count(*) AS n, min(created_at) AS oldest FROM comments WHERE status = 'pending'`,
+        ),
+        // A booked departure that never happened, and that nothing replaced since.
+        db.prepare(
+          `SELECT DISTINCT s.bilan_id FROM newsletter_sends s
+             JOIN bilans b ON b.id = s.bilan_id
+            WHERE s.status = 'failed'
+              AND NOT EXISTS (SELECT 1 FROM newsletter_sends o
+                               WHERE o.bilan_id = s.bilan_id AND o.status <> 'failed')
+            ORDER BY s.bilan_id DESC`,
+        ),
+        db.prepare(
+          `SELECT b.id, EXISTS (SELECT 1 FROM newsletter_sends s
+                                 WHERE s.bilan_id = b.id AND s.status <> 'failed') AS handled
+             FROM bilans b WHERE b.status = 'published' ORDER BY b.id DESC LIMIT 1`,
+        ),
+        db.prepare(`SELECT count(*) AS n FROM newsletter_subscribers WHERE status = 'subscribed'`),
+        ...kpiQueries(db, WINDOWS[period]),
+      ]);
 
-    const known = periods.results.map((row) => String(row.id));
-    const fallback =
-      periods.results.find((row) => row.is_default === 1)?.id ?? periods.results[0]?.id ?? '';
-    const period = known.includes(requested) ? requested : String(fallback);
-    const days = isPeriod(period) ? WINDOWS[period] : WINDOWS['30j'];
-
-    const byMonth = new Map(trendRows.results.map((row) => [String(row.ym), Number(row.n)]));
-    const points = lastMonths(TREND_MONTHS).map((ym) => ({
-      month: monthAbbrev(ym),
-      views: byMonth.get(ym) ?? 0,
-    }));
-
-    const kpis = await kpiCounts(db, days);
+    const missedMonths = missed.results.map((row) => String(row.bilan_id));
+    const month = latest.results[0];
+    const toSend = month && !month.handled ? String(month.id) : undefined;
+    const byDate = new Map(views.results.map((row) => [String(row.date), Number(row.n)]));
 
     return json({
-      periods: periods.results.map((row) => ({ id: String(row.id), label: String(row.label) })),
-      defaultPeriod: String(fallback),
       period,
-      kpis,
+      todo: {
+        missed: missedMonths,
+        comments: {
+          count: Number(comments.results[0]?.n ?? 0),
+          oldest: comments.results[0]?.oldest ?? null,
+        },
+        mail:
+          toSend && !missedMonths.includes(toSend)
+            ? { bilanId: toSend, subscribers: Number(subscribers.results[0]?.n ?? 0) }
+            : null,
+        months: months.results.map((row) => ({ id: row.id, updatedAt: row.updated_at })),
+        sections: articles.results.flatMap(draftSections),
+      },
+      kpis: KPIS.map((key, index) => {
+        const current = Number(counts[index * 2]?.results[0]?.n ?? 0);
+        const previous = Number(counts[index * 2 + 1]?.results[0]?.n ?? 0);
+        return { key, value: current, deltaPct: deltaPct(current, previous) };
+      }),
       leaderboard: leaderboard.results.map((row) => ({
         id: String(row.id),
         kind: String(row.kind),
         title: String(row.title),
         views: Number(row.views),
-        // Only an avis is a link; a bilan's page is reached another way.
-        articleId: row.article_id ? String(row.article_id) : undefined,
       })),
-      trend: points,
-      trendPeak: points.reduce(
-        (peak, point) => (point.views > peak.views ? point : peak),
-        points[0] ?? { month: '', views: 0 },
-      ),
-      drafts: drafts.results.map((row) => ({
-        id: String(row.id),
-        title: String(row.title),
-        kind: String(row.kind),
+      series: (period === '12m' ? lastMonths(12) : lastDays(WINDOWS[period])).map((date) => ({
+        date,
+        views: byDate.get(date) ?? 0,
       })),
     });
   } catch {
@@ -132,67 +110,55 @@ export const onRequestGet: Handler = async ({ request, env }) => {
   }
 };
 
-interface KpiCard {
-  key: string;
-  label: string;
-  value: number;
-  deltaPct: number;
+/** Views per day, or per month over a year, keyed like `lastDays`/`lastMonths`. */
+function viewsBy(db: D1Database, period: Period): D1PreparedStatement {
+  const monthly = period === '12m';
+  return db
+    .prepare(
+      `SELECT strftime(?, viewed_at) AS date, count(*) AS n
+         FROM view_hits
+        WHERE viewed_at >= date('now', ?)
+        GROUP BY date`,
+    )
+    .bind(monthly ? '%Y-%m' : '%Y-%m-%d', monthly ? '-12 months' : `-${WINDOWS[period]} days`);
 }
 
-/**
- * The four KPI cards for a window `days` wide: the current window and the
- * immediately preceding one of equal length, one COUNT pair per signal.
- */
-async function kpiCounts(db: D1Database, days: number): Promise<KpiCard[]> {
-  const currentFrom = `-${days} days`;
-  const previousFrom = `-${days * 2} days`;
+/** One entry per section still in draft; an article with nothing written yet has one. */
+function draftSections(row: Row) {
+  const states = rowToSectionStates(row);
+  const drafts = (['critique', 'opinion', 'resume'] as const).filter(
+    (kind) => states[kind] === 'draft',
+  );
+  if (drafts.length === 0 && row.status === 'draft') drafts.push('critique');
+  return drafts.map((section) => ({
+    id: row.id,
+    title: row.title,
+    section,
+    updatedAt: row.updated_at,
+  }));
+}
 
-  const statements: D1PreparedStatement[] = [
-    db.prepare(`SELECT count(*) AS n FROM view_hits WHERE viewed_at >= datetime('now', ?)`).bind(currentFrom),
-    db
-      .prepare(
-        `SELECT count(*) AS n FROM view_hits
-          WHERE viewed_at >= datetime('now', ?) AND viewed_at < datetime('now', ?)`,
-      )
-      .bind(previousFrom, currentFrom),
-    db.prepare(`SELECT count(*) AS n FROM likes WHERE created_at >= datetime('now', ?)`).bind(currentFrom),
-    db
-      .prepare(
-        `SELECT count(*) AS n FROM likes
-          WHERE created_at >= datetime('now', ?) AND created_at < datetime('now', ?)`,
-      )
-      .bind(previousFrom, currentFrom),
-    // Approved only — the same rule the public pages enforce on every comment
-    // count, so this KPI never claims credit for a pending or rejected message.
-    db
-      .prepare(
-        `SELECT count(*) AS n FROM comments
-          WHERE status = 'approved' AND created_at >= datetime('now', ?)`,
-      )
-      .bind(currentFrom),
-    db
-      .prepare(
-        `SELECT count(*) AS n FROM comments
-          WHERE status = 'approved'
-            AND created_at >= datetime('now', ?) AND created_at < datetime('now', ?)`,
-      )
-      .bind(previousFrom, currentFrom),
-    db.prepare(`SELECT count(*) AS n FROM share_hits WHERE created_at >= datetime('now', ?)`).bind(currentFrom),
-    db
-      .prepare(
-        `SELECT count(*) AS n FROM share_hits
-          WHERE created_at >= datetime('now', ?) AND created_at < datetime('now', ?)`,
-      )
-      .bind(previousFrom, currentFrom),
+const KPIS = ['views', 'likes', 'comments', 'shares'] as const;
+
+/** Two counts per card, in the order of `KPIS`: this window, then the one before. */
+function kpiQueries(db: D1Database, days: number): D1PreparedStatement[] {
+  const sources = [
+    ['view_hits', 'viewed_at', ''],
+    ['likes', 'created_at', ''],
+    ['comments', 'created_at', "AND status = 'approved'"],
+    ['share_hits', 'created_at', ''],
   ];
-
-  const results = await db.batch<{ n: number }>(statements);
-
-  return KPI_CARDS.map((card, index) => {
-    const current = Number(results[index * 2]?.results[0]?.n ?? 0);
-    const previous = Number(results[index * 2 + 1]?.results[0]?.n ?? 0);
-    return { key: card.key, label: card.label, value: current, deltaPct: deltaPct(current, previous) };
-  });
+  return sources.flatMap(([table, column, extra]) => [
+    db
+      .prepare(`SELECT count(*) AS n FROM ${table} WHERE ${column} >= datetime('now', ?) ${extra}`)
+      .bind(`-${days} days`),
+    db
+      .prepare(
+        `SELECT count(*) AS n FROM ${table}
+          WHERE ${column} >= datetime('now', ?) AND ${column} < datetime('now', ?) ${extra}`,
+      )
+      .bind(`-${days * 2} days`, `-${days} days`),
+  ]);
 }
 
 export const onRequest = getOnly(onRequestGet);

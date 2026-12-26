@@ -67,30 +67,14 @@ const ARTICLE_SORTS = {
   views: 'views DESC, id ASC',
 } as const;
 
-/** Same, for the bilans listing. */
-const BILAN_SORTS = {
-  recent: 'published_at DESC, id DESC',
-  oldest: 'published_at ASC, id ASC',
-  views: 'views DESC, id ASC',
-} as const;
-
 export type ArticleSort = keyof typeof ARTICLE_SORTS;
-export type BilanSort = keyof typeof BILAN_SORTS;
 
 export function isArticleSort(value: string): value is ArticleSort {
   return value in ARTICLE_SORTS;
 }
 
-export function isBilanSort(value: string): value is BilanSort {
-  return value in BILAN_SORTS;
-}
-
 export function articleOrderBy(sort: ArticleSort): string {
   return ARTICLE_SORTS[sort];
-}
-
-export function bilanOrderBy(sort: BilanSort): string {
-  return BILAN_SORTS[sort];
 }
 
 /**

@@ -10,7 +10,8 @@
  * The mapping runs in a `useMemo` keyed on the payload: it rebuilds date strings
  * for a whole list, and a render that touches nothing should not redo it.
  */
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { apiGet } from './client';
 import { useApi, type Query } from './useApi';
 import { toComment, toPublishedArticle, toPublishedBilan, toSection } from './map';
 import type {
@@ -42,7 +43,7 @@ function useMapped<W, T>(query: Query<W>, map: (wire: W) => T): Mapped<T> {
 /* Avis                                                                        */
 /* -------------------------------------------------------------------------- */
 
-/** The medium's newest avis: the home hero plus the cards under it. */
+/** The newest avis, of a medium or of all four: the home hero and the cards under it. */
 export function useFeed(medium: Medium | undefined, limit?: number): Mapped<PublishedArticle[]> {
   const params = new URLSearchParams();
   if (medium) params.set('medium', medium);
@@ -51,47 +52,80 @@ export function useFeed(medium: Medium | undefined, limit?: number): Mapped<Publ
   return useMapped(query, (payload) => payload.items.map(toPublishedArticle));
 }
 
-export interface ArticleList {
-  items: PublishedArticle[];
+interface WireArticleList {
+  items: WirePublishedArticle[];
   total: number;
-  page: number;
-  perPage: number;
+}
+
+export interface ArticlePages extends Mapped<PublishedArticle[]> {
+  /** There are more than what is on screen. */
+  hasMore: boolean;
+  /** The state of "Afficher plus", apart from the page's own. */
+  moreStatus: 'idle' | 'loading' | 'error';
+  more(): void;
 }
 
 /**
- * The archive of one medium.
+ * Every avis of a medium, `perPage` at a time, each page added under the last.
  *
- * `total` comes back alongside the rows so a caller can tell whether it is
- * showing everything — the archive page asks for a wide page and does not
- * paginate, which holds as long as a medium has fewer avis than `perPage`.
+ * The caller mounts one per medium (a `key`, or a route of its own): the pages
+ * piled up belong to the medium they were asked for.
  */
-export function useArticleList(
-  medium: Medium | undefined,
-  page = 1,
-  perPage?: number,
-): Mapped<ArticleList> {
-  const params = new URLSearchParams({ page: String(page) });
-  if (medium) params.set('medium', medium);
-  if (perPage) params.set('perPage', String(perPage));
-  const query = useApi<{
-    items: WirePublishedArticle[];
-    total: number;
-    page: number;
-    perPage: number;
-  }>(`/api/articles?${params}`);
-  return useMapped(query, (payload) => ({
-    ...payload,
+export function useArticlePages(medium: Medium, perPage: number): ArticlePages {
+  const path = (page: number) =>
+    `/api/articles?${new URLSearchParams({ medium, page: String(page), perPage: String(perPage) })}`;
+
+  const first = useMapped(useApi<WireArticleList>(path(1)), (payload) => ({
     items: payload.items.map(toPublishedArticle),
+    total: payload.total,
   }));
+  const [added, setAdded] = useState<PublishedArticle[]>([]);
+  const [page, setPage] = useState(1);
+  const [moreStatus, setMoreStatus] = useState<ArticlePages['moreStatus']>('idle');
+
+  const request = useRef<AbortController>();
+  useEffect(() => () => request.current?.abort(), []);
+
+  function more() {
+    if (moreStatus === 'loading') return;
+    const controller = new AbortController();
+    request.current = controller;
+    setMoreStatus('loading');
+    apiGet<WireArticleList>(path(page + 1), { signal: controller.signal })
+      .then((payload) => {
+        if (controller.signal.aborted) return;
+        setAdded((current) => [...current, ...payload.items.map(toPublishedArticle)]);
+        setPage(page + 1);
+        setMoreStatus('idle');
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setMoreStatus('error');
+      });
+  }
+
+  const data = useMemo(() => {
+    if (!first.data) return undefined;
+    // An avis published meanwhile pushes the last one of a page onto the next.
+    const byId = new Map([...first.data.items, ...added].map((item) => [item.id, item]));
+    return [...byId.values()];
+  }, [first.data, added]);
+
+  return {
+    ...first,
+    data,
+    hasMore: page * perPage < (first.data?.total ?? 0),
+    moreStatus,
+    more,
+  };
 }
 
 /** An avis with the note explaining why it is worth reading next. */
 export type RelatedArticle = PublishedArticle & { note: string };
 
 /**
- * The bilan an avis belongs to, reduced to what the breadcrumb shows.
+ * The bilan an avis belongs to, reduced to what its link shows.
  *
- * Not a `PublishedBilan`: the crumb needs a month and a link, and sending the
+ * Not a `PublishedBilan`: the link needs a month and a link, and sending the
  * whole month — its avis included — to render two words would make the avis
  * request carry the bilan request inside it.
  */
@@ -208,6 +242,7 @@ export function useAPropos(): Query<AProposContent> {
   return useApi<AProposContent>('/api/pages/apropos');
 }
 
+/** Its editor's, and the public footer's, which lists the networks. */
 export function useMeSuivre(): Query<MeSuivreContent> {
   return useApi<MeSuivreContent>('/api/pages/me-suivre');
 }

@@ -243,3 +243,6 @@ export interface Comment {
   /** The single nested reply, when there is one. */
   reply?: Comment;
 }
+
+/** Where a month's e-mail stands. Both instants are UTC, as stored. */
+export type BilanMail = { sentAt: string } | { scheduledAt: string; subject: string };

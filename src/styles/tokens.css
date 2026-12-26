@@ -1,194 +1,60 @@
 /*
- * Salon design tokens — the ONE place Salon palette hexes live.
- * Every component references these via var(--…); no raw palette hexes elsewhere.
- * Values are the authoritative Salon set from
- * .claude/work/DEV-19/design-reference.md.
+ * Salon design tokens — the ONE place palette hexes live. Every component reads
+ * them via var(--…). The public site and the back-office share all of them.
  */
 :root {
   /* Surfaces & text */
   --bg: #fdf8f0;            /* page background (cream) */
-  --surface: #f6efe3;       /* rail, cards, panels, inputs */
-  --surface-alt: #f0e6d4;   /* hero-band gradient end */
-  --surface-card: #fff;     /* white KPI/leaderboard cards (admin dashboard) */
-  --surface-inset: #f6efe3; /* tiles/forms nested INSIDE a --surface-card card */
-  --ink: #3f2e20;           /* primary text / active nav bg (dark brown) */
+  --surface: #f6efe3;       /* panels, segments, the e-mail's stage */
+  --ink: #3f2e20;           /* titles, fields, primary text (dark brown) */
   --body: #5c4a38;          /* body copy */
-  --muted: #8a6a4c;         /* italic subheads */
-  --muted-2: #8a7460;       /* secondary meta */
-  --faint: #a08a72;         /* metadata, input placeholder */
+  --soft: #6f5a46;          /* secondary text: facts, dates, standfirsts */
+
+  /* Lines */
+  --line: #e3d7c3;          /* hairlines and panel borders */
+  --edge: #94816a;          /* borders of fields and outlined buttons (3:1 on --bg) */
+  --bone: #ebe0cd;          /* a poster not painted yet, skeletons */
 
   /* Accents */
-  --accent: #b0502f;        /* eyebrows, the italic "et", links, active accent */
-  --gold: #d8a24a;          /* CTA buttons, underline mark, active dot */
-  --gold-hover: #e6b45f;    /* CTA hover */
-  --positive: #6a7a45;      /* positive KPI delta (↑ green, admin dashboard) */
-  --negative: #a8412b;      /* negative KPI delta (↓ terracotta, admin dashboard) */
-  --danger: #a2392a;        /* destructive actions & errors (Supprimer, form errors) */
+  --accent: #b0502f;        /* the italic "et", links, the current entry */
+  --gold: #d8a24a;          /* the main button */
+  --gold-hover: #e6b45f;
+  --danger: #a2392a;        /* errors, Supprimer */
 
-  /* Publication status pills (admin article listing, design 8a) */
-  --status-published-fg: #6a7a45;
-  --status-published-bg: #eef1e2;
-  --status-draft-fg: #a07a2c;
-  --status-draft-bg: #f7ecd6;
-  --surface-row-draft: #f9f4ea; /* the highlighted draft row/card */
-
-  /* Fixed foregrounds — constant across themes (NOT overridden in dark) because
-     they sit on always-dark/always-gold surfaces (the --dark-grad newsletter
-     card, the gold CTA button) whose colors do not follow the page theme. */
-  --on-dark: #fdf8f0;       /* title/text on the always-dark card */
-  --on-dark-muted: #f0e6d4; /* muted copy on the always-dark card */
-  --on-gold: #3f2e20;       /* text on the gold CTA button */
-
-  /* Borders */
-  --border: #e9dfce;        /* hairline borders/dividers */
-  --border-2: #ece1cf;      /* card borders */
-  --border-pill: #e0d4c0;   /* pill/chip borders */
-
-  /* Medium (category) accents */
-  --medium-livre: #6a7a45;
-  --medium-serie: #4f6f7c;
-  --medium-docs: #8a5a7a;
-  --medium-film: #b0502f;
-
-  /* Social swatches (Me suivre, design 3c) */
-  --social-threads: #221a14;
-  --social-letterboxd: #2b6a4a;
-  --social-babelio: #9a3b2a;
-  --social-linkedin: #1f5079;
-
-  /* Chip tints — admin "Me suivre" editor (design 6g/7f). Pastel plate + accent
-     mark, one pair per network. These sit on a light card, so all of them get
-     overridden in dark — where --social-* only flips the one hue that drowns in
-     the night background (Threads). The light marks coincide with the --medium-*
-     accents: same Salon accent family, different axis — kept separate so the two
-     can drift. */
-  --chip-threads-bg: #f6e4dc;
-  --chip-threads-fg: #b0502f;
-  --chip-letterboxd-bg: #eef1e2;
-  --chip-letterboxd-fg: #6a7a45;
-  --chip-babelio-bg: #efe3ec;
-  --chip-babelio-fg: #8a5a7a;
-  --chip-linkedin-bg: #e3ecef;
-  --chip-linkedin-fg: #4f6f7c;
-  /* Fallback: a row the editor added, or a network with no tint of its own. */
-  --chip-bg: #ece2d1;
-  --chip-fg: #8a7460;
-
-  /* Interactive helpers */
-  --nav-hover: #efe6d6;     /* nav item hover surface */
-  --nav-idle: #6c5a46;      /* idle nav link text */
-
-  /* Gradients */
-  --dark-grad: linear-gradient(120deg, #3f2e20, #5a4130); /* newsletter blocks */
-  --portrait-grad: linear-gradient(150deg, #c9895a, #8f5230); /* À propos portrait placeholder */
+  /* The same day and night: they sit on colours that do not follow the theme. */
+  --on-gold: #3f2e20;       /* text on the main button */
+  --mark: #b0502f;          /* the monogram */
+  --on-mark: #fdf8f0;
 
   /* Fonts */
   --font-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
   --font-sans: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
 
-  /* Shell / layout sizes */
-  --shell-max: 1200px;      /* desktop content shell */
-  --rail-width: 240px;      /* desktop left rail */
-  --main-pad: 40px;         /* main content padding (desktop) */
-  --drawer-width: 75%;      /* mobile drawer overlay width */
-  --scrim: rgba(36, 26, 18, 0.5); /* mobile drawer scrim */
-
-  /* Radii */
-  --radius-card: 12px;
-  --radius-nav: 9px;
+  /* Layout */
+  --shell-max: 1200px;
+  --main-pad: 40px;
   --radius-pill: 999px;
 
-  /* Motion — the mount cascade. Like every other Salon constant, durations live
-     here and components read them via var(--…). Not overridden in dark: motion
-     does not depend on the theme. */
-  --dur-enter: 320ms;   /* how long one block takes to arrive */
-  --anim-step: 60ms;    /* offset between two consecutive siblings */
-  --anim-rise: 8px;     /* how far a block travels upward */
+  /* Motion */
   --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
-
-  /* Breakpoints (mobile-first). Exposed as tokens for reference; media
-     queries below/in components use the matching literal px values. */
-  --bp-sm: 480px;
-  --bp-md: 768px;
-  --bp-lg: 1024px;
 }
 
 /*
- * Salon dark — warm brown night palette. Only color tokens are overridden;
- * every component already reads them via var(--…), so this single block flips
- * the whole app. `data-theme="dark"` is set on <html> by the ThemeProvider
- * (and by the anti-FOUC script in index.html) — `auto` resolves to a concrete
- * light/dark value in JS, so no prefers-color-scheme media query is needed here.
+ * Salon dark — a warm brown night. Only colours change. `data-theme="dark"` is
+ * set on <html> by the ThemeProvider, and before it by the anti-FOUC script in
+ * index.html: `auto` is resolved to light or dark in JS, so no media query here.
  */
 :root[data-theme='dark'] {
-  /* Surfaces & text */
-  --bg: #1c1712;            /* page background (brun nuit, not pure black) */
-  --surface: #26201a;       /* rail, cards, panels, inputs */
-  --surface-alt: #2f2820;   /* hero-band gradient end */
-  --surface-card: #26201a;  /* admin dashboard cards (aligned with --surface in dark) */
-  /* In dark, --surface collapses onto --surface-card, so anything nested inside
-     a card would vanish into it — the inset surface is lifted one step above. */
-  --surface-inset: #322a21; /* tiles/forms nested INSIDE a --surface-card card */
-  --ink: #f2e8d8;           /* primary text / active nav bg (cream) */
-  --body: #d8c9b4;          /* body copy */
-  --muted: #c49a6f;         /* italic subheads */
-  --muted-2: #b39d84;       /* secondary meta */
-  --faint: #8f7f6c;         /* metadata, input placeholder */
+  --bg: #1c1712;            /* brun nuit, not pure black */
+  --surface: #26201a;
+  --ink: #f2e8d8;
+  --body: #d8c9b4;
+  --soft: #b8a48c;
 
-  /* Accents — accent brightened for contrast; gold kept deeper/richer so the
-     gold CTA doesn't read as washed-out/too-light on the dark card. */
-  --accent: #e0714a;        /* eyebrows, italic "et", links, active accent */
-  --gold: #cd9a45;          /* CTA buttons, underline mark, active dot */
-  --gold-hover: #dbaa55;    /* CTA hover */
-  --positive: #92a86a;      /* positive KPI delta (brightened for dark) */
-  --negative: #d0705a;      /* negative KPI delta (brightened for dark) */
-  --danger: #cc6a53;        /* destructive actions & errors (brightened for dark) */
+  --line: #3f352b;
+  --edge: #857460;
+  --bone: #332a21;
 
-  /* Publication status pills — foregrounds brightened, backgrounds sunk into
-     the night palette so the pills stay legible without glowing. */
-  --status-published-fg: #92a86a;
-  --status-published-bg: #2b3122;
-  --status-draft-fg: #d3a559;
-  --status-draft-bg: #362c1c;
-  --surface-row-draft: #2c251c; /* the highlighted draft row/card */
-
-  /* Borders */
-  --border: #3a3128;        /* hairline borders/dividers */
-  --border-2: #423930;      /* card borders */
-  --border-pill: #4a4034;   /* pill/chip borders */
-
-  /* Medium (category) accents — brightened for dark */
-  --medium-livre: #92a86a;
-  --medium-serie: #6fa0b0;
-  --medium-docs: #b884a6;
-  --medium-film: #e0714a;
-
-  /* Social swatches — only Threads changes sides. Its near-black plate (#221a14)
-     sat a hair away from --bg, and the glyph, painted in var(--bg), vanished
-     with it. In dark it inverts to cream, like the brand itself does and like
-     the component's --ink fallback. The other three are saturated mid-tones:
-     they hold on the night background, so they stay put. */
-  --social-threads: #f2e8d8;
-
-  /* Chip tints — plates desaturated down to --surface-inset's range, marks
-     brightened like the medium accents above. */
-  --chip-threads-bg: #3a2620;
-  --chip-threads-fg: #e0714a;
-  --chip-letterboxd-bg: #2b3122;
-  --chip-letterboxd-fg: #92a86a;
-  --chip-babelio-bg: #35262f;
-  --chip-babelio-fg: #b884a6;
-  --chip-linkedin-bg: #22323a;
-  --chip-linkedin-fg: #6fa0b0;
-  --chip-bg: #322a21;
-  --chip-fg: #b39d84;
-
-  /* Interactive helpers */
-  --nav-hover: #2f2820;     /* nav item hover surface */
-  --nav-idle: #b3a288;      /* idle nav link text */
-
-  /* Gradients — the always-dark newsletter card is lifted just above --bg so
-     it stays distinct from the page on a dark background. */
-  --dark-grad: linear-gradient(120deg, #2c2318, #3a2c1e);
-  --scrim: rgba(0, 0, 0, 0.6); /* mobile drawer scrim */
+  --accent: #e8815c;        /* brightened for contrast, like --danger */
+  --danger: #e08a74;
 }

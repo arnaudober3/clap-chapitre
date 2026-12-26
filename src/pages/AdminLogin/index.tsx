@@ -1,22 +1,18 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext';
-import useReveal from '../../anim/useReveal';
 import { Seo } from '../../seo/Seo';
 import { ADMIN_LOGIN_TITLE } from '../../seo/staticCopy';
 import { LogoMark } from '../../components/ui';
-import styles from './AdminLogin.module.css';
+import site from '../../components/ui/site.module.css';
+import admin from '../../components/ui/admin.module.css';
+import styles from '../../components/layout/AdminLayout.module.css';
 
 /**
- * Admin sign-in page.
+ * Sign-in for the back-office, outside its shell: a visitor who is not signed in
+ * should not be shown a menu they cannot use.
  *
- * Deliberately outside the admin shell: no rail, no drawer, no section nav —
- * a single centred card on the cream page, in the same Salon register as the
- * rest of the site. It is the only place in the app where a failed action
- * surfaces an error message, so the error style is born here.
- *
- * Landing: back to wherever RequireAuth intercepted the visitor, or the
- * dashboard when they came straight to /admin/login.
+ * On success, sends them back to the page `RequireAuth` turned them away from.
  */
 interface FromState {
   from?: { pathname?: string };
@@ -31,12 +27,6 @@ export default function AdminLoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-
-  // This page is its own <main>, outside both shells, so it arms its own reveal
-  // instead of inheriting the one Layout/AdminLayout set up. Above the hooks
-  // rule: it has to run before the early return below.
-  const pageRef = useRef<HTMLElement>(null);
-  useReveal(pageRef, 'admin-login');
 
   const from = (location.state as FromState | null)?.from?.pathname ?? '/admin';
 
@@ -60,31 +50,18 @@ export default function AdminLoginPage() {
   }
 
   return (
-    <main
-      className={styles.page}
-      data-testid="admin-login-page"
-      data-anim="stagger"
-      ref={pageRef}
-    >
+    <div className={site.shell}>
       <Seo title={ADMIN_LOGIN_TITLE} path="/admin/login" noindex />
-      <section className={styles.card}>
-        <LogoMark size={48} className={styles.mark} />
-        <p className={styles.eyebrow}>Espace admin</p>
-        <h1 className={styles.title}>
-          Clap <span className={styles.et}>et</span> chapitre
-        </h1>
-        <p className={styles.lede}>
-          Connecte-toi pour accéder à l’administration du site.
-        </p>
+      <main className={`${styles.login} ${site.enter}`} data-testid="admin-login-page">
+        <LogoMark size={44} />
+        <h1 className={`${site.h1} ${site.mid}`}>Admin</h1>
 
-        <form className={styles.form} onSubmit={onSubmit}>
-          <div className={styles.field}>
-            <label className={styles.label} htmlFor="login-username">
-              Identifiant
-            </label>
+        <form onSubmit={(event) => void onSubmit(event)}>
+          <div className={admin.f}>
+            <label htmlFor="login-username">Identifiant</label>
             <input
               id="login-username"
-              className={styles.input}
+              className={site.field}
               type="text"
               value={username}
               autoComplete="username"
@@ -93,39 +70,32 @@ export default function AdminLoginPage() {
             />
           </div>
 
-          <div className={styles.field}>
-            <label className={styles.label} htmlFor="login-password">
-              Mot de passe
-            </label>
+          <div className={admin.f}>
+            <label htmlFor="login-password">Mot de passe</label>
             <input
               id="login-password"
-              className={styles.input}
+              className={site.field}
               type="password"
               value={password}
               autoComplete="current-password"
               onChange={(event) => setPassword(event.target.value)}
             />
+            {error && (
+              <p className={site.err} role="alert">
+                {error}
+              </p>
+            )}
           </div>
 
-          {error && (
-            <p className={styles.error} role="alert">
-              {error}
-            </p>
-          )}
-
-          <button
-            type="submit"
-            className={styles.submit}
-            disabled={submitting}
-          >
+          <button type="submit" className={`${site.btn} ${admin.wide}`} disabled={submitting}>
             {submitting ? 'Connexion…' : 'Se connecter'}
           </button>
         </form>
-      </section>
 
-      <Link to="/" className={styles.backLink}>
-        ← Retour au site
-      </Link>
-    </main>
+        <Link to="/" className={`${admin.link} ${admin.centred}`}>
+          Voir le site
+        </Link>
+      </main>
+    </div>
   );
 }

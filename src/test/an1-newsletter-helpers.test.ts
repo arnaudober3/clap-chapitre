@@ -1,103 +1,67 @@
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
-  EDITOR_EMAIL,
   HIGHLIGHTS_IN_EMAIL,
+  departureDay,
+  departureDays,
   editionFor,
-  editionLabel,
-  instantLabel,
-  proposedSlotFor,
+  hourLabel,
+  hoursOn,
+  instantDay,
+  proposedSlot,
   slotLabel,
-  sourceLabel,
+  slotOf,
 } from '../newsletter';
-import { isPlausibleEmail } from '../validation';
-import { ofMonth } from '../format';
-import { MEDIUM_CHIP_LABEL } from '../media';
 import { aBilan, anArticle } from './fixtures';
 
-describe('AN-1 newsletter helpers', () => {
-  it('builds the edition from the bilan', () => {
-    const bilan = aBilan();
-    const edition = editionFor(bilan);
+/** Friday 31 July 2026, 14:30 in Paris. */
+const NOW = new Date('2026-07-31T12:30:00Z');
 
-    expect(edition.id).toBe(bilan.id);
-    expect(edition.title).toBe(bilan.title);
-    expect(edition.mood).toBe(bilan.mood ?? '');
-    expect(edition.eyebrow).toBe(`Le courrier du mois · ${bilan.monthLabel} ${bilan.year}`);
-    expect(edition.subject).toBe(`Clap et chapitre — ${bilan.title}`);
-    expect(edition.highlights.length).toBeLessThanOrEqual(HIGHLIGHTS_IN_EMAIL);
+describe('AN-1 the edition', () => {
+  it('teases the first two choices and counts them all', () => {
+    const three = ['un', 'deux', 'trois'].map((id) => anArticle({ id }));
+    const edition = editionFor(aBilan({ avis: three }));
+    expect(edition.highlights.map((item) => item.id)).toEqual(['un', 'deux']);
+    expect(edition.highlights).toHaveLength(HIGHLIGHTS_IN_EMAIL);
+    expect(edition.highlights[0]).toMatchObject({ medium: 'Film', hook: three[0].hook });
+    expect(edition.cta).toBe('Voir les 3 coups de cœur');
+    expect(editionFor(aBilan()).cta).toBe('Voir sur le site');
   });
 
-  it('reads an empty mood as an empty string, not undefined text', () => {
-    const edition = editionFor(aBilan({ mood: undefined }));
+  it('stands in for a missing mood and a missing Accroche', () => {
+    const edition = editionFor(aBilan({ mood: undefined, avis: [anArticle({ hook: undefined })] }));
     expect(edition.mood).toBe('');
+    expect(edition.highlights[0].hook).toBe(anArticle().excerpt);
+  });
+});
+
+describe('AN-1 the departure', () => {
+  it('reads a stored instant on the Paris clock, summer and winter', () => {
+    expect(slotOf('2026-07-03 07:00:00')).toEqual({ date: '2026-07-03', time: '09:00' });
+    expect(slotOf('2026-01-15 08:00:00')).toEqual({ date: '2026-01-15', time: '09:00' });
+    // Already the next day there.
+    expect(instantDay('2026-07-18 22:30:00', NOW)).toBe('19 juillet');
   });
 
-  it('teases the first coups de cœur, each labelled by its medium', () => {
-    const bilan = aBilan({
-      avis: [anArticle(), anArticle({ id: 'l-annee-de-la-pluie', medium: 'livre', title: 'L’année de la pluie' })],
-    });
-    const edition = editionFor(bilan);
-
-    edition.highlights.forEach((highlight, index) => {
-      const avis = bilan.avis[index];
-      expect(highlight.id).toBe(avis.id);
-      expect(highlight.title).toBe(avis.title);
-      expect(highlight.cover).toBe(avis.cover);
-      expect(highlight.hook).toBe(avis.hook ?? avis.excerpt);
-      expect(highlight.label).toBe(`${MEDIUM_CHIP_LABEL[avis.medium]} · coup de cœur`);
-    });
+  it('speaks days and hours', () => {
+    expect(hourLabel('09:00')).toBe('9\u00a0h');
+    expect(hourLabel('18:30')).toBe('18\u00a0h\u00a030');
+    expect(slotLabel({ date: '2026-08-05', time: '09:00' })).toBe('mercredi 5 août à 9\u00a0h');
+    expect(departureDay('2026-07-31', NOW)).toBe('Aujourd’hui');
+    expect(departureDay('2026-08-01', NOW)).toBe('Demain');
+    expect(departureDay('2026-08-05', NOW)).toBe('Mercredi 5 août');
+    expect(departureDay('2026-09-01', NOW)).toBe('Mardi 1er septembre');
+    expect(instantDay('2026-08-01 08:00:00', NOW)).toBe('1er août');
   });
 
-  it('caps the teaser at HIGHLIGHTS_IN_EMAIL even with a longer selection', () => {
-    const bilan = aBilan({
-      avis: [
-        anArticle({ id: 'un' }),
-        anArticle({ id: 'deux' }),
-        anArticle({ id: 'trois' }),
-      ],
-    });
-    expect(editionFor(bilan).highlights).toHaveLength(HIGHLIGHTS_IN_EMAIL);
+  it('opens on tomorrow morning, across a month', () => {
+    expect(proposedSlot(NOW)).toEqual({ date: '2026-08-01', time: '09:00' });
   });
 
-  it('falls back to the excerpt when an avis carries no hook', () => {
-    const bilan = aBilan({ avis: [anArticle({ hook: undefined })] });
-    expect(editionFor(bilan).highlights[0].hook).toBe(bilan.avis[0].excerpt);
-  });
-
-  it('names the source and the edition the way the design reads them', () => {
-    const bilan = aBilan();
-    expect(sourceLabel(bilan)).toBe(`Coups de cœur — ${bilan.monthLabel} ${bilan.year}`);
-    expect(editionLabel(bilan)).toBe(`${ofMonth(bilan.monthLabel)} ${bilan.year}`);
-  });
-
-  it('proposes the morning after a published bilan went online', () => {
-    const bilan = aBilan({ publishedAt: '2026-08-02' });
-    const slot = proposedSlotFor(bilan);
-    expect(slot).toEqual({ date: '2026-08-03', time: '09:00' });
-  });
-
-  it('rolls over the month and the year at their boundaries', () => {
-    expect(proposedSlotFor(aBilan({ publishedAt: '2026-01-31' })).date).toBe('2026-02-01');
-    expect(proposedSlotFor(aBilan({ publishedAt: '2026-12-31' })).date).toBe('2027-01-01');
-  });
-
-  it('spells a slot out in French', () => {
-    expect(slotLabel({ date: '2026-07-03', time: '09:00' })).toBe('3 juil. 2026 à 09:00');
-  });
-
-  it('reads a stored UTC instant back as its Paris-local French wording', () => {
-    // July: Paris sits at UTC+2, so 07:00 UTC is 09:00 locally.
-    expect(instantLabel('2026-07-03 07:00:00')).toBe('3 juil. 2026 à 09:00');
-    // January: UTC+1, so 08:00 UTC is 09:00 locally.
-    expect(instantLabel('2026-01-15 08:00:00')).toBe('15 janv. 2026 à 09:00');
-  });
-
-  it('catches the obvious address typo without policing RFC 5322', () => {
-    expect(isPlausibleEmail(EDITOR_EMAIL)).toBe(true);
-    expect(isPlausibleEmail('  relecture@exemple.fr  ')).toBe(true);
-    expect(isPlausibleEmail('marie-zoe')).toBe(false);
-    expect(isPlausibleEmail('marie-zoe@localhost')).toBe(false);
-    expect(isPlausibleEmail('')).toBe(false);
-    expect(isPlausibleEmail('a b@exemple.fr')).toBe(false);
+  it('never offers an hour already gone', () => {
+    expect(hoursOn('2026-07-31', NOW)[0]).toBe('15:00');
+    expect(hoursOn('2026-08-01', NOW)[0]).toBe('07:00');
+    expect(departureDays(NOW)[0]).toBe('2026-07-31');
+    // 22:30 in Paris: nothing left today.
+    expect(departureDays(new Date('2026-07-31T20:30:00Z'))[0]).toBe('2026-08-01');
   });
 });

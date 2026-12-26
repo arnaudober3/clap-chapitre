@@ -1,312 +1,182 @@
-/* Salon layout shell. Mobile-first: top bar + drawer by default; the fixed
-   224px rail takes over at the lg breakpoint (see tokens --bp-lg = 1024px). */
+/* The public shell: header, page, footer. Its shared vocabulary is in
+   ../ui/site.module.css. */
 
-.shell {
-  min-height: 100%;
+/* ---- Header ---- */
+.top {
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  gap: 40px;
+  min-height: 88px;
 }
 
-.content {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-width: 0;
-  /* Query container so a page can full-bleed a band past <main>'s --shell-max
-     cap (see the À propos hero). Safe: nothing inside .content is absolutely
-     positioned — the drawer lives in <Header>, a sibling. */
-  container-type: inline-size;
-  container-name: content;
-}
-
-/* Below lg, the avis page's comment composer is a bar fixed to the viewport
-   bottom (Article.module.css .composer, position: fixed) — it sits outside
-   <main>'s flow, so it would otherwise cover the footer that follows it here.
-   Applied only on /article/:id — see Layout.tsx. */
-.contentWithComposer {
-  padding-bottom: 56px;
-}
-
-.main {
-  flex: 1;
-  min-width: 0;
-  width: 100%;
-  max-width: var(--shell-max);
-  margin: 0 auto;
-  padding: 28px 20px 40px;
-}
-
-/* ---- Brand ---- */
 .brand {
-  min-width: 0;
-}
-
-.brandLink {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
-  text-decoration: none;
-}
-
-.wordmark {
-  display: inline-block;
-  font-family: var(--font-serif), sans-serif;
-  font-size: 29px;
-  line-height: 0.98;
-  letter-spacing: -0.01em;
-  color: var(--ink);
-  text-decoration: none;
-}
-
-.brandEt {
-  font-style: italic;
-  font-weight: 500;
-  color: var(--accent);
-}
-
-.underlineMark {
-  display: block;
-  width: 30px;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--gold);
-  margin: 14px 0 11px;
-}
-
-.tagline {
-  font-size: 10px;
-  letter-spacing: 0.11em;
-  text-transform: uppercase;
-  color: var(--faint);
-  line-height: 1.5;
-}
-
-/* ---- Nav (shared by rail and drawer) ---- */
-.navGroup {
-  composes: navGroup from './shared.module.css';
-}
-
-.navLink {
-  composes: navLink from './shared.module.css';
-}
-
-.navLinkActive {
-  composes: navLinkActive from './shared.module.css';
-}
-
-.navDivider {
-  height: 1px;
-  background: var(--border);
-  margin: 16px 28px;
-}
-
-/* ---- Desktop rail (hidden on mobile) ---- */
-.rail {
-  display: none;
-  width: var(--rail-width);
-  flex: none;
-  background: var(--surface);
-  border-right: 1px solid var(--border);
-  padding: 34px 0 28px;
-  flex-direction: column;
-}
-
-.railBrand {
-  padding: 0 28px 26px;
-}
-
-/* Admin link + theme toggle anchored to the bottom of the sticky rail. */
-.railFoot {
-  margin-top: auto;
-  display: flex;
-  flex-direction: column;
+  align-items: center;
   gap: 12px;
-  padding: 24px 16px 0;
-}
-
-/* Mirror of the admin shell's .backLink — same micro-capitals, opposite arrow.
-   Only rendered for a signed-in editor (see AdminLink in Header.tsx). */
-.adminLink {
-  font-size: 9px;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
-  color: var(--faint);
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.adminLink:hover {
-  color: var(--accent);
-  text-decoration: none;
-}
-
-/* ---- Mobile top bar ---- */
-.topbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 24px 18px;
-  background: var(--bg);
-  border-bottom: 1px solid var(--border);
-}
-
-.hamburger {
-  font-size: 21px;
-  line-height: 1;
+  min-height: 44px;
+  font: 500 22px/1 var(--font-serif);
   color: var(--ink);
-  background: none;
-  border: none;
-  padding: 0;
-  width: 24px;
-  text-align: right;
-}
-
-.topbarWordmark {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-family: var(--font-serif), sans-serif;
-  font-size: 20px;
-  color: var(--ink);
-  text-decoration: none;
-}
-
-.topbarText {
-  text-box: trim-both cap alphabetic;
-}
-
-.topbarSpacer {
-  width: 24px;
-}
-
-/* ---- Mobile medium tab strip (below top bar; hidden at desktop) ---- */
-/* Underline tabs (design frame 3a): plain muted text, terracotta underline on
-   the active tab — no filled pills, so no square tap-highlight box. */
-.mediumTabs {
-  display: flex;
-  gap: 22px;
-  overflow-x: auto;
-  padding: 10px 18px 0;
-  background: var(--bg);
-  border-bottom: 1px solid var(--border);
-}
-
-.mediumTab {
-  flex: none;
-  padding: 6px 1px 8px;
-  font-size: 13px;
-  color: var(--faint);
-  text-decoration: none;
   white-space: nowrap;
 }
 
-.mediumTab:hover {
-  color: var(--ink);
-  text-decoration: none;
+.brand em {
+  color: var(--accent);
 }
 
-.mediumTabActive,
-.mediumTabActive:hover {
-  border-bottom: 2px solid var(--accent);
-  color: var(--ink);
-  font-weight: 600;
-}
-
-/* ---- Mobile drawer ---- */
-.drawerRoot {
-  composes: drawerRoot from './shared.module.css';
-}
-
-.drawerOpen {
-  composes: drawerOpen from './shared.module.css';
-}
-
-.scrim {
-  composes: scrim from './shared.module.css';
-}
-
-.drawer {
-  composes: drawer from './shared.module.css';
-}
-
-.drawerHead {
-  composes: drawerHead from './shared.module.css';
-}
-
-/* Admin link + theme toggle anchored to the bottom of the mobile drawer. */
-.drawerFoot {
-  margin-top: auto;
+.nav {
   display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 24px 22px 0;
+  flex: 1;
+  gap: 28px;
 }
 
-.close {
-  composes: close from './shared.module.css';
+.navLink {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  min-height: 44px;
+  color: var(--soft);
+  white-space: nowrap;
+  transition: color 0.15s;
+}
+
+.navLink::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 6px;
+  left: 0;
+  height: 2px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.28s var(--ease-enter);
+}
+
+.navLink:hover,
+.navLink[aria-current='page'] {
+  color: var(--ink);
+}
+
+.navLink[aria-current='page']::after {
+  transform: none;
+}
+
+/* The first of the standalone pages pushes them to the far end. */
+.navPages {
+  margin-left: auto;
+}
+
+/* ---- Page ---- */
+.page {
+  flex: 1;
+  padding-block: 24px 88px;
 }
 
 /* ---- Footer ---- */
-.footer {
+.foot {
+  padding-block: 48px 28px;
+  background: var(--surface);
+  transition: background-color 0.2s;
+}
+
+.follow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px 72px;
+  align-items: center;
+  margin-bottom: 36px;
+}
+
+.legal {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px;
-  max-width: var(--shell-max);
-  width: 100%;
-  margin: 0 auto;
-  padding: 22px 20px 28px;
-  border-top: 1px solid var(--border);
+  gap: 4px 24px;
 }
 
-.footerBrand {
+.legal nav {
   display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+}
+
+.legalLink {
+  display: inline-flex;
   align-items: center;
-  gap: 7px;
-  font-family: var(--font-serif), sans-serif;
-  font-size: 16px;
-  color: var(--ink);
+  min-height: 44px;
+  color: var(--body);
 }
 
-.footerMeta {
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  color: var(--faint);
+.legalLink:hover {
+  color: var(--accent);
 }
 
-/* ---- Desktop (lg) — rail on, mobile chrome off ---- */
-@media (min-width: 1024px) {
-  .shell {
-    flex-direction: row;
+.legalEnd {
+  display: inline-flex;
+  align-items: center;
+  gap: 24px;
+  min-height: 44px;
+}
+
+@media (max-width: 860px) {
+  .top {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0;
+    padding-top: 10px;
   }
 
-  .rail {
-    display: flex;
-    position: sticky;
-    top: 0;
-    align-self: flex-start;
-    height: 100vh;
+  .top > button {
+    margin-right: -10px;
   }
 
-  .topbar {
+  .nav {
+    order: 3;
+    flex: 1 0 100%;
+    margin-inline: -20px;
+    padding-inline: 20px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .nav::-webkit-scrollbar {
     display: none;
   }
 
-  .mediumTabs {
-    display: none;
+  .navLink {
+    min-height: 48px;
   }
 
-  .drawerRoot {
-    display: none;
+  .navLink:focus-visible {
+    outline-offset: -2px;
   }
 
-  .main {
-    padding: 40px 44px 42px;
+  .navLink::after {
+    bottom: 0;
   }
 
-  .contentWithComposer {
-    padding-bottom: 0;
+  .navPages {
+    margin-left: 0;
+  }
+
+  .page {
+    padding-block: 24px 64px;
+  }
+
+  .foot {
+    padding-top: 36px;
+  }
+
+  .follow {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+
+  .follow h2 {
+    font-size: 22px;
   }
 }

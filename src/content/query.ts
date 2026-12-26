@@ -16,19 +16,13 @@ export type StatusFilter = 'all' | 'published' | 'draft';
 /** A medium filter, or every medium at once. */
 export type MediumFilter = Medium | 'all';
 
-/** The listing sort orders. Shared by both listings — they offer the same three. */
+/** The listing's sort orders. */
 export type SortId = 'recent' | 'oldest' | 'views';
 
 /** The avis listing query — one object so pages thread a single piece of state. */
 export interface ArticleQuery {
   status: StatusFilter;
   medium: MediumFilter;
-  search: string;
-  sort: SortId;
-}
-
-/** The bilans listing query. No status: the month in progress has its own card. */
-export interface BilanQuery {
   search: string;
   sort: SortId;
 }
@@ -41,16 +35,11 @@ export const DEFAULT_QUERY: ArticleQuery = {
   sort: 'recent',
 };
 
-export const DEFAULT_BILAN_QUERY: BilanQuery = {
-  search: '',
-  sort: 'recent',
-};
-
 /** The status segmented control. */
 export function statusFilters(): Array<{ id: StatusFilter; label: string }> {
   return [
     { id: 'all', label: 'Tous' },
-    { id: 'published', label: 'Publiés' },
+    { id: 'published', label: 'En ligne' },
     { id: 'draft', label: 'Brouillons' },
   ];
 }
@@ -58,7 +47,7 @@ export function statusFilters(): Array<{ id: StatusFilter; label: string }> {
 /** The medium dropdown — derived from MEDIA so route/label stay single-sourced. */
 export function mediumFilters(): Array<{ id: MediumFilter; label: string }> {
   return [
-    { id: 'all', label: 'Tous les médiums' },
+    { id: 'all', label: 'Médium' },
     ...MEDIA.map((entry) => ({ id: entry.medium as MediumFilter, label: entry.label })),
   ];
 }
@@ -71,13 +60,3 @@ export function sortOptions(): Array<{ id: SortId; label: string }> {
     { id: 'views', label: 'Plus vus' },
   ];
 }
-
-/** The bilans listing offers the same three orders. */
-export const bilanSortOptions = sortOptions;
-
-/**
- * Kept as an alias rather than folded into `SortId` at the call sites: the two
- * listings happen to offer the same orders today, and naming them separately is
- * what lets one of them gain a fourth without touching the other.
- */
-export type BilanSortId = SortId;

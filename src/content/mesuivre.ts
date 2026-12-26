@@ -52,7 +52,8 @@ export const BLANK_MESUIVRE_CONTENT: MeSuivreContent = {
   // it back unchanged — so it needs a real value or the first save 422s on a
   // field the editor never saw.
   title: 'On garde le contact',
-  intro: '',
+  // Shown nowhere any more, but the API refuses a row without one.
+  intro: 'Où me lire entre deux chapitres.',
   newsletter: {
     eyebrow: 'Par e-mail',
     title: 'Le courrier du mois',

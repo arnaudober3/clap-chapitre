@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { ApiError } from '../../../api/client';
 import { replyToComment } from '../../../api/mutations';
 import type { Comment } from '../../../../shared/content';
+import styles from '../site.module.css';
 
 /**
  * The editor's inline reply form, opened by "Répondre" under a root comment.
@@ -15,15 +16,6 @@ import type { Comment } from '../../../../shared/content';
 export interface ReplyComposerProps {
   /** The root comment this reply answers. */
   commentId: string;
-  /** The class names each thread's own stylesheet provides. */
-  classes: {
-    form: string;
-    field: string;
-    actions: string;
-    button: string;
-    cancel: string;
-    notice?: string;
-  };
   /** Called with the new reply, already shaped for `Entry` to render. */
   onReplied: (reply: Comment) => void;
   onCancel: () => void;
@@ -31,7 +23,6 @@ export interface ReplyComposerProps {
 
 export default function ReplyComposer({
   commentId,
-  classes,
   onReplied,
   onCancel,
 }: ReplyComposerProps) {
@@ -50,7 +41,7 @@ export default function ReplyComposer({
       onReplied({
         id: result.id,
         author: result.author,
-        // No date on an author reply — the thread shows the "autrice" badge instead.
+        // No date on an author reply — the thread names the author instead.
         date: '',
         body: result.body,
         isAuthor: true,
@@ -66,31 +57,32 @@ export default function ReplyComposer({
   }
 
   return (
-    <form className={classes.form} onSubmit={submit} data-testid="reply-composer">
+    <form className={styles.form} onSubmit={submit} data-testid="reply-composer">
       <textarea
-        className={classes.field}
-        placeholder="Votre réponse…"
+        className={styles.field}
+        rows={3}
+        placeholder="Votre réponse"
         aria-label="Votre réponse"
         value={body}
         onChange={(event) => setBody(event.target.value)}
         autoFocus
       />
-      <div className={classes.actions}>
+      <div className={styles.row}>
+        <button type="submit" className={styles.btn} disabled={pending || !body.trim()}>
+          {pending ? 'Envoi…' : 'Répondre'}
+        </button>
         <button
           type="button"
-          className={classes.cancel}
+          className={styles.quiet}
           onClick={onCancel}
           disabled={pending}
         >
           Annuler
         </button>
-        <button type="submit" className={classes.button} disabled={pending || !body.trim()}>
-          {pending ? 'Envoi…' : 'Répondre'}
-        </button>
       </div>
 
       {error && (
-        <p className={classes.notice} role="alert">
+        <p className={styles.err} role="alert">
           {error}
         </p>
       )}
