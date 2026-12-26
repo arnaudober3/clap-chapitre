@@ -20,7 +20,12 @@ import { hasMissingRelated, insertArticle } from '../../../_lib/article-write';
 import { BodyError, MalformedBody, readJson } from '../../../_lib/body';
 import { badRequest, created, dbUnavailable, json, route, unprocessable } from '../../../_lib/http';
 import { ARTICLE_MAX_BYTES, readArticleInput } from '../../../_lib/inputs';
-import { publishSections, rowToSectionStates, SECTION_STATE_COLUMNS } from '../../../_lib/sections';
+import {
+  HAS_DRAFT,
+  publishSections,
+  rowToSectionStates,
+  SECTION_STATE_COLUMNS,
+} from '../../../_lib/sections';
 import { now, uniqueId } from '../../../_lib/write';
 import {
   QueryError,
@@ -36,9 +41,9 @@ import { rowToArticle } from '../../../_lib/rows';
 import { ARTICLE_COLUMNS } from '../../../_lib/articles';
 import type { Handler } from '../../../types';
 
-/** The listing shows seven rows a page, as the design does. */
+/** When the caller does not say; the listing always does. */
 const DEFAULT_PER_PAGE = 7;
-const MAX_PER_PAGE = 100;
+const MAX_PER_PAGE = 1000;
 
 export const onRequestGet: Handler = async ({ request, env }) => {
   const check = await requireAdminDb(request, env);
@@ -66,10 +71,10 @@ export const onRequestGet: Handler = async ({ request, env }) => {
 
   const clauses: string[] = [];
   const values: unknown[] = [];
-  if (status) {
-    clauses.push('a.status = ?');
-    values.push(status);
-  }
+  // "En ligne" is any section live, "Brouillons" any section still in draft: an
+  // article can be both.
+  if (status === 'published') clauses.push("a.status = 'published'");
+  if (status === 'draft') clauses.push(HAS_DRAFT);
   if (medium) {
     clauses.push('a.medium = ?');
     values.push(medium);
@@ -97,8 +102,8 @@ export const onRequestGet: Handler = async ({ request, env }) => {
       db.prepare(`SELECT count(*) AS total FROM articles a ${where}`).bind(...values),
       db.prepare(
         `SELECT count(*) AS total,
-                sum(CASE WHEN status = 'draft' THEN 1 ELSE 0 END) AS drafts
-           FROM articles`,
+                sum(CASE WHEN ${HAS_DRAFT} THEN 1 ELSE 0 END) AS drafts
+           FROM articles a`,
       ),
     ]);
 

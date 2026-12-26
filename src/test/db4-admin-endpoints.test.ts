@@ -15,7 +15,7 @@ import { onRequestGet as adminArticle } from '../../functions/api/admin/articles
 import { onRequestGet as adminBilans } from '../../functions/api/admin/bilans/index';
 import { onRequestGet as adminBilan } from '../../functions/api/admin/bilans/[id]';
 import { onRequestGet as dashboard } from '../../functions/api/admin/dashboard';
-import { lastMonths, monthAbbrev } from '../../functions/_lib/audience';
+import { lastDays, lastMonths } from '../../functions/_lib/audience';
 import type { Env } from '../../functions/types';
 
 function env(sql = SEED): Env {
@@ -152,22 +152,21 @@ describe('DB-4 /api/admin/bilans', () => {
     VALUES ('2026-08',2026,8,'Août','Le mois en cours','','draft','2026-08-20T09:00:00Z',0,0);
   `;
 
-  it('returns the month in progress beside the published ones, never among them', async () => {
-    const response = await adminBilans({ request: await get('/api/admin/bilans'), env: env(WITH_DRAFT) });
-    const body = await json<{
-      items: Array<{ id: string; status: string }>;
-      draft: { id: string } | null;
-      catalogue: { published: number; drafts: number; since: { year: number; month: number } | null };
-    }>(response);
-
-    expect(body.items.every((item) => item.status === 'published')).toBe(true);
-    expect(body.draft?.id).toBe('2026-08');
-    expect(body.catalogue).toEqual({
-      published: 1,
-      drafts: 1,
-      // The oldest published month, as figures — the page words it.
-      since: { year: 2026, month: 7 },
+  it('lists every month, drafts included, with its covers and its e-mail', async () => {
+    const response = await adminBilans({
+      request: await get('/api/admin/bilans'),
+      env: env(`${WITH_DRAFT}
+        UPDATE articles SET cover = 'cover-a.webp' WHERE id = 'l-annee-de-la-pluie';
+        INSERT INTO newsletter_sends (id,bilan_id,subject,title,status,sent_at)
+        VALUES ('x','2026-07','S','T','sent','2026-08-03 08:00:00');`),
     });
+    const body = await json<{ items: Array<{ id: string; covers: string[]; mail: unknown }> }>(
+      response,
+    );
+    expect(body.items.map(({ id, covers, mail }) => ({ id, covers, mail }))).toEqual([
+      { id: '2026-08', covers: [], mail: null },
+      { id: '2026-07', covers: ['', 'cover-a.webp'], mail: { sentAt: '2026-08-03 08:00:00' } },
+    ]);
   });
 
   /** What a new bilan would cover, the clock being at `now`. */
@@ -223,42 +222,62 @@ describe('DB-4 /api/admin/dashboard', () => {
     });
     const body = await json<{
       period: string;
-      defaultPeriod: string;
       kpis: Array<{ key: string; value: number; deltaPct: number }>;
-      leaderboard: Array<{ id: string; kind: string; views: number; articleId?: string }>;
-      trendPeak: { month: string; views: number };
-      drafts: Array<{ id: string }>;
+      leaderboard: Array<{ id: string; kind: string }>;
+      series: Array<{ date: string; views: number }>;
     }>(response);
 
     expect(body.period).toBe('30j');
-    expect(body.defaultPeriod).toBe('30j');
-    expect(body.kpis.map((kpi) => kpi.key)).toEqual(['views', 'likes', 'comments', 'shares']);
-    // Five views in the current window, none in the previous one: the
-    // "went from nothing to something" case of the delta helper.
-    expect(body.kpis.find((kpi) => kpi.key === 'views')).toEqual({
-      key: 'views',
-      label: 'Vues',
-      value: 5,
-      deltaPct: 100,
-    });
-    // Nothing seeds likes/comments.created_at/share_hits here.
-    expect(body.kpis.find((kpi) => kpi.key === 'likes')?.value).toBe(0);
-    expect(body.kpis.find((kpi) => kpi.key === 'comments')?.value).toBe(0);
-    expect(body.kpis.find((kpi) => kpi.key === 'shares')?.value).toBe(0);
-
-    // Avis and bilans are ranked together, by views.
-    expect(body.leaderboard.map((row) => row.id)).toEqual([
-      '2026-07',
-      'un-dernier-ete',
-      'l-annee-de-la-pluie',
+    // Five views in this window, none in the one before; nothing else happened.
+    expect(body.kpis).toEqual([
+      { key: 'views', value: 5, deltaPct: 100 },
+      { key: 'likes', value: 0, deltaPct: 0 },
+      { key: 'comments', value: 0, deltaPct: 0 },
+      { key: 'shares', value: 0, deltaPct: 0 },
     ]);
-    // Only an avis is a link; a bilan has no article page.
-    expect(body.leaderboard[0].articleId).toBeUndefined();
+    // Articles and months are ranked together, by their running counters.
+    expect(body.leaderboard.map((row) => `${row.kind} ${row.id}`)).toEqual([
+      'bilan 2026-07',
+      'article un-dernier-ete',
+      'article l-annee-de-la-pluie',
+    ]);
+    // Every day of the window has its point, read or not.
+    expect(body.series.map((point) => point.date)).toEqual(lastDays(30));
+    expect(body.series.reduce((sum, point) => sum + point.views, 0)).toBe(5);
+  });
 
-    // All five view_hits land in the current calendar month, the only one
-    // with any views — so it is the peak regardless of which month "now" is.
-    expect(body.trendPeak).toEqual({ month: monthAbbrev(lastMonths(1)[0]), views: 5 });
-    expect(body.drafts.map((draft) => draft.id)).toEqual(['contre-champs']);
+  it('counts by month over a year', async () => {
+    const response = await dashboard({
+      request: await get('/api/admin/dashboard?period=12m'),
+      env: env(WITH_VIEWS),
+    });
+    const { series } = await json<{ series: Array<{ date: string; views: number }> }>(response);
+    expect(series.map((point) => point.date)).toEqual(lastMonths(12));
+    expect(series.reduce((sum, point) => sum + point.views, 0)).toBe(5);
+  });
+
+  it('says what waits for the editor', async () => {
+    const todo = async (sql: string) =>
+      (
+        await json<{ todo: Record<string, unknown> }>(
+          await dashboard({ request: await get('/api/admin/dashboard'), env: env(sql) }),
+        )
+      ).todo;
+
+    expect(await todo(SEED)).toMatchObject({
+      missed: [],
+      comments: { count: 0, oldest: null },
+      mail: { bilanId: '2026-07', subscribers: 0 },
+      months: [],
+      sections: [{ id: 'contre-champs', section: 'critique' }],
+    });
+    const send = (status: string, scheduledAt = 'NULL', sentAt = 'NULL') =>
+      `INSERT INTO newsletter_sends (id,bilan_id,subject,title,status,scheduled_at,sent_at)
+       VALUES ('${status}','2026-07','S','T','${status}',${scheduledAt},${sentAt});`;
+    // A departure that failed is a matter of its own, until something replaces it.
+    expect(await todo(SEED + send('failed'))).toMatchObject({ missed: ['2026-07'], mail: null });
+    expect(await todo(SEED + send('failed') + send('sent', 'NULL', "'2026-08-03 08:00:00'"))).toMatchObject({ missed: [], mail: null });
+    expect(await todo(SEED + send('scheduled', "'2030-01-01 08:00:00'"))).toMatchObject({ missed: [], mail: null });
   });
 
   it('falls back to the default period rather than 400ing on a stale bookmark', async () => {

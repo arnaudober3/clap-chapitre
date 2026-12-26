@@ -66,7 +66,7 @@ describe('AL-1 auth client', () => {
 
   it('stores nothing when the credentials are wrong', async () => {
     const result = await login(ADMIN_USERNAME, 'mauvais');
-    expect(result).toEqual({ ok: false, error: 'Identifiants incorrects.' });
+    expect(result).toEqual({ ok: false, error: 'Identifiant ou mot de passe incorrect.' });
     expect(getToken()).toBeNull();
   });
 
@@ -109,7 +109,7 @@ describe('AL-1 auth client offline', () => {
     const result = await login(ADMIN_USERNAME, PASSWORD);
     expect(result).toMatchObject({ ok: false });
     if (result.ok) return;
-    expect(result.error).not.toBe('Identifiants incorrects.');
+    expect(result.error).not.toBe('Identifiant ou mot de passe incorrect.');
     expect(result.error).toMatch(/injoignable/i);
     expect(getToken()).toBeNull();
   });

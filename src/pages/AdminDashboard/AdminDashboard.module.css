@@ -1,461 +1,157 @@
-/* Admin Tableau de bord (design 6b → 6h). Mobile-first: single column, KPI 2×2,
-   leaderboard bars hidden; the desktop grid + full bars come in at md/lg. */
-
-.page {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+/* ---- À faire ---- */
+.todo {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  gap: 18px;
+  align-items: center;
+  width: 100%;
+  min-height: 72px;
+  padding: 12px 0;
 }
 
-/* ---- Header ---- */
-.header {
+.todo > svg {
+  color: var(--soft);
+}
+
+.todo > .lost {
+  color: var(--danger);
+}
+
+.todo:hover .what,
+.rank:hover .what {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.go {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* ---- Audience ---- */
+.head.head {
+  margin: 0;
+}
+
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.kpis b {
+  display: block;
+  color: var(--ink);
+  font: 500 44px/1.1 var(--font-serif);
+  font-variant-numeric: lining-nums;
+}
+
+.kpis i {
+  margin-left: 8px;
+  color: var(--ink);
+  font-style: normal;
+  font-weight: 600;
+}
+
+.than {
+  margin-top: 12px;
+}
+
+.duo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 64px;
+  margin-top: 44px;
+}
+
+.chart h3 {
+  margin-bottom: 20px;
+}
+
+.bars {
   display: flex;
   align-items: flex-end;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
+  gap: 3px;
+  height: 180px;
+  border-bottom: 1px solid var(--edge);
 }
 
-.title {
-  font-family: var(--font-serif), serif;
-  font-size: 24px;
-  line-height: 1;
-  color: var(--ink);
-  margin: 0;
-  font-weight: 500;
-}
-
-.subtitle {
-  font-size: 12.5px;
-  color: var(--muted-2);
-  margin: 5px 0 0;
-}
-
-.headerActions {
-  display: flex;
-  gap: 9px;
-  align-items: flex-start;
-}
-
-/* The period dropdown now comes from the shared <AdminSelect> primitive. */
-
-.newButton {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  background: var(--ink);
-  color: var(--bg);
-  border: none;
-  border-radius: 8px;
-  padding: 8px 15px;
-  font-size: 12.5px;
-  font-weight: 600;
-  cursor: pointer;
-  font-family: inherit;
-  text-decoration: none;
-}
-
-.newButton:hover {
-  background: var(--accent);
-  color: var(--bg);
-  text-decoration: none;
-}
-
-.newButtonPlus {
-  font-size: 15px;
-  line-height: 0;
-}
-
-/* ---- KPI band ---- */
-.statStrip {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  background: var(--surface-card);
-  border: 1px solid var(--border-2);
-  border-radius: var(--radius-card);
-  overflow: hidden;
-}
-
-.statCell {
-  padding: 12px 14px;
-  border-top: 1px solid var(--border-2);
-  border-left: 1px solid var(--border-2);
-}
-
-/* Top row + first column shed their inner borders so only interior gridlines show. */
-.statCell:nth-child(-n + 2) {
-  border-top: none;
-}
-
-.statCell:nth-child(odd) {
-  border-left: none;
-}
-
-.statLabel {
-  font-size: 10.5px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--faint);
-  font-weight: 600;
-  margin-bottom: 6px;
-}
-
-.statValueRow {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-}
-
-.statValue {
-  font-family: var(--font-serif), serif;
-  font-size: 23px;
-  color: var(--ink);
-}
-
-.statDelta {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--positive);
-}
-
-.statDelta.negative {
-  color: var(--negative);
-}
-
-/* ---- Grid (leaderboard + side column) ---- */
-.grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 16px;
-  align-items: start;
-}
-
-.side {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-/* ---- Card base ---- */
-.card {
-  background: var(--surface-card);
-  border: 1px solid var(--border-2);
-  border-radius: var(--radius-card);
-  padding: 16px 18px;
-}
-
-.cardTitle {
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--ink);
-  margin: 0 0 3px;
-}
-
-.cardTitleSm {
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--ink);
-  margin: 0;
-}
-
-.cardSubtitle {
-  font-size: 11.5px;
-  color: var(--faint);
-  margin: 0 0 16px;
-}
-
-/* ---- Leaderboard ---- */
-.rankList {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 15px;
-}
-
-/* Anchor for the title link's stretched hit area (see .rankTitle::after). The
-   padding gives the hover something to fill, and the matching negative margin
-   keeps the list's own 15px rhythm. */
-.rankRow {
-  position: relative;
-  cursor: pointer;
-  margin: -6px -8px;
-  padding: 6px 8px;
-  border-radius: 8px;
-  transition: background 0.15s ease;
-}
-
-.rankRow:hover {
-  background: var(--nav-hover);
-}
-
-.rankHead {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 10px;
-  margin-bottom: 5px;
-}
-
-.rankTitleWrap {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  min-width: 0;
-}
-
-.rankChip {
-  flex: none;
-  font-size: 10px;
-  font-weight: 600;
-  color: var(--row-accent);
-  background: color-mix(in srgb, var(--row-accent) 15%, var(--surface-card));
-  padding: 1px 7px;
-  border-radius: 5px;
-}
-
-.rankTitle {
-  font-size: 13px;
-  color: var(--ink);
-  text-decoration: none;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* The title link covers the whole row, so clicking anywhere opens the editor.
-   Overlaying rather than wrapping the row keeps the link's accessible name to
-   the title alone, instead of the whole row's text. The title's own
-   `overflow: hidden` does not clip it: this box is laid out against .rankRow,
-   an ancestor of the element that clips. */
-.rankTitle::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-}
-
-.rankRow:hover .rankTitle {
-  color: var(--accent);
-}
-
-.rankViews {
-  flex: none;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--ink);
-}
-
-.rankTrack {
-  height: 8px;
-  border-radius: 5px;
-  background: color-mix(in srgb, var(--row-accent) 12%, var(--surface-card));
-}
-
-.rankBar {
-  height: 8px;
-  border-radius: 5px;
-  background: var(--row-accent);
-}
-
-/* ---- Trend sparkline ---- */
-.spark {
-  width: 100%;
-  height: 96px;
-  display: block;
-}
-
-/* ---- À terminer ---- */
-.todoHead {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 12px;
-}
-
-.countBadge {
-  font-size: 10.5px;
-  font-weight: 600;
-  color: var(--faint);
-  background: var(--surface-alt);
-  padding: 1px 8px;
-  border-radius: var(--radius-pill);
-}
-
-.todoList {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-/* Same stretched-link anchor as .rankRow: the negative margin lets the hover
-   breathe past the title without moving the rows apart. */
-.todoRow {
-  position: relative;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0 -8px;
-  padding: 8px;
-  border-bottom: 1px solid var(--border);
-  border-radius: 6px;
-  transition: background 0.15s ease;
-}
-
-.todoRow:hover {
-  background: var(--nav-hover);
-}
-
-.todoRow:last-child {
-  border-bottom: none;
-}
-
-.todoDot {
-  width: 7px;
-  height: 7px;
-  border-radius: 2px;
-  background: var(--gold);
-  flex: none;
-}
-
-.todoTitle {
-  font-size: 13px;
-  color: var(--ink);
-  text-decoration: none;
-}
-
-/* See .rankTitle::after — the whole row is the link's hit area. */
-.todoTitle::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-}
-
-.todoRow:hover .todoTitle {
-  color: var(--accent);
-}
-
-.todoStatus {
-  margin-left: auto;
-  font-size: 10.5px;
-  color: var(--faint);
-}
-
-/* ---- Newsletter CTA ---- */
-.newsletter {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  background: var(--dark-grad);
-  border-radius: var(--radius-card);
-  padding: 15px 18px;
-}
-
-.newsletterText {
+.bars > div {
   flex: 1;
   min-width: 0;
+  border-radius: 3px 3px 0 0;
+  background: var(--edge);
+  transition: height 0.32s var(--ease-enter);
 }
 
-.newsletterTitle {
-  font-family: var(--font-serif), serif;
-  font-size: 15px;
-  color: var(--on-dark);
+.bars > div:hover {
+  background: var(--ink);
 }
 
-.newsletterMeta {
-  font-size: 11px;
-  color: var(--on-dark-muted);
-  margin-top: 2px;
-}
-
-.newsletterButton {
-  flex: none;
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--on-gold);
-  background: var(--gold);
-  border: none;
-  padding: 7px 13px;
-  border-radius: 8px;
-  cursor: pointer;
-  font-family: inherit;
-  text-decoration: none;
-}
-
-.newsletterButton:hover {
-  background: var(--gold-hover);
-  color: var(--on-gold);
-  text-decoration: none;
-}
-
-/* ---- Mobile FAB ---- */
-.fab {
-  position: fixed;
-  bottom: 22px;
-  right: 18px;
-  width: 54px;
-  height: 54px;
-  border-radius: 50%;
-  background: var(--accent);
-  color: var(--on-dark);
-  border: none;
-  font-size: 30px;
-  line-height: 0;
+.axis {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 12px 24px -6px rgba(176, 80, 47, 0.6);
-  cursor: pointer;
-  z-index: 40;
-  text-decoration: none;
-  text-box: trim-both cap alphabetic;
-  padding-bottom: 3px;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
 }
 
-.fab:hover {
-  opacity: 0.92;
-  color: var(--on-dark);
-  text-decoration: none;
+.ranks h3 {
+  margin-bottom: 10px;
 }
 
-/* ---- md: KPI 4-across ---- */
-@media (min-width: 768px) {
-  .statStrip {
-    grid-template-columns: repeat(4, 1fr);
-  }
-
-  .statCell {
-    border-top: none;
-  }
-
-  /* Only interior vertical gridlines: every cell but the first keeps its left border. */
-  .statCell:nth-child(odd) {
-    border-left: 1px solid var(--border-2);
-  }
-
-  .statCell:first-child {
-    border-left: none;
-  }
-
-  .statValue {
-    font-size: 26px;
-  }
+.rank {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 16px;
+  align-items: baseline;
+  width: 100%;
+  padding: 10px 0;
 }
 
-/* ---- lg: desktop grid, no FAB ---- */
-@media (min-width: 1024px) {
-  .page {
-    gap: 20px;
+.track {
+  grid-column: 1 / -1;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--bone);
+}
+
+.track > div {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--edge);
+}
+
+@media (max-width: 860px) {
+  .todo {
+    gap: 14px;
   }
 
-  .grid {
-    grid-template-columns: 1.6fr 1fr;
-  }
-
-  .fab {
+  .go > span {
     display: none;
+  }
+
+  .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 16px;
+  }
+
+  .kpis b {
+    font-size: 30px;
+  }
+
+  .duo {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
+    margin-top: 32px;
+  }
+
+  .bars {
+    gap: 2px;
+    height: 130px;
   }
 }

@@ -2,12 +2,10 @@
  * The bilan → e-mail pipeline: an edition built from a bilan row and its avis,
  * then rendered as standalone HTML.
  *
- * This duplicates, rather than imports, the display constants and structural
- * shape `EmailPreview.tsx`/`src/newsletter.ts` also encode on the client —
- * the same `functions/_lib` vs. `src/` independence `audience.ts`'s
- * `MONTH_ABBREV` already accepts. And it duplicates the shape, not the
- * rendering: e-mail clients read neither CSS Modules nor external
- * stylesheets, so every rule here is inline.
+ * This duplicates, rather than imports, the wording and the shape that
+ * `src/newsletter.ts` and `MailPreview.tsx` encode on the client: `functions/_lib`
+ * stays independent of `src/`. The rendering cannot be shared either — e-mail
+ * clients read no external stylesheet, so every rule here is inline.
  */
 import { hmacSha256Hex } from './crypto';
 import type { Medium, SectionKind } from '../../shared/content';
@@ -15,38 +13,29 @@ import type { Medium, SectionKind } from '../../shared/content';
 /** How many coups de cœur the e-mail carries — a teaser, not the whole bilan. */
 export const HIGHLIGHTS_IN_EMAIL = 2;
 
-const MEDIUM_CHIP_LABEL: Record<Medium, string> = {
+const MEDIUM_LABEL: Record<Medium, string> = {
   film: 'Film',
   serie: 'Série',
   livre: 'Livre',
-  doc: 'Docs',
-};
-
-const MEDIUM_ACCENT: Record<Medium, string> = {
-  film: '#b0502f',
-  serie: '#4f6f7c',
-  livre: '#6a7a45',
-  doc: '#8a5a7a',
+  doc: 'Documentaire',
 };
 
 export interface EmailHighlight {
   id: string;
-  medium: Medium;
-  label: string;
+  /** 'Film', 'Série'… */
+  medium: string;
   title: string;
   hook: string;
   coverUrl: string;
 }
 
 export interface EmailEdition {
-  id: string;
-  monthLabel: string;
-  year: number;
-  eyebrow: string;
-  title: string;
-  mood: string;
+  /** The subject the editor typed: also the e-mail's heading. */
   subject: string;
+  mood: string;
   highlights: EmailHighlight[];
+  /** The label of the button, which counts the whole selection. */
+  cta: string;
 }
 
 type Row = Record<string, unknown>;
@@ -55,26 +44,26 @@ function text(value: unknown): string {
   return typeof value === 'string' ? value : '';
 }
 
-/** Builds the previewable edition from a bilan row and its avis, newest bilan_avis order first. */
-export function buildEdition(bilan: Row, avis: Row[], siteOrigin: string): EmailEdition {
-  const monthLabel = text(bilan.month_label);
-  const year = Number(bilan.year) || 0;
-
+/** The month's e-mail, from its row and its avis in editorial order. */
+export function buildEdition(
+  bilan: Row,
+  avis: Row[],
+  siteOrigin: string,
+  subject: string,
+): EmailEdition {
   return {
-    id: text(bilan.id),
-    monthLabel,
-    year,
-    eyebrow: `Le courrier du mois · ${monthLabel} ${year}`,
-    title: text(bilan.title),
+    subject,
     mood: text(bilan.mood),
-    subject: `Clap et chapitre — ${text(bilan.title)}`,
+    cta:
+      avis.length > HIGHLIGHTS_IN_EMAIL
+        ? `Voir les ${avis.length} coups de cœur`
+        : 'Voir sur le site',
     highlights: avis.slice(0, HIGHLIGHTS_IN_EMAIL).map((row) => {
       const medium = text(row.medium) as Medium;
       const cover = text(row.cover);
       return {
         id: text(row.id),
-        medium,
-        label: `${MEDIUM_CHIP_LABEL[medium] ?? medium} · coup de cœur`,
+        medium: MEDIUM_LABEL[medium] ?? medium,
         title: text(row.title),
         hook: text(row.hook) || text(row.excerpt),
         coverUrl: cover ? `${siteOrigin}/api/media/${cover}` : '',
@@ -96,28 +85,47 @@ function escapeHtml(value: string): string {
     .replace(/"/g, '&quot;');
 }
 
-/** The masthead logo — shared by the monthly edition and the avis announcement. */
+const SERIF = "Newsreader,Georgia,'Times New Roman',serif";
+const SANS = "'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif";
+
+/* The palette of `src/styles/tokens.css`, by value: a mail client knows no variable. */
+const INK = '#3f2e20';
+const BODY = '#5c4a38';
+const SOFT = '#6f5a46';
+const LINE = '#e3d7c3';
+
+/** The signature every e-mail opens on. */
 const MASTHEAD = `
-                <svg width="30" height="30" viewBox="0 0 100 100" style="vertical-align:middle;margin-right:8px;">
-                  <path transform="rotate(-4 50 50)" fill="#b0502f"
-                        d="M42,0 A58,45 0 0 1 100,45 A55,55 0 0 1 45,100 A45,55 0 0 1 0,45 A42,45 0 0 1 42,0 Z" />
-                  <text x="50" y="50" dx="-3.5" dy="5" text-anchor="middle" dominant-baseline="central"
-                        font-family="Georgia,serif" font-style="italic" font-size="50" fill="#fdf8f0">C</text>
-                </svg>
-                <span style="font:400 22px/1 Georgia,serif;color:#3f2e20;vertical-align:middle;">Clap</span>
-                <span style="font:italic 400 22px/1 Georgia,serif;color:#b0502f;vertical-align:middle;"> et </span>
-                <span style="font:400 22px/1 Georgia,serif;color:#3f2e20;vertical-align:middle;">chapitre</span>`;
+                <p style="font:500 18px/1.2 ${SERIF};color:${INK};margin:0;">
+                  Clap <em style="color:#b0502f;">et</em> chapitre
+                </p>`;
+
+function heading(value: string): string {
+  return `
+                <h1 style="font:500 30px/1.15 ${SERIF};letter-spacing:-.01em;color:${INK};margin:16px 0 0;">
+                  ${escapeHtml(value)}
+                </h1>`;
+}
+
+function lead(value: string): string {
+  return value
+    ? `
+                <p style="font:italic 400 18px/1.4 ${SERIF};color:${SOFT};margin:16px 0 0;">
+                  ${escapeHtml(value)}
+                </p>`
+    : '';
+}
 
 /** The gold call-to-action button, centred under the card's content. */
 function ctaButton(href: string, label: string): string {
   return `
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:24px;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:28px;">
                   <tr>
                     <td align="center">
                       <a href="${escapeHtml(href)}"
-                         style="display:inline-block;background:#d8a24a;color:#3f2e20;
-                                font:600 14px/1 Georgia,serif;text-decoration:none;
-                                padding:14px 28px;border-radius:4px;">
+                         style="display:inline-block;background:#d8a24a;color:${INK};
+                                font:600 15px/1 ${SANS};text-decoration:none;
+                                padding:15px 22px;border-radius:999px;">
                         ${escapeHtml(label)}
                       </a>
                     </td>
@@ -126,8 +134,8 @@ function ctaButton(href: string, label: string): string {
 }
 
 /**
- * The envelope every e-mail shares: masthead, the white card holding `card`
- * (already-escaped HTML), and the footer with the two links a recipient needs.
+ * The envelope every e-mail shares: the card holding the masthead, `card`
+ * (already-escaped HTML), and the two links a recipient needs.
  */
 function renderShell(subject: string, card: string, unsubscribeUrl: string, siteUrl: string): string {
   return `<!doctype html>
@@ -137,26 +145,19 @@ function renderShell(subject: string, card: string, unsubscribeUrl: string, site
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>${escapeHtml(subject)}</title>
   </head>
-  <body style="margin:0;padding:0;background:#fdf8f0;">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#fdf8f0;">
+  <body style="margin:0;padding:0;background:#f6efe3;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f6efe3;">
       <tr>
-        <td align="center" style="padding:32px 16px;">
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;">
+        <td align="center" style="padding:32px 12px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:620px;">
             <tr>
-              <td style="padding-bottom:24px;text-align:center;">${MASTHEAD}
-              </td>
-            </tr>
-            <tr>
-              <td style="background:#fff;border-radius:8px;padding:32px;">${card}
-              </td>
-            </tr>
-            <tr>
-              <td style="padding:20px 8px;text-align:center;">
-                <p style="font:400 12px/1.6 Georgia,serif;color:#8a7a68;margin:0;">
+              <td style="background:#fdf8f0;border-radius:12px;padding:32px 28px;">${MASTHEAD}${card}
+                <p style="font:400 13px/1.5 ${SANS};color:${SOFT};text-align:center;
+                          margin:28px 0 0;padding-top:20px;border-top:1px solid ${LINE};">
                   Vous recevez ce courrier, car vous êtes abonné·e à Clap et chapitre.<br />
-                  <a href="${escapeHtml(unsubscribeUrl)}" style="color:#8a7a68;">Se désabonner</a>
+                  <a href="${escapeHtml(unsubscribeUrl)}" style="color:${SOFT};">Se désabonner</a>
                   ·
-                  <a href="${escapeHtml(siteUrl)}" style="color:#8a7a68;">Voir sur le site</a>
+                  <a href="${escapeHtml(siteUrl)}" style="color:${SOFT};">Voir sur le site</a>
                 </p>
               </td>
             </tr>
@@ -170,9 +171,8 @@ function renderShell(subject: string, card: string, unsubscribeUrl: string, site
 
 /**
  * Standalone, inline-styled HTML — no external stylesheet, no CSS custom
- * property, both silently ignored by mail clients. Mirrors `EmailPreview.tsx`'s
- * structure: masthead, eyebrow, title, mood, highlight rows, a CTA to the full
- * bilan, and a footer carrying the two links the preview only describes in text.
+ * property, both silently ignored by mail clients. The back-office's
+ * `EmailPreview.tsx` draws the same thing: change one, change the other.
  */
 export function renderEmailHtml(
   edition: EmailEdition,
@@ -182,55 +182,33 @@ export function renderEmailHtml(
   const highlights = edition.highlights
     .map(
       (highlight) => `
-        <tr>
-          <td style="padding:20px 0;border-top:1px solid #e6dcc8;">
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-              <tr>
-                ${
-                  highlight.coverUrl
-                    ? `<td width="88" valign="top" style="padding-right:16px;">
-                         <img src="${escapeHtml(highlight.coverUrl)}" width="88" height="120"
-                              alt="" style="display:block;border-radius:4px;object-fit:cover;" />
-                       </td>`
-                    : ''
-                }
-                <td valign="top">
-                  <div style="font:600 12px/1.4 Georgia,serif;text-transform:uppercase;
-                              letter-spacing:.04em;color:${MEDIUM_ACCENT[highlight.medium] ?? '#b0502f'};">
-                    ${escapeHtml(highlight.label)}
-                  </div>
-                  <div style="font:600 18px/1.3 Georgia,serif;color:#3f2e20;margin-top:6px;">
-                    ${escapeHtml(highlight.title)}
-                  </div>
-                  <div style="font:400 14px/1.5 Georgia,serif;color:#5a4130;margin-top:6px;">
-                    ${escapeHtml(highlight.hook)}
-                  </div>
-                </td>
-              </tr>
-            </table>
-          </td>
-        </tr>`,
+                  <tr>
+                    ${
+                      highlight.coverUrl
+                        ? `<td width="72" valign="middle" style="padding:20px 18px 20px 0;border-top:1px solid ${LINE};">
+                             <img src="${escapeHtml(highlight.coverUrl)}" width="72" height="108"
+                                  alt="" style="display:block;border-radius:4px;object-fit:cover;" />
+                           </td>`
+                        : ''
+                    }
+                    <td valign="middle" ${highlight.coverUrl ? '' : 'colspan="2" '}style="padding:20px 0;border-top:1px solid ${LINE};
+                        font:400 15px/1.55 ${SANS};color:${BODY};">
+                      <div style="font-weight:600;font-size:13px;color:${SOFT};">
+                        ${escapeHtml(highlight.medium)}
+                      </div>
+                      <div style="font:500 22px/1.25 ${SERIF};color:${INK};">
+                        ${escapeHtml(highlight.title)}
+                      </div>
+                      ${escapeHtml(highlight.hook)}
+                    </td>
+                  </tr>`,
     )
     .join('');
 
-  const card = `
-                <div style="font:600 12px/1.4 Georgia,serif;text-transform:uppercase;
-                            letter-spacing:.04em;color:#b0502f;">
-                  ${escapeHtml(edition.eyebrow)}
-                </div>
-                <h1 style="font:600 26px/1.3 Georgia,serif;color:#3f2e20;margin:10px 0 0;">
-                  ${escapeHtml(edition.title)}
-                </h1>
-                ${
-                  edition.mood
-                    ? `<p style="font:italic 400 15px/1.5 Georgia,serif;color:#5a4130;margin:12px 0 0;">
-                         ${escapeHtml(edition.mood)}
-                       </p>`
-                    : ''
-                }
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:8px;">
+  const card = `${heading(edition.subject)}${lead(edition.mood)}
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:20px;">
                   ${highlights}
-                </table>${ctaButton(bilanUrl, 'Voir tous les coups de cœur →')}`;
+                </table>${ctaButton(bilanUrl, edition.cta)}`;
 
   return renderShell(edition.subject, card, unsubscribeUrl, bilanUrl);
 }
@@ -257,7 +235,6 @@ export interface AnnouncementSource {
 }
 
 export interface Announcement {
-  medium: Medium;
   eyebrow: string;
   title: string;
   hook: string;
@@ -269,8 +246,7 @@ export interface Announcement {
 export function buildAnnouncement(source: AnnouncementSource, siteOrigin: string): Announcement {
   const medium = source.medium as Medium;
   return {
-    medium,
-    eyebrow: `${NEW_SECTION[source.kind]} · ${MEDIUM_CHIP_LABEL[medium] ?? medium}`,
+    eyebrow: `${NEW_SECTION[source.kind]} · ${MEDIUM_LABEL[medium] ?? medium}`,
     title: source.title,
     hook: source.hook,
     coverUrl: source.cover ? `${siteOrigin}/api/media/${source.cover}` : '',
@@ -282,26 +258,18 @@ export function buildAnnouncement(source: AnnouncementSource, siteOrigin: string
 
 export function renderAnnouncementHtml(announcement: Announcement, unsubscribeUrl: string): string {
   const card = `
-                <div style="font:600 12px/1.4 Georgia,serif;text-transform:uppercase;
-                            letter-spacing:.04em;color:${MEDIUM_ACCENT[announcement.medium] ?? '#b0502f'};">
+                <p style="font:600 13px/1.5 ${SANS};color:${SOFT};margin:16px 0 0;">
                   ${escapeHtml(announcement.eyebrow)}
-                </div>
+                </p>
                 ${
                   announcement.coverUrl
-                    ? `<img src="${escapeHtml(announcement.coverUrl)}" width="160" height="220" alt=""
-                            style="display:block;margin:16px 0 0;border-radius:4px;object-fit:cover;" />`
+                    ? `<img src="${escapeHtml(announcement.coverUrl)}" width="160" height="240" alt=""
+                            style="display:block;margin:16px 0 0;border-radius:8px;object-fit:cover;" />`
                     : ''
-                }
-                <h1 style="font:600 26px/1.3 Georgia,serif;color:#3f2e20;margin:16px 0 0;">
-                  ${escapeHtml(announcement.title)}
-                </h1>
-                ${
-                  announcement.hook
-                    ? `<p style="font:italic 400 15px/1.5 Georgia,serif;color:#5a4130;margin:12px 0 0;">
-                         ${escapeHtml(announcement.hook)}
-                       </p>`
-                    : ''
-                }${ctaButton(announcement.articleUrl, 'Lire l’avis →')}`;
+                }${heading(announcement.title)}${lead(announcement.hook)}${ctaButton(
+                  announcement.articleUrl,
+                  'Lire l’avis',
+                )}`;
 
   return renderShell(announcement.subject, card, unsubscribeUrl, announcement.articleUrl);
 }

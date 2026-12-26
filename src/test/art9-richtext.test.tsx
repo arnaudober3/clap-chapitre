@@ -17,7 +17,7 @@ import {
 /** Through the DOM and back, as opening an avis and saving it does. */
 function roundTrip(source: string): string {
   const box = document.createElement('div');
-  box.append(...richTextNodes(source));
+  box.append(...richTextNodes(parseRichText(source)));
   return domToRichText(box);
 }
 

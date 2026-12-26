@@ -27,6 +27,7 @@ import { forget } from '../../../_lib/media';
 import { rowToArticle, type Row } from '../../../_lib/rows';
 import {
   critiqueStatus,
+  datesBefore,
   publishSections,
   rowToAdminSection,
   sectionDates,
@@ -64,18 +65,22 @@ export const onRequestGet: Handler = async ({ request, env, params }) => {
       .bind(id)
       .all();
 
-    // The form holds no field for these, but its PUT replaces the whole avis: what
-    // it is not given here, it would erase on the next save. Drafts included.
+    // "À lire ensuite", titled: the form shows them. Drafts included — its PUT
+    // replaces the list, so what is missing here would be erased on the next save.
     const related = await db
-      .prepare('SELECT related_id, note FROM article_related WHERE article_id = ? ORDER BY position')
+      .prepare(
+        `SELECT ar.related_id AS id, ar.note, a.title, a.cover
+           FROM article_related ar
+           JOIN articles a ON a.id = ar.related_id
+          WHERE ar.article_id = ?
+          ORDER BY ar.position`,
+      )
       .bind(id)
-      .all<{ related_id: string; note: string }>();
+      .all<{ id: string; note: string; title: string; cover: string }>();
 
     return json({
-      article: {
-        ...rowToArticle(row as Row),
-        related: related.results.map((link) => ({ id: link.related_id, note: link.note })),
-      },
+      article: rowToArticle(row as Row),
+      related: related.results,
       critiqueStatus: critiqueStatus(row as Row),
       sections: sections.results.map(rowToAdminSection),
       announcedAt: Object.fromEntries(announced.results.map((row) => [row.kind, row.sent_at])),
@@ -127,7 +132,8 @@ export const onRequestPut: Handler = async ({ request, env, params }) => {
       .prepare('SELECT kind, published_at FROM article_sections WHERE article_id = ?')
       .bind(id)
       .all();
-    const publication = publishSections(input, existing, sectionDates(previous.results));
+    const dates = sectionDates(previous.results);
+    const publication = publishSections(input, existing, dates);
 
     await db.batch(updateArticle(db, id, input, publication, now()));
 
@@ -139,7 +145,7 @@ export const onRequestPut: Handler = async ({ request, env, params }) => {
       /* no bucket configured, or R2 refused — see `forget` */
     }
 
-    return json({ id });
+    return json({ id, dates: datesBefore(existing, dates) });
   } catch {
     return dbUnavailable();
   }

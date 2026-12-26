@@ -172,10 +172,9 @@ export function ids(
 }
 
 /**
- * A nested list of objects — the bilan editor's cards, each carrying an avis id
- * plus the fields it edits inline. Returned untouched: the caller reads each
- * entry with the readers above, which is what keeps the field names in the
- * error messages accurate.
+ * A nested list of objects — an avis' sections, a page's networks. Returned
+ * untouched: the caller reads each entry with the readers above, which is what
+ * keeps the field names in the error messages accurate.
  */
 export function objects(
   body: Record<string, unknown>,

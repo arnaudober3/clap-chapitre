@@ -82,7 +82,7 @@ export const onRequestPost: Handler = async ({ request, env }) => {
         .bind(row.bilan_id)
         .all();
 
-      const edition = buildEdition(bilan, avis.results, siteOrigin);
+      const edition = buildEdition(bilan, avis.results, siteOrigin, row.subject);
       const bilanUrl = `${siteOrigin}/coups-de-coeur?mois=${row.bilan_id}`;
 
       const subscribers = await db

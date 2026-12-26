@@ -1,175 +1,159 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import Message from './Message';
 import { useAdminComments, type ModerationComment } from '../../api/admin';
-import { approveComment, deleteComment } from '../../api/mutations';
-import { useAdminPageKicker } from '../../components/layout/adminPageMeta';
-import { PageError, PageLoading } from '../../components/ui';
-import { longDate } from '../../format';
+import { onCommentsChanged } from '../../api/adminEvents';
+import { deleteComment, replyToComment, setCommentStatus } from '../../api/mutations';
+import { useAdminShell } from '../../components/layout/adminShell';
+import { FailedNote, Loading, Segments, Skeleton } from '../../components/ui';
+import site from '../../components/ui/site.module.css';
+import admin from '../../components/ui/admin.module.css';
 import styles from './AdminComments.module.css';
 
-const SUBTITLE = 'Les messages déposés sur les avis et les coups de cœur';
+const FIRST = 5;
+const MORE = 20;
 
-type Filter = 'pending' | 'approved' | 'all';
+type Tab = 'pending' | 'approved';
 
-const FILTERS: Array<{ id: Filter; label: string }> = [
-  { id: 'pending', label: 'En attente' },
-  { id: 'approved', label: 'Publiés' },
-  { id: 'all', label: 'Tous' },
-];
-
-/**
- * The moderation queue.
- *
- * It is what makes the `pending` status honest rather than a trap: comments
- * arrive invisible, and without a screen to release them they would simply pile
- * up where nobody could ever see them.
- *
- * Defaults to what is waiting, since that is the only reason to open it.
- */
 export default function AdminCommentsPage() {
-  const [filter, setFilter] = useState<Filter>('pending');
-  const { data, status, reload } = useAdminComments(filter);
+  const { toast } = useAdminShell();
+  const [tab, setTab] = useState<Tab>('pending');
+  const [shown, setShown] = useState(FIRST);
+  const { data, status, reload } = useAdminComments(tab, 1, shown);
+  /** Deleted on screen, not yet on file: the toast's "Annuler" is still there. */
+  const [leaving, setLeaving] = useState<string[]>([]);
+  const [failed, setFailed] = useState<string>();
+  const [writing, setWriting] = useState<string>();
 
-  useAdminPageKicker(SUBTITLE);
+  useEffect(() => onCommentsChanged(reload), [reload]);
 
-  return (
-    <section className={styles.page} data-testid="admin-comments-page" data-anim="stagger">
-      <div className={styles.topbar}>
-        <div>
-          <h1 className={styles.title}>Commentaires</h1>
-          <p className={styles.subtitle}>
-            {SUBTITLE}
-            {data ? ` · ${data.pending} en attente` : ''}
-          </p>
-        </div>
-        <div className={styles.filters}>
-          {FILTERS.map((entry) => (
-            <button
-              key={entry.id}
-              type="button"
-              className={
-                entry.id === filter ? `${styles.filter} ${styles.filterActive}` : styles.filter
-              }
-              aria-pressed={entry.id === filter}
-              onClick={() => setFilter(entry.id)}
-            >
-              {entry.label}
-            </button>
-          ))}
-        </div>
-      </div>
+  // Switching tabs keeps the previous answer until the next one lands: it must
+  // not be shown as the other tab's.
+  const shownTab = useRef<Tab>();
+  if (status === 'ready') shownTab.current = tab;
+  const ready = shownTab.current === tab ? data : undefined;
 
-      {status === 'loading' || status === 'idle' ? (
-        <PageLoading />
-      ) : !data ? (
-        <PageError onRetry={reload} />
-      ) : data.items.length === 0 ? (
-        <p className={styles.empty}>
-          {filter === 'pending'
-            ? 'Rien à relire pour l’instant.'
-            : 'Aucun commentaire à afficher.'}
-        </p>
-      ) : (
-        <ul className={styles.list}>
-          {data.items.map((comment) => (
-            <CommentRow key={comment.id} comment={comment} onDone={reload} />
-          ))}
-        </ul>
-      )}
-    </section>
+  const items = (ready?.items ?? []).filter((item) => !leaving.includes(item.id));
+  const pending = Math.max(
+    0,
+    (data?.pending ?? 0) -
+      (tab === 'pending' ? leaving.filter((id) => data?.items.some((i) => i.id === id)).length : 0),
   );
-}
 
-/**
- * One entry, with its two acts.
- *
- * The pending state is kept per row rather than on the page: approving one
- * comment must not grey out the twelve others while it lands.
- */
-function CommentRow({
-  comment,
-  onDone,
-}: {
-  comment: ModerationComment;
-  onDone: () => void;
-}) {
-  const [busy, setBusy] = useState(false);
-  const [confirming, setConfirming] = useState(false);
-
-  async function act(work: () => Promise<unknown>) {
-    setBusy(true);
+  /** Runs a write; says under the message when nothing changed. */
+  async function attempt(id: string, write: () => Promise<unknown>): Promise<boolean> {
+    setFailed(undefined);
     try {
-      await work();
-      // Refetching rather than removing the row locally: the `pending` counter
-      // in the header comes from the same payload, and a local splice would
-      // leave it stale.
-      onDone();
-    } finally {
-      setBusy(false);
+      await write();
+      return true;
+    } catch {
+      setFailed(id);
+      return false;
     }
   }
 
-  const pending = comment.status === 'pending';
+  async function publish({ id }: ModerationComment) {
+    if (!(await attempt(id, () => setCommentStatus(id, 'approved')))) return;
+    toast('Commentaire en ligne.', {
+      undo: () => void attempt(id, () => setCommentStatus(id, 'pending')),
+    });
+  }
+
+  function remove({ id }: ModerationComment) {
+    const back = () => setLeaving((previous) => previous.filter((other) => other !== id));
+    setFailed(undefined);
+    setLeaving((previous) => [...previous, id]);
+    toast('Commentaire supprimé.', {
+      undo: back,
+      onExpire: () => {
+        deleteComment(id).catch(() => {
+          back();
+          setFailed(id);
+        });
+      },
+    });
+  }
+
+  async function reply({ id, status: state }: ModerationComment, body: string): Promise<boolean> {
+    const sent = await attempt(id, async () => {
+      // The answer first: should the second write fail, nothing shows on the site.
+      await replyToComment(id, body);
+      if (state === 'pending') await setCommentStatus(id, 'approved');
+    });
+    reload();
+    if (!sent) return false;
+    setWriting(undefined);
+    toast('Réponse en ligne.');
+    return true;
+  }
 
   return (
-    <li
-      className={pending ? `${styles.row} ${styles.rowPending}` : styles.row}
-      data-testid="moderation-row"
-    >
-      <div className={styles.meta}>
-        <span className={styles.author}>{comment.author}</span>
-        <span className={styles.target}>
-          sur « {comment.targetTitle || comment.targetId} »
-        </span>
-        {comment.isReply && <span className={styles.badge}>réponse</span>}
-        {pending && <span className={styles.badge}>en attente</span>}
-        {/* ISO in, French here — the wire never carries a display string. */}
-        {comment.date && <span>{longDate(comment.date)}</span>}
+    <div className={site.enter} data-testid="admin-comments-page">
+      <div className={admin.phead}>
+        <h1 className={`${site.h1} ${site.mid}`}>Commentaires</h1>
+        <Segments
+          label="État"
+          options={[
+            { id: 'pending', label: pending > 0 ? `À relire ${pending}` : 'À relire' },
+            { id: 'approved', label: 'En ligne' },
+          ]}
+          value={tab}
+          onChange={(next) => {
+            setTab(next);
+            setShown(FIRST);
+            setWriting(undefined);
+            setFailed(undefined);
+          }}
+        />
       </div>
 
-      <p className={styles.body}>{comment.body}</p>
-
-      <div className={styles.rowActions}>
-        {pending && (
-          <button
-            type="button"
-            className={styles.action}
-            disabled={busy}
-            onClick={() => void act(() => approveComment(comment.id))}
-          >
-            {busy ? 'Un instant…' : 'Approuver'}
-          </button>
-        )}
-
-        {confirming ? (
-          <>
-            <button
-              type="button"
-              className={styles.action}
-              disabled={busy}
-              onClick={() => setConfirming(false)}
-            >
-              Annuler
-            </button>
-            <button
-              type="button"
-              className={`${styles.action} ${styles.actionDanger}`}
-              disabled={busy}
-              onClick={() => void act(() => deleteComment(comment.id))}
-            >
-              Confirmer la suppression
-            </button>
-          </>
-        ) : (
-          <button
-            type="button"
-            className={`${styles.action} ${styles.actionDanger}`}
-            disabled={busy}
-            onClick={() => setConfirming(true)}
-          >
-            Supprimer
-          </button>
-        )}
-      </div>
-    </li>
+      {status === 'error' ? (
+        <FailedNote text="Les commentaires n’ont pas pu se charger." onRetry={reload} />
+      ) : !ready ? (
+        <Loading className={admin.lines}>
+          {['34%', '57%', '50%', '43%'].map((width) => (
+            <div key={width} className={styles.message}>
+              <Skeleton width="240px" height={13} />
+              <Skeleton width={width} height={18} />
+              <Skeleton width="180px" height={40} style={{ borderRadius: 999, marginTop: 6 }} />
+            </div>
+          ))}
+        </Loading>
+      ) : items.length === 0 ? (
+        <div className={site.note}>
+          <p className={site.lead}>
+            {tab === 'pending' ? 'Rien à relire.' : 'Aucun commentaire en ligne.'}
+          </p>
+        </div>
+      ) : (
+        <>
+          <div className={admin.lines}>
+            {items.map((item) => (
+              <Message
+                key={item.id}
+                comment={item}
+                failed={failed === item.id}
+                writing={writing === item.id}
+                onWrite={() => setWriting(writing === item.id ? undefined : item.id)}
+                onPublish={() => publish(item)}
+                onDelete={() => remove(item)}
+                onReply={(body) => reply(item, body)}
+              />
+            ))}
+          </div>
+          {ready.items.length < ready.total && (
+            <div className={admin.more}>
+              <button
+                type="button"
+                className={`${site.btn} ${site.btnLine}`}
+                disabled={status === 'loading'}
+                onClick={() => setShown((count) => count + MORE)}
+              >
+                Afficher plus
+              </button>
+            </div>
+          )}
+        </>
+      )}
+    </div>
   );
 }

@@ -33,9 +33,9 @@ export type AuthResult =
   | { ok: false; error: string };
 
 /** Shown when `fetch` itself fails — offline, DNS, dev server down. */
-const NETWORK_ERROR = 'Serveur injoignable. Réessaie dans un instant.';
+const NETWORK_ERROR = 'Serveur injoignable. Réessayez dans un instant.';
 /** Fallback when the server answers an error without a usable body. */
-const GENERIC_ERROR = 'Identifiants incorrects.';
+const GENERIC_ERROR = 'Identifiant ou mot de passe incorrect.';
 
 export function getToken(): string | null {
   if (typeof window === 'undefined') return null;

@@ -77,7 +77,7 @@ describe('AL-5 POST /api/login', () => {
       env: TEST_ENV,
     });
     expect(response.status).toBe(401);
-    expect(await response.json()).toEqual({ error: 'Identifiants incorrects.' });
+    expect(await response.json()).toEqual({ error: 'Identifiant ou mot de passe incorrect.' });
   });
 
   it('refuses an unknown username, with the same message', async () => {
@@ -87,7 +87,7 @@ describe('AL-5 POST /api/login', () => {
     });
     expect(response.status).toBe(401);
     // Identical wording: the response must not reveal which half was wrong.
-    expect(await response.json()).toEqual({ error: 'Identifiants incorrects.' });
+    expect(await response.json()).toEqual({ error: 'Identifiant ou mot de passe incorrect.' });
   });
 
   it('rejects a malformed body without throwing', async () => {

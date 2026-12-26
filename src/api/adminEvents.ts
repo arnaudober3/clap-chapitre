@@ -1,33 +1,29 @@
 /**
- * A tiny invalidation signal for the admin nav badges.
- *
- * `useApi` (see `useApi.ts`) is deliberately cache-free: every component that
- * calls `useAdminArticles`/`useAdminBilans` fetches on its own. `AdminHeader`
- * mounts once and keeps its counts for the life of the admin session, so a
- * create, publish/unpublish or delete happening on another screen would
- * otherwise leave its badge stale until a full reload. The mutations that
- * change those counts (`mutations.ts`) fire one of these after a successful
- * write; `AdminHeader` listens and reloads just its own counts.
+ * Two signals between screens of the back-office. `useApi` caches nothing, so a
+ * component that stays on screen — the bar and its badge, a listing whose toast
+ * undoes something — learns of a write made elsewhere only through these.
  */
 
-const ARTICLES_CHANGED = 'admin:articles-changed';
-const BILANS_CHANGED = 'admin:bilans-changed';
+const CONTENT_CHANGED = 'admin:content-changed';
+const COMMENTS_CHANGED = 'admin:comments-changed';
 
-export function notifyArticlesChanged(): void {
-  window.dispatchEvent(new Event(ARTICLES_CHANGED));
-}
-
-export function notifyBilansChanged(): void {
-  window.dispatchEvent(new Event(BILANS_CHANGED));
+/** An article or a month was created, deleted, or put back online. */
+export function notifyContentChanged(): void {
+  window.dispatchEvent(new Event(CONTENT_CHANGED));
 }
 
 /** Returns the unsubscribe function, ready to hand to a `useEffect` cleanup. */
-export function onArticlesChanged(handler: () => void): () => void {
-  window.addEventListener(ARTICLES_CHANGED, handler);
-  return () => window.removeEventListener(ARTICLES_CHANGED, handler);
+export function onContentChanged(handler: () => void): () => void {
+  window.addEventListener(CONTENT_CHANGED, handler);
+  return () => window.removeEventListener(CONTENT_CHANGED, handler);
 }
 
-export function onBilansChanged(handler: () => void): () => void {
-  window.addEventListener(BILANS_CHANGED, handler);
-  return () => window.removeEventListener(BILANS_CHANGED, handler);
+/** A comment was published, answered or deleted: the badge in the bar counts them. */
+export function notifyCommentsChanged(): void {
+  window.dispatchEvent(new Event(COMMENTS_CHANGED));
+}
+
+export function onCommentsChanged(handler: () => void): () => void {
+  window.addEventListener(COMMENTS_CHANGED, handler);
+  return () => window.removeEventListener(COMMENTS_CHANGED, handler);
 }

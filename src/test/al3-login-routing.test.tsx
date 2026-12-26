@@ -21,7 +21,7 @@ function signOutBeforeRender() {
 }
 
 describe('AL-3 admin route guard', () => {
-  it('sends an anonymous visitor from every rail destination to the login page', () => {
+  it('sends an anonymous visitor from every page of the bar to the login page', () => {
     for (const item of adminNav) {
       signOutBeforeRender();
       const { unmount } = renderAt(item.to);
@@ -83,8 +83,6 @@ describe('AL-3 admin route guard', () => {
   it('renders the login page outside the admin shell', () => {
     signOutBeforeRender();
     renderAt('/admin/login');
-    // No rail, no drawer: the admin nav is nowhere on the page.
-    expect(screen.queryByRole('link', { name: 'Tableau de bord' })).toBeNull();
-    expect(screen.queryByRole('link', { name: /Voir le site/ })).toBeNull();
+    expect(screen.queryByRole('navigation', { name: 'Menu de l’admin' })).toBeNull();
   });
 });

@@ -49,7 +49,7 @@ import { signToken, TOKEN_TTL_MS } from "../../functions/_lib/jwt";
 import type { D1Database, Env, Handler } from "../../functions/types";
 import { matchRoute, type RoutePattern } from "../../vite/routeMatch";
 import { createTestDb } from "./d1";
-import { type TestBucket } from "./r2";
+import { createTestBucket, type TestBucket } from "./r2";
 import { TEST_JWT_SECRET, TEST_PASSWORD, TEST_USERNAME } from "./credentials";
 
 export const TEST_ENV: Env = {
@@ -101,6 +101,12 @@ export async function useTestDb(sql?: string): Promise<D1Database> {
  * until a test asks for one, so `requireBucket` stays provably fail-closed.
  */
 let bucket: TestBucket | undefined;
+
+/** Start an empty bucket for the current test, which can then upload images. */
+export function useTestBucket(): TestBucket {
+  bucket = createTestBucket();
+  return bucket;
+}
 
 /** Drop the database and the bucket. Called from the global `afterEach`. */
 export function resetTestDb(): void {

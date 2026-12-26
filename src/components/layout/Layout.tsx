@@ -14,7 +14,7 @@ import styles from './Layout.module.css';
  * page's own: the article measures where its poster lands (`posterFlight.ts`),
  * and that has to be after the scroll.
  */
-function ScrollToTop({ pathname }: { pathname: string }) {
+export function ScrollToTop({ pathname }: { pathname: string }) {
   const navigation = useNavigationType();
   useLayoutEffect(() => {
     if (navigation === 'POP' || window.scrollY === 0) return;
@@ -31,9 +31,6 @@ function ScrollToTop({ pathname }: { pathname: string }) {
  * The providers wrap all three because they carry signals that travel upward:
  * the page knows which medium it is showing and whether there is anything to
  * follow, and the header and the footer — its siblings — are what read that.
- *
- * `data-shell` scopes the few tokens the public site does not share with the
- * back-office (`tokens.css`).
  */
 export default function Layout() {
   // Keyed on the path, so two addresses served by one component (/films →
@@ -44,7 +41,7 @@ export default function Layout() {
   return (
     <ActiveMediumProvider>
       <FollowFormProvider>
-        <div className={site.shell} data-shell="site">
+        <div className={site.shell}>
           <ScrollToTop pathname={pathname} />
           <Header />
           <main className={`${site.wrap} ${styles.page}`} key={pathname}>

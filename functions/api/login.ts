@@ -57,7 +57,7 @@ export const onRequestPost: Handler = async ({ request, env }) => {
     // makes naive brute force ~50x slower for free. See CLAUDE.md for the WAF
     // rule that does the real work.
     if (config.throttleMs > 0) await sleep(config.throttleMs);
-    return json({ error: 'Identifiants incorrects.' }, 401);
+    return json({ error: 'Identifiant ou mot de passe incorrect.' }, 401);
   }
 
   // The subject carries the canonical username, not what was typed.

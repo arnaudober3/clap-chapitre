@@ -1,26 +1,25 @@
+/* The underline slides in under the word. */
 .tabs {
   display: flex;
-  border-bottom: 1px solid var(--border-2);
-}
-
-/* The article page's: the underline slides in under the word. */
-.reading {
   gap: 28px;
-  border-bottom-color: var(--line);
+  border-bottom: 1px solid var(--line);
 }
 
-.reading .tab {
+.tab {
   position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
   min-height: 48px;
   color: var(--soft);
   transition: color 0.15s;
 }
 
-.reading .tab::after {
+.tab::after {
   content: '';
   position: absolute;
   right: 0;
-  bottom: -2px;
+  bottom: -1px;
   left: 0;
   height: 2px;
   background: var(--accent);
@@ -29,73 +28,36 @@
   transition: transform 0.28s var(--ease-enter);
 }
 
-.reading .active {
-  border-bottom-color: transparent;
-  font-weight: 400;
-}
-
-.reading .active::after {
+.active::after {
   transform: none;
 }
 
-.reading .tab:hover,
-.reading .active {
-  color: var(--ink);
-}
-
-/* The editor's: each tab carries its state, so they need more air. */
-.withState {
-  gap: 30px;
-  overflow-x: auto;
-  /* Room for the active underline, which overlaps the list's own border. */
-  padding-bottom: 1px;
-}
-
-.tab {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 9px;
-  min-height: 44px;
-  margin-bottom: -1px;
-  padding: 0;
-  border: none;
-  border-bottom: 2px solid transparent;
-  background: none;
-  color: var(--nav-idle);
-  font-family: inherit;
-  font-size: 15px;
-  font-weight: 400;
-  cursor: pointer;
-}
-
-.tab:hover {
-  color: var(--ink);
-}
-
-.tab:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-/* A scrolling list clips an outline drawn outside the tab. */
-.withState .tab:focus-visible {
-  outline-offset: -2px;
-}
-
+.tab:hover,
 .active {
-  border-bottom-color: var(--accent);
   color: var(--ink);
-  font-weight: 600;
 }
 
-@media (max-width: 767px) {
+/* The editor's: each tab carries its state, so a phone may have to scroll. */
+.withState {
+  margin: 12px 0 28px;
+}
+
+.state {
+  display: inline-flex;
+  margin-left: 8px;
+}
+
+@media (max-width: 860px) {
   .withState {
-    gap: 14px;
+    gap: 18px;
+    overflow-x: auto;
+    /* Room for the underline, which overlaps the list's own border. */
+    padding-bottom: 1px;
+    scrollbar-width: none;
   }
 
-  .withState .tab {
-    gap: 6px;
-    font-size: 14px;
+  /* A scrolling list clips an outline drawn outside the tab. */
+  .withState .tab:focus-visible {
+    outline-offset: -2px;
   }
 }

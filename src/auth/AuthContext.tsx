@@ -1,7 +1,9 @@
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -34,6 +36,13 @@ interface AuthContextValue {
   user: AuthUser | null;
   signIn: (username: string, password: string) => Promise<AuthResult>;
   signOut: () => void;
+  /** The server refused the session while a page was holding it. */
+  expired: boolean;
+  /**
+   * Keeps the page on screen should the session end: an editor holding an unsaved
+   * text would otherwise be swapped for the sign-in page, and the text with it.
+   */
+  holdSession: (held: boolean) => void;
 }
 
 /**
@@ -46,6 +55,8 @@ const DEFAULT_VALUE: AuthContextValue = {
   user: null,
   signIn: async () => ({ ok: false, error: 'Session indisponible.' }),
   signOut: () => {},
+  expired: false,
+  holdSession: () => {},
 };
 
 const AuthContext = createContext<AuthContextValue>(DEFAULT_VALUE);
@@ -56,8 +67,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Any admin request answered 401 ends the session here, not just in
   // localStorage: otherwise the shell keeps rendering a signed-in back-office
   // whose every panel quietly fails.
+  const held = useRef(false);
+  const [expired, setExpired] = useState(false);
+  const holdSession = useCallback((next: boolean) => {
+    held.current = next;
+  }, []);
+
   useEffect(() => {
-    setUnauthorizedHandler(() => setUser(null));
+    setUnauthorizedHandler(() => (held.current ? setExpired(true) : setUser(null)));
     return () => setUnauthorizedHandler(undefined);
   }, []);
 
@@ -76,13 +93,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signIn = async (username: string, password: string) => {
     const result = await requestLogin(username, password);
-    setUser(result.ok ? result.user : null);
+    if (result.ok) {
+      setUser(result.user);
+      setExpired(false);
+    } else if (!held.current) {
+      setUser(null);
+    }
     return result;
   };
 
   const signOut = () => {
     clearSession();
     setUser(null);
+    setExpired(false);
   };
 
   return (
@@ -92,6 +115,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         user,
         signIn,
         signOut,
+        expired,
+        holdSession,
       }}
     >
       {children}

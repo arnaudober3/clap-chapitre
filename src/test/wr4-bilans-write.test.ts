@@ -39,7 +39,6 @@ const MONTH = {
   title: 'Le mois des départs',
   status: 'draft',
   avis: [] as string[],
-  edits: [] as unknown[],
 };
 
 describe('WR-4 POST /api/admin/bilans', () => {
@@ -127,37 +126,36 @@ describe('WR-4 PUT /api/admin/bilans/:id', () => {
     expect(one.results).toEqual([{ medium: 'film', count: 1 }]);
   });
 
-  it('writes the cards back into the avis — the bilan editor edits them inline', async () => {
+  it('leaves the avis themselves alone, whatever the body carries', async () => {
+    const avis = () => db.prepare('SELECT * FROM articles WHERE id = ?').bind(FILM).first();
+    const before = await avis();
     await send(
       'PUT',
-      {
-        ...MONTH,
-        id: '2026-07',
-        avis: [FILM],
-        edits: [
-          {
-            id: FILM,
-            title: 'Un dernier été, revu',
-            excerpt: 'Toujours ce huis clos solaire.',
-            hook: 'Et si c’était le premier ?',
-          },
-        ],
-      },
+      { ...MONTH, id: '2026-07', avis: [FILM], edits: [{ id: FILM, title: 'Autre' }] },
       params,
     );
+    expect(await avis()).toEqual(before);
+  });
 
-    const row = await db
-      .prepare('SELECT title, hook, medium, status FROM articles WHERE id = ?')
-      .bind(FILM)
-      .first();
-    expect(row).toEqual({
-      title: 'Un dernier été, revu',
-      hook: 'Et si c’était le premier ?',
-      // Never touched by a bilan save: a month must not be able to unpublish an
-      // avis or change its medium as a side effect.
-      medium: 'film',
-      status: 'published',
+  it('gives back the date and the booking it took away with the month', async () => {
+    await db.exec(`INSERT INTO newsletter_sends (id,bilan_id,subject,title,status,scheduled_at)
+      VALUES ('dep','2026-07','Objet','T','scheduled','2030-01-01 08:00:00');`);
+    const month = { ...MONTH, id: '2026-07', avis: [FILM] };
+    const row = () => db.prepare("SELECT status, published_at FROM bilans WHERE id = '2026-07'").first();
+
+    const kept = await (await send('PUT', { ...month, status: 'published' }, params)).json();
+    expect(kept).toEqual({ id: '2026-07', publishedAt: '2026-08-02', cancelled: null });
+
+    const taken = await (await send('PUT', month, params)).json();
+    expect(taken).toEqual({
+      id: '2026-07',
+      publishedAt: '2026-08-02',
+      cancelled: { scheduledAt: '2030-01-01 08:00:00', subject: 'Objet' },
     });
+    expect(await db.prepare('SELECT count(*) AS n FROM newsletter_sends').first()).toEqual({ n: 0 });
+
+    await send('PUT', { ...month, status: 'published', publishedAt: '2026-08-02' }, params);
+    expect(await row()).toEqual({ status: 'published', published_at: '2026-08-02' });
   });
 
   it('ignores an id in the body: the URL names the month, a save is not a move', async () => {

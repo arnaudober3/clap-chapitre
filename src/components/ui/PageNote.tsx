@@ -31,10 +31,29 @@ export function ErrorNote({ onRetry }: { onRetry: () => void }) {
 }
 
 /** The public 404: the poster that isn't there. */
-export function MissingPage() {
+export function FailedNote({ text, onRetry }: { text: string; onRetry: () => void }) {
+  return (
+    <div className={`${styles.note} ${styles.enter}`} role="alert" data-testid="page-error">
+      <p className={styles.lead}>{text}</p>
+      <button type="button" className={styles.btn} onClick={onRetry}>
+        Réessayer
+      </button>
+    </div>
+  );
+}
+
+export function MissingPage({
+  to = '/',
+  cta = 'Voir les derniers articles',
+  testId = 'missing-page',
+}: {
+  to?: string;
+  cta?: string;
+  testId?: string;
+}) {
   useHideFollowForm();
   return (
-    <section className={`${styles.hero} ${styles.enter}`} data-testid="missing-page">
+    <section className={`${styles.hero} ${styles.enter}`} data-testid={testId}>
       <div className={`${styles.cover} ${styles.missing}`} aria-hidden="true">
         <span className={styles.missingCode}>404</span>
         <span className={styles.small}>Affiche manquante</span>
@@ -42,8 +61,8 @@ export function MissingPage() {
       <div className={styles.heroText}>
         <h1 className={styles.h1}>Ce chapitre reste à écrire</h1>
         <p className={styles.lead}>Cette page n’existe pas, ou plus.</p>
-        <Link to="/" className={styles.btn}>
-          Voir les derniers articles
+        <Link to={to} className={styles.btn}>
+          {cta}
         </Link>
       </div>
     </section>

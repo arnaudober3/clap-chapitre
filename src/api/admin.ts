@@ -10,13 +10,12 @@
 import { useMemo } from 'react';
 import { useApi, type Query } from './useApi';
 import { toArticle, toBilan, toPublishedArticle } from './map';
-import type { ArticleQuery, BilanQuery } from '../content/query';
-import type { Draft, KpiStat, LeaderboardEntry, Period, TrendPoint } from '../content/dashboard';
+import type { ArticleQuery } from '../content/query';
 import type {
   AdminSection,
   Article,
   Bilan,
-  DraftBilan,
+  BilanMail,
   PublishedArticle,
   SectionStates,
   WireArticle,
@@ -40,8 +39,8 @@ function useMapped<W, T>(query: Query<W>, map: (wire: W) => T): Mapped<T> {
  * Omitting rather than sending `status=all` keeps the URL — and therefore the
  * deduplication key and anything reading a network log — readable.
  */
-function articleParams(query: ArticleQuery, page: number): string {
-  const params = new URLSearchParams({ sort: query.sort, page: String(page) });
+function articleParams(query: ArticleQuery, count: number): string {
+  const params = new URLSearchParams({ sort: query.sort, perPage: String(count) });
   if (query.status !== 'all') params.set('status', query.status);
   if (query.medium !== 'all') params.set('medium', query.medium);
   if (query.search.trim()) params.set('search', query.search.trim());
@@ -60,14 +59,14 @@ export interface AdminArticleList {
   catalogue: { total: number; drafts: number };
 }
 
-export function useAdminArticles(query: ArticleQuery, page: number): Mapped<AdminArticleList> {
+export function useAdminArticles(query: ArticleQuery, count: number): Mapped<AdminArticleList> {
   const result = useApi<{
     items: Array<WireArticle & { sections: SectionStates }>;
     total: number;
     page: number;
     perPage: number;
     catalogue: { total: number; drafts: number };
-  }>(`/api/admin/articles?${articleParams(query, page)}`, ADMIN);
+  }>(`/api/admin/articles?${articleParams(query, count)}`, ADMIN);
 
   return useMapped(result, (payload) => ({
     ...payload,
@@ -75,11 +74,20 @@ export function useAdminArticles(query: ArticleQuery, page: number): Mapped<Admi
   }));
 }
 
+/** An article offered under "À lire ensuite", and why. */
+export interface RelatedArticle {
+  id: string;
+  title: string;
+  cover: string;
+  note: string;
+}
+
 /**
  * One avis as the editor opens it: the avis itself, plus when each section was
  * mailed to the subscribers — a UTC instant, no key for one that never was.
  */
 export interface AdminArticle {
+  related: RelatedArticle[];
   /** `status` is the whole article's: published as soon as one section is. */
   article: Article;
   critiqueStatus: 'draft' | 'published';
@@ -94,6 +102,7 @@ export interface AdminArticle {
 export function useAdminArticle(id: string | undefined): Mapped<AdminArticle> {
   const result = useApi<{
     article: WireArticle;
+    related: RelatedArticle[];
     critiqueStatus: 'draft' | 'published';
     sections: AdminSection[];
     announcedAt: Partial<Record<SectionKind, string>>;
@@ -104,6 +113,7 @@ export function useAdminArticle(id: string | undefined): Mapped<AdminArticle> {
   );
   return useMapped(result, (payload) => ({
     article: toArticle(payload.article),
+    related: payload.related,
     critiqueStatus: payload.critiqueStatus,
     sections: payload.sections,
     announcedAt: payload.announcedAt,
@@ -118,56 +128,40 @@ export interface BilanMonth {
   month: number;
 }
 
+/** One month of the listing: its first covers, and where its e-mail stands. */
+export type AdminBilanItem = Bilan & { covers: string[]; mail: BilanMail | null };
+
 export interface AdminBilanList {
-  items: Bilan[];
-  total: number;
-  page: number;
-  perPage: number;
-  /** The month in progress, shown as its own card above the table. */
-  draft?: DraftBilan;
-  /** The month a new bilan would cover — absent when there is none to start. */
+  items: AdminBilanItem[];
+  /** The month that can be started, if any. */
   next?: BilanMonth;
-  catalogue: {
-    published: number;
-    drafts: number;
-    /** The oldest published month, as figures — the page words it. */
-    since?: { year: number; month: number };
-  };
 }
 
-export function useAdminBilans(query: BilanQuery, page: number): Mapped<AdminBilanList> {
-  const params = new URLSearchParams({ sort: query.sort, page: String(page) });
-  if (query.search.trim()) params.set('search', query.search.trim());
-
+export function useAdminBilans(): Mapped<AdminBilanList> {
   const result = useApi<{
-    items: WireBilan[];
-    total: number;
-    page: number;
-    perPage: number;
-    draft: WireBilan | null;
+    items: Array<WireBilan & { covers: string[]; mail: BilanMail | null }>;
     next: BilanMonth | null;
-    catalogue: { published: number; drafts: number; since: { year: number; month: number } | null };
-  }>(`/api/admin/bilans?${params}`, ADMIN);
+  }>('/api/admin/bilans', ADMIN);
 
-  return useMapped(result, (payload) => {
-    const draft = payload.draft ? toBilan(payload.draft) : undefined;
-    return {
-      ...payload,
-      items: payload.items.map(toBilan),
-      // The endpoint only ever puts a draft there, but the type is the union.
-      draft: draft?.status === 'draft' ? draft : undefined,
-      next: payload.next ?? undefined,
-      catalogue: { ...payload.catalogue, since: payload.catalogue.since ?? undefined },
-    };
-  });
+  return useMapped(result, (payload) => ({
+    items: payload.items.map((item) => ({
+      ...toBilan(item),
+      covers: item.covers,
+      mail: item.mail,
+    })),
+    next: payload.next ?? undefined,
+  }));
 }
 
-export function useAdminBilan(id: string | undefined): Mapped<Bilan> {
-  const result = useApi<{ bilan: WireBilan }>(
+/** One month in full, for the editor and the e-mail. */
+export function useAdminBilan(
+  id: string | undefined,
+): Mapped<{ bilan: Bilan; mail: BilanMail | null }> {
+  const result = useApi<{ bilan: WireBilan; mail: BilanMail | null }>(
     id ? `/api/admin/bilans/${encodeURIComponent(id)}` : null,
     ADMIN,
   );
-  return useMapped(result, (payload) => toBilan(payload.bilan));
+  return useMapped(result, (payload) => ({ bilan: toBilan(payload.bilan), mail: payload.mail }));
 }
 
 /** The month a new bilan would cover: last month. Absent once it has its bilan. */
@@ -185,29 +179,34 @@ export function useNextBilanMonth(): Mapped<BilanMonth | undefined> {
  */
 export function usePickerArticles(): Mapped<PublishedArticle[]> {
   const result = useApi<{ items: WirePublishedArticle[] }>(
-    '/api/admin/articles?status=published&sort=recent&perPage=100',
+    '/api/admin/articles?status=published&sort=recent&perPage=1000',
     ADMIN,
   );
   return useMapped(result, (payload) => payload.items.map(toPublishedArticle));
 }
 
+export type Period = '7j' | '30j' | '12m';
+
 export interface DashboardData {
-  periods: Period[];
-  defaultPeriod: string;
-  /** The period actually served — the request's, or the default when it was unknown. */
-  period: string;
-  kpis: KpiStat[];
-  leaderboard: LeaderboardEntry[];
-  trend: TrendPoint[];
-  trendPeak: TrendPoint;
-  /** Unfinished avis and bilans. `kind` says which; the card labels them alike. */
-  drafts: Array<Pick<Draft, 'id' | 'title' | 'kind'>>;
+  period: Period;
+  todo: {
+    /** The months whose booked e-mail never left. */
+    missed: string[];
+    comments: { count: number; oldest: string | null };
+    /** The latest month, online and not mailed yet. */
+    mail: { bilanId: string; subscribers: number } | null;
+    months: Array<{ id: string; updatedAt: string }>;
+    sections: Array<{ id: string; title: string; section: SectionKind; updatedAt: string }>;
+  };
+  kpis: Array<{ key: 'views' | 'likes' | 'comments' | 'shares'; value: number; deltaPct: number }>;
+  leaderboard: Array<{ id: string; kind: 'article' | 'bilan'; title: string; views: number }>;
+  /** `AAAA-MM-JJ` per day, or `AAAA-MM` per month over a year. */
+  series: Array<{ date: string; views: number }>;
 }
 
 /** The whole tableau de bord: six cards, one request. */
-export function useAdminDashboard(period: string | undefined): Query<DashboardData> {
-  const params = period ? `?period=${encodeURIComponent(period)}` : '';
-  return useApi<DashboardData>(`/api/admin/dashboard${params}`, ADMIN);
+export function useAdminDashboard(period: Period): Query<DashboardData> {
+  return useApi<DashboardData>(`/api/admin/dashboard?period=${period}`, ADMIN);
 }
 
 /** One entry of the moderation queue. ISO dates, as everywhere on the wire. */
@@ -217,7 +216,9 @@ export interface ModerationComment {
   targetId: string;
   /** The avis' or month's title — the queue mixes every thread. */
   targetTitle: string;
-  isReply: boolean;
+  canReply: boolean;
+  /** Marie-Zoé's answer, once there is one. */
+  reply?: string;
   author: string;
   body: string;
   date?: string;
@@ -240,12 +241,11 @@ export interface ModerationList {
  * reason to open the screen; `status: 'all'` shows everything.
  */
 export function useAdminComments(
-  status: 'pending' | 'approved' | 'all' = 'pending',
+  status: 'pending' | 'approved' = 'pending',
   page = 1,
   perPage?: number,
 ): Query<ModerationList> {
-  const params = new URLSearchParams({ page: String(page) });
-  if (status !== 'all') params.set('status', status);
+  const params = new URLSearchParams({ page: String(page), status });
   if (perPage !== undefined) params.set('perPage', String(perPage));
   return useApi<ModerationList>(`/api/admin/comments?${params}`, ADMIN);
 }
