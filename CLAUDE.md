@@ -342,6 +342,9 @@ default texts and `migrations/0009_courrier-du-mois.sql` a third, and
   one that `monthName()` in `src/format.ts` could now replace.
 - The comment thread is **one polymorphic table**, one level deep, enforced by a
   trigger — the only guard there is while nothing writes through an API.
+- "Cette année" on "À propos" is **counted at read time** (`functions/api/pages/
+  apropos.ts`): published films and series, published livres, distinct works picked in
+  the year's months, on the Paris calendar. `apropos_stats` is no longer read.
 - The editorial pages are **columns and ordered tables**, not JSON documents: the
   forms edit field by field, and content gets inserted by hand.
 - Accent-insensitive search is an expression built in `functions/_lib/sql.ts`; it

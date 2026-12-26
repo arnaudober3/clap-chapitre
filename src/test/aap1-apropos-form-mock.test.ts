@@ -34,16 +34,6 @@ describe('AAP-1 admin À propos form values', () => {
     expect(quote.trim()).toBe(quote);
   });
 
-  it('carries every "Cette année" row with its value as a string', () => {
-    const { stats } = formValues();
-    expect(stats).toEqual(
-      apropos.stats.map((stat) => ({ label: stat.label, value: String(stat.value) })),
-    );
-    for (const row of stats) {
-      expect(typeof row.value).toBe('string');
-    }
-  });
-
   // The editor edits this object in place through its state, so it must never
   // be a window onto the mock the public page renders.
   it('returns a fresh, detached object on every call', () => {
@@ -51,12 +41,9 @@ describe('AAP-1 admin À propos form values', () => {
     const second = formValues();
     expect(first).toEqual(second);
     expect(first).not.toBe(second);
-    expect(first.stats[0]).not.toBe(second.stats[0]);
 
     first.title = 'modifié';
-    first.stats[0].value = '999';
     expect(formValues().title).toBe(second.title);
-    expect(formValues().stats[0].value).toBe(second.stats[0].value);
   });
 
   it('stays a pure data module: no React, no network, no Date/random', () => {

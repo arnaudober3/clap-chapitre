@@ -10,7 +10,7 @@
  * caller cannot hand us a megabyte of title, and they are generous enough that
  * no real avis will ever meet one.
  */
-import { email, ids, int, objects, oneOf, optionalText, text, BodyError } from './body';
+import { email, ids, objects, oneOf, optionalText, text, BodyError } from './body';
 import { isMediaKey } from './media';
 import { MEDIA } from './query';
 import { slug, today } from './write';
@@ -194,7 +194,6 @@ export interface AproposInput {
   followCopy: string;
   followCta: string;
   followTo: string;
-  stats: Array<{ label: string; value: number }>;
 }
 
 export function readAproposInput(body: Record<string, unknown>): AproposInput {
@@ -224,10 +223,6 @@ export function readAproposInput(body: Record<string, unknown>): AproposInput {
     followCopy: text(body, 'followCopy', { max: 1000 }),
     followCta: text(body, 'followCta', { max: 120 }),
     followTo: text(body, 'followTo', { max: 200 }),
-    stats: objects(body, 'stats', { max: 12 }).map((entry) => ({
-      label: text(entry, 'label', { max: 120 }),
-      value: int(entry, 'value', { min: 0, max: 1_000_000 }),
-    })),
   };
 }
 

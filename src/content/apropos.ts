@@ -6,12 +6,13 @@
  * function turning the content into editable fields.
  */
 
-/** One row of the "Cette année" panel. */
-export interface YearStat {
-  /** Row label, e.g. 'Films & séries'. */
-  label: string;
-  /** The number, e.g. 63. A row at zero is not shown. */
-  value: number;
+/** "Cette année": what went online since January, counted by the server. */
+export interface YearStats {
+  /** Films and series. */
+  screen: number;
+  books: number;
+  /** Works picked in the year's months. */
+  picks: number;
 }
 
 /**
@@ -37,7 +38,7 @@ export interface AProposContent {
   quote: string;
   /** 'Cette année', over the stats. */
   statsTitle: string;
-  stats: YearStat[];
+  stats: YearStats;
   /** The former follow card. Not shown. */
   follow: { title: string; copy: string; cta: string; to: string };
 }
@@ -46,7 +47,7 @@ export interface AProposContent {
  * What the admin editor mounts when `page_apropos` has never been written — an
  * empty database, not a load failure. The static labels below match the ones
  * `examples/contenu-exemple.sql` seeds, since they are not edited on screen;
- * the fields the form does edit (name, intro, bio, quote, stats, portrait)
+ * the fields the form does edit (name, intro, bio, quote, portrait)
  * start blank for the editor to fill in.
  */
 export const BLANK_APROPOS_CONTENT: AProposContent = {
@@ -59,14 +60,7 @@ export const BLANK_APROPOS_CONTENT: AProposContent = {
   bioEmphasis: [],
   quote: '',
   statsTitle: 'Cette année',
-  // `YearStatsFields` has no add/remove control — it renders exactly the rows
-  // it is given — so the editor needs the three blank slots the public panel
-  // expects, not an empty list with nothing to fill in.
-  stats: [
-    { label: '', value: 0 },
-    { label: '', value: 0 },
-    { label: '', value: 0 },
-  ],
+  stats: { screen: 0, books: 0, picks: 0 },
   follow: {
     title: 'On garde le contact ?',
     copy: 'Les coups de cœur du mois arrivent dans votre boîte, jamais plus souvent.',
@@ -74,16 +68,6 @@ export const BLANK_APROPOS_CONTENT: AProposContent = {
     to: '/me-suivre',
   },
 };
-
-/** One editable row of the "Cette année" block in the back-office form. */
-export interface YearStatField {
-  label: string;
-  /**
-   * Kept as a string, unlike `YearStat.value`: the field has to accept being
-   * emptied while the editor types, which a `number` cannot represent.
-   */
-  value: string;
-}
 
 /** The flat shape the admin editor manipulates (design 6f / 7e). */
 export interface AProposFormValues {
@@ -94,7 +78,6 @@ export interface AProposFormValues {
   bio: string;
   /** The pull-quote without its guillemets — the public page adds them back. */
   quote: string;
-  stats: YearStatField[];
 }
 
 /** Strip the display guillemets so the editor shows the sentence alone. */
@@ -116,7 +99,6 @@ export function aproposFormValues(content: AProposContent): AProposFormValues {
     intro: content.intro,
     bio: content.bio.join('\n\n'),
     quote: unquote(content.quote),
-    stats: content.stats.map((stat) => ({ label: stat.label, value: String(stat.value) })),
   };
 }
 
@@ -150,11 +132,6 @@ export function aproposPayload(
     followCopy: content.follow.copy,
     followCta: content.follow.cta,
     followTo: content.follow.to,
-    stats: values.stats
-      // A row emptied by the editor is a removal, not a stat named nothing —
-      // and `label` is NOT NULL, so sending it would be refused as a 422.
-      .filter((stat) => stat.label.trim() !== '')
-      .map((stat) => ({ label: stat.label.trim(), value: Number(stat.value) || 0 })),
   };
 }
 

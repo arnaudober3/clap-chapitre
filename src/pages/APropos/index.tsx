@@ -41,7 +41,11 @@ export default function AProposPage() {
 function About({ content }: { content: AProposContent }) {
   const { greeting, name, intro, portraitImage, bio, quote, statsTitle } = content;
   const portrait = coverStyle(portraitImage);
-  const stats = content.stats.filter((stat) => stat.label && stat.value > 0);
+  const stats = [
+    { label: 'Films & séries', value: content.stats.screen },
+    { label: 'Livres', value: content.stats.books },
+    { label: 'Coups de cœur', value: content.stats.picks },
+  ].filter((stat) => stat.value > 0);
 
   return (
     <div className={`${styles.about} ${site.enter}`}>

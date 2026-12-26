@@ -143,11 +143,6 @@ quatre ans',
    'Les coups de cœur du mois arrivent dans votre boîte, jamais plus souvent.',
    'Me suivre', '/me-suivre');
 
-INSERT INTO apropos_stats (position, label, value) VALUES
-  (1, 'Films & séries', 63),
-  (2, 'Livres', 24),
-  (3, 'Coups de cœur', 12);
-
 INSERT INTO page_mesuivre
   (id, eyebrow, title, intro, newsletter_eyebrow, newsletter_title,
    newsletter_copy, newsletter_placeholder, newsletter_cta)

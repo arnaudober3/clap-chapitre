@@ -50,7 +50,6 @@ describe('AAP-2 the page', () => {
       intro: 'J’écris sur ce que je regarde. Et lis.',
       quote: page.quote,
     });
-    expect((await db.prepare('SELECT label, value FROM apropos_stats ORDER BY position').all()).results).toEqual(page.stats);
     expect(await intro()).toEqual(before);
     expect(await names()).toHaveLength(4);
   });

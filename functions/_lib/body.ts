@@ -135,19 +135,6 @@ export function oneOf<T extends string>(
   return value as T;
 }
 
-/** A required integer within bounds. `Number` over `parseInt`, as in `query.ts`. */
-export function int(
-  body: Record<string, unknown>,
-  field: string,
-  opts: { min?: number; max?: number } = {},
-): number {
-  const value = body[field];
-  if (typeof value !== 'number' || !Number.isInteger(value)) throw new BodyError(field);
-  if (opts.min !== undefined && value < opts.min) throw new BodyError(field);
-  if (opts.max !== undefined && value > opts.max) throw new BodyError(field);
-  return value;
-}
-
 /**
  * An ordered list of identifiers — a bilan's selection, an avis' related links.
  * The order *is* the editorial data, so it is preserved as sent; duplicates are

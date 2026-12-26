@@ -7,7 +7,7 @@
  * see: the status codes, the shape of the JSON, and that a draft never leaves
  * the server.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createTestDb } from './d1';
 import { SEED } from './fixtures';
 import { TEST_ENV, signTestToken } from './api-server';
@@ -288,11 +288,45 @@ describe('DB-3 /api/bilans/:id recording a view', () => {
 describe('DB-3 /api/pages', () => {
   it('splits the bio into paragraphs and the emphasis into terms', async () => {
     const response = await apropos({ request: get('/api/pages/apropos'), env: env() });
-    const body = await json<{ bio: string[]; bioEmphasis: string[]; stats: unknown[] }>(response);
+    const body = await json<{ bio: string[]; bioEmphasis: string[]; stats: unknown }>(response);
 
     expect(body.bio).toHaveLength(2);
     expect(body.bioEmphasis).toEqual(['mes coups de cœur']);
-    expect(body.stats).toHaveLength(2);
+  });
+
+  it('counts what went online this year, and nothing else', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-09-10T12:00:00Z') });
+    const counts = async (sql = '') => {
+      const response = await apropos({
+        request: get('/api/pages/apropos'),
+        env: env(SEED + sql),
+      });
+      return (await json<{ stats: unknown }>(response)).stats;
+    };
+    try {
+      // The seed's draft series is not counted.
+      expect(await counts()).toEqual({ screen: 1, books: 1, picks: 2 });
+      expect(
+        await counts(`
+          INSERT INTO articles (id,title,medium,excerpt,cover,author,status,published_at) VALUES
+            ('serie','S','serie','E','','M','published','2026-01-01'),
+            ('doc','D','doc','E','','M','published','2026-02-01'),
+            ('vieux','V','livre','E','','M','published','2025-12-31');
+          INSERT INTO bilans (id,year,month,month_label,title,status,published_at) VALUES
+            ('2026-06',2026,6,'Juin','J','published','2026-07-01'),
+            ('2026-08',2026,8,'Août','A','draft',NULL),
+            ('2025-12',2025,12,'Décembre','D','published','2026-01-02');
+          INSERT INTO bilan_avis (bilan_id,article_id,position) VALUES
+            ('2026-06','un-dernier-ete',0), ('2026-06','doc',1),
+            ('2026-08','serie',0), ('2025-12','vieux',0);
+        `),
+      ).toEqual({ screen: 2, books: 1, picks: 3 });
+      // New Year in Paris, still December on the server's clock.
+      vi.setSystemTime(new Date('2026-12-31T23:30:00Z'));
+      expect(await counts()).toEqual({ screen: 0, books: 0, picks: 0 });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('returns the social links in their stored order', async () => {

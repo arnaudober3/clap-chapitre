@@ -1,7 +1,7 @@
 /**
  * GET /api/pages/apropos → 200 AProposContent | 404
  *
- * The "À propos" page, which is a single row plus one ordered list. A 404 here
+ * The "À propos" page, which is a single row plus three counts. A 404 here
  * means the row was never written — an empty database, not an error — and the
  * page renders its empty state rather than a broken one.
  *
@@ -13,9 +13,14 @@
  * The portrait's alt text is not part of this row: it is fixed in `Hero.tsx`
  * rather than editable, so there is nothing here to make it dynamic again.
  *
+ * The counts are the year's, on the Paris calendar, and are derived on every read:
+ * what is online, never a number somebody typed. An avis picked in two months is
+ * one coup de cœur.
+ *
  * Public: this is the page itself, and the admin editor reads the same endpoint
  * — there is nothing privileged on it.
  */
+import { currentYear } from '../../_lib/bilan-month';
 import { requireDb } from '../../_lib/env';
 import { dbUnavailable, getOnly, json, misconfigured, notFound } from '../../_lib/http';
 import type { D1Database, Handler } from '../../types';
@@ -43,10 +48,24 @@ export const onRequestGet: Handler = async ({ env }) => {
     return misconfigured();
   }
 
+  const year = currentYear();
   try {
     const [page, stats] = await db.batch([
       db.prepare('SELECT * FROM page_apropos WHERE id = 1'),
-      db.prepare('SELECT label, value FROM apropos_stats ORDER BY position'),
+      db
+        .prepare(
+          `SELECT
+             (SELECT count(*) FROM published_articles
+               WHERE medium IN ('film', 'serie') AND substr(published_at, 1, 4) = ?1) AS screen,
+             (SELECT count(*) FROM published_articles
+               WHERE medium = 'livre' AND substr(published_at, 1, 4) = ?1) AS books,
+             (SELECT count(DISTINCT ba.article_id)
+                FROM bilan_avis ba
+                JOIN bilans b ON b.id = ba.bilan_id
+                JOIN published_articles a ON a.id = ba.article_id
+               WHERE b.status = 'published' AND b.year = ?2) AS picks`,
+        )
+        .bind(String(year), year),
     ]);
 
     const row = page.results[0];
@@ -64,10 +83,11 @@ export const onRequestGet: Handler = async ({ env }) => {
       bioEmphasis: lines(row.bio_emphasis),
       quote: String(row.quote),
       statsTitle: String(row.stats_title),
-      stats: stats.results.map((stat) => ({
-        label: String(stat.label),
-        value: Number(stat.value),
-      })),
+      stats: {
+        screen: Number(stats.results[0]?.screen ?? 0),
+        books: Number(stats.results[0]?.books ?? 0),
+        picks: Number(stats.results[0]?.picks ?? 0),
+      },
       follow: {
         title: String(row.follow_title),
         copy: String(row.follow_copy),

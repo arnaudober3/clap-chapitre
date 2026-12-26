@@ -1,4 +1,4 @@
-import { beforeEach, describe, it, expect } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import AProposPage from '../pages/APropos';
@@ -21,8 +21,13 @@ function renderPage() {
 }
 
 describe('AP-4 À propos page', () => {
+  // The counts are the year's, and the seed was written in 2026.
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-09-10T12:00:00Z') });
     useTestDb(SEED);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it('renders the title, the bio, the pull quote and the stats', async () => {
@@ -38,7 +43,11 @@ describe('AP-4 À propos page', () => {
 
     const stats = screen.getByTestId('year-stats');
     expect(within(stats).getByText('Cette année')).toBeInTheDocument();
-    expect(within(stats).getAllByTestId('year-stat')).toHaveLength(apropos.stats.length);
+    expect(within(stats).getAllByTestId('year-stat').map((stat) => stat.textContent)).toEqual([
+      '1Films & séries',
+      '1Livres',
+      '2Coups de cœur',
+    ]);
   });
 
   it('never uses dangerouslySetInnerHTML', () => {
