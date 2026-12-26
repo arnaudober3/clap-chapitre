@@ -35,6 +35,25 @@ const SECONDARY_HOSTS = new Set(['clap-chapitre.pages.dev', `www.${new URL(SITE_
 /** The section's address while it was called "Bilan culturel" — in e-mails already sent. */
 const RENAMED = /^\/bilan-culturel(?=\/|$)/;
 
+/**
+ * Pages the site used to have, and the one that took over each. `src/App.tsx`
+ * holds the same list for the links followed inside the app. An archive that
+ * never existed is not here: it stays a 404.
+ */
+const MOVED: Array<[RegExp, string]> = [
+  [/^\/archives\/(films|series|livres|docs)\/?$/, '/$1'],
+  [/^\/archives\/?$/, '/films'],
+  [/^\/coups-de-coeur\/archives\/?$/, '/coups-de-coeur'],
+  [/^\/me-suivre\/?$/, '/a-propos'],
+];
+
+/** Today's address of a path, in one hop even when it changed twice. */
+function currentPath(pathname: string): string {
+  const renamed = pathname.replace(RENAMED, '/coups-de-coeur');
+  const moved = MOVED.find(([from]) => from.test(renamed));
+  return moved ? renamed.replace(moved[0], moved[1]) : renamed;
+}
+
 const BOT_UA = /facebookexternalhit|Twitterbot|LinkedInBot|Slackbot|Discordbot|WhatsApp/i;
 
 interface ShellMeta {
@@ -136,7 +155,7 @@ export const onRequest = async (context: FunctionContext): Promise<Response> => 
   const fallback = next ?? (async () => new Response(null, { status: 404 }));
 
   const url = new URL(request.url);
-  const path = url.pathname.replace(RENAMED, '/coups-de-coeur');
+  const path = currentPath(url.pathname);
   const secondary = SECONDARY_HOSTS.has(url.host);
   if (
     (secondary || path !== url.pathname) &&

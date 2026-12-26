@@ -407,7 +407,8 @@ also typechecks `src/`. Widen those interfaces as queries need more of the API.
 - `/coups-de-coeur` (`?mois=AAAA-MM`, with a month picker), `/a-propos`,
   `/desinscription?token=...` (where a newsletter unsubscribe link lands), and
   a `*` NotFound.
-- Pages the site used to have redirect to what took over: `/archives/:medium` →
+- Pages the site used to have redirect to what took over (a 301 in
+  `functions/_middleware.ts`, the same list in `src/App.tsx`): `/archives/:medium` →
   the medium, `/coups-de-coeur/archives` → `/coups-de-coeur`, `/me-suivre` →
   `/a-propos`.
 
