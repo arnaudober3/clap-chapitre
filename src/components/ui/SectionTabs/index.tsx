@@ -49,7 +49,7 @@ export default function SectionTabs({
       ref={list}
       role="tablist"
       aria-label={label}
-      className={renderState ? `${styles.tabs} ${styles.withState}` : styles.tabs}
+      className={`${styles.tabs} ${renderState ? styles.withState : styles.reading}`}
       onKeyDown={onKeyDown}
     >
       {kinds.map((kind) => {

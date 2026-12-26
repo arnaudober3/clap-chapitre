@@ -123,3 +123,20 @@ export function shortDate(iso?: string): string {
     .toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
     .replace(NBSP, ' ');
 }
+
+/**
+ * "Drame · 1 h 47 · 2025", with each fact kept whole when the line wraps: the
+ * only breaking point left is after a dot.
+ */
+export function factsLine(facts: string): string {
+  return facts
+    .split(' · ')
+    .map((fact) => fact.trim().replace(/ /g, '\u00a0'))
+    .join('\u00a0· ');
+}
+
+/** "3 commentaires", "1 commentaire" — and the bare word when there are none. */
+export function commentsLabel(count: number): string {
+  if (count === 0) return 'Commentaires';
+  return `${frNumber(count)} commentaire${count > 1 ? 's' : ''}`;
+}

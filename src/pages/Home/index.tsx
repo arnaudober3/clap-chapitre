@@ -1,61 +1,99 @@
-import { useLocation } from 'react-router-dom';
-import type { Medium } from '../../../shared/content';
+import { useRef } from 'react';
 import { useFeed } from '../../api/content';
-import { PageError, PageLoading } from '../../components/ui';
+import {
+  ArticleLink,
+  CardGrid,
+  CardSkeletons,
+  Cover,
+  CoverSkeleton,
+  EmptyNote,
+  ErrorNote,
+  Loading,
+  ReviewCard,
+  Skeleton,
+} from '../../components/ui';
+import { MEDIUM_LABEL } from '../../media';
+import { accrocheOf } from '../../sections';
 import { Seo } from '../../seo/Seo';
-import { MEDIUM_SEO } from '../../seo/staticCopy';
-import Hero from './Hero';
-import RecentAvisGrid from './RecentAvisGrid.tsx';
-import Newsletter from './Newsletter';
+import { DEFAULT_TITLE } from '../../seo/constants';
+import { HOME_DESCRIPTION } from '../../seo/staticCopy';
+import type { PublishedArticle } from '../../../shared/content';
+import site from '../../components/ui/site.module.css';
 import styles from './Home.module.css';
 
-/** Maps a medium-filter route path to its Medium value. */
-const PATH_TO_MEDIUM: Record<string, Medium> = {
-  '/films': 'film',
-  '/series': 'serie',
-  '/livres': 'livre',
-  '/docs': 'doc',
-};
+/** The latest article, and the four before it. */
+const LIMIT = 5;
 
 /**
- * Salon home feed. Resolves the active medium from the route (undefined = the
- * full mixed feed), then composes the hero (newest review), the "AvisArchives récents"
- * grid (the rest) and the newsletter band inside the shared Layout's <main>.
- * Medium navigation lives in the shared Header, not here.
- *
- * The hero/grid split is made here rather than by the endpoint: `/api/feed`
- * returns the medium's newest avis in order, and which one gets the large
- * treatment is a layout decision.
- *
- * The newsletter band renders in every state, empty database included — it is
- * standing copy, not content, and a page that loses it while loading would jump.
+ * The home page: the newest avis of all four media, the first one large. Which
+ * one that is is a layout decision — `/api/feed` only answers them in order.
  */
 export default function HomePage() {
-  const { pathname } = useLocation();
-  const medium = PATH_TO_MEDIUM[pathname];
-  const { data, status, reload } = useFeed(medium);
-
-  const [hero, ...recent] = data ?? [];
-  const seo = MEDIUM_SEO[medium ?? 'film'];
+  const { data, status, reload } = useFeed(undefined, LIMIT);
+  const [latest, ...recent] = data ?? [];
 
   return (
-    <section
-      className={styles.page}
-      data-testid="home-page"
-      data-medium={medium ?? 'all'}
-      data-anim="stagger"
-    >
-      <Seo title={seo.title} description={seo.description} path={pathname} />
-      {status === 'loading' && <PageLoading />}
-      {status === 'error' && <PageError onRetry={reload} />}
-      {status === 'ready' &&
-        (hero ? (
-          <Hero item={hero} />
-        ) : (
-          <p className={styles.empty}>Aucun avis pour ce médium pour l’instant.</p>
-        ))}
-      {recent.length > 0 && <RecentAvisGrid items={recent} medium={medium} />}
-      <Newsletter />
+    <div data-testid="home-page">
+      <Seo title={DEFAULT_TITLE} description={HOME_DESCRIPTION} path="/" />
+      {status === 'loading' && <HomeSkeleton />}
+      {status === 'error' && <ErrorNote onRetry={reload} />}
+      {status === 'ready' && !latest && <EmptyNote home />}
+      {status === 'ready' && latest && (
+        <div className={site.enter}>
+          <Latest article={latest} />
+          {recent.length > 0 && (
+            <section className={styles.recent}>
+              <h2 className={site.h2}>Articles récents</h2>
+              <CardGrid>
+                {recent.map((item) => (
+                  <ReviewCard key={item.id} item={item} detail="medium" headingLevel={3} />
+                ))}
+              </CardGrid>
+            </section>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Latest({ article }: { article: PublishedArticle }) {
+  const poster = useRef<HTMLSpanElement>(null);
+  return (
+    <section className={site.hero} data-testid="home-hero">
+      <Cover ref={poster} cover={article.cover} />
+      <div className={site.heroText}>
+        <p className={site.small}>
+          <span className={site.med}>{MEDIUM_LABEL[article.medium]}</span> · {article.date}
+        </p>
+        <h1 className={site.h1}>{article.title}</h1>
+        <p className={site.lead}>{accrocheOf(article)}</p>
+        <ArticleLink article={article} poster={poster} className={site.btn}>
+          Lire l’article
+        </ArticleLink>
+      </div>
     </section>
+  );
+}
+
+function HomeSkeleton() {
+  return (
+    <Loading>
+      <div className={site.hero}>
+        <CoverSkeleton />
+        <div className={site.heroText}>
+          <Skeleton width="160px" height={14} />
+          <Skeleton width="78%" height={58} />
+          <Skeleton width="60%" height={24} />
+          <Skeleton width="160px" height={44} style={{ borderRadius: 'var(--radius-pill)' }} />
+        </div>
+      </div>
+      <section className={styles.recent}>
+        <h2 className={site.h2}>Articles récents</h2>
+        <CardGrid>
+          <CardSkeletons count={4} medium />
+        </CardGrid>
+      </section>
+    </Loading>
   );
 }

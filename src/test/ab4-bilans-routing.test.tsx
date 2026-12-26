@@ -67,11 +67,11 @@ describe('AB-4 admin bilans routing', () => {
 
     const month = renderAt('/bilan-culturel?mois=2026-07');
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Juillet 2026' }),
+      await screen.findByRole('button', { name: 'Choisir un mois, Juillet 2026' }),
     ).toBeInTheDocument();
     month.unmount();
 
     renderAt('/bilan-culturel/archives');
-    expect(await screen.findByTestId('bilan-culturel-archives-page')).toBeInTheDocument();
+    expect(await screen.findByTestId('bilan-culturel-page')).toBeInTheDocument();
   });
 });

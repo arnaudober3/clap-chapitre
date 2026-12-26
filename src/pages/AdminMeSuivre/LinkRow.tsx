@@ -7,7 +7,6 @@ import styles from './AdminMeSuivre.module.css';
  * the row id: a row the editor added has no SocialKey, and renaming one should
  * repaint its chip. An unknown name falls back to the neutral pair so the style
  * always resolves to a defined token, never 'var(--chip-undefined-bg)'.
- * Same shape as SWATCH in src/pages/MeSuivre/SocialCard.tsx.
  */
 const TINT: Record<string, { background: string; color: string } | undefined> = {
   threads: { background: 'var(--chip-threads-bg)', color: 'var(--chip-threads-fg)' },

@@ -4,14 +4,14 @@
 }
 
 .blob {
-  fill: var(--accent);
+  fill: var(--mark, var(--accent));
 }
 
 .letter {
   font-family: var(--font-serif), Georgia, serif;
   font-style: italic;
   font-size: 50px;
-  fill: var(--bg);
+  fill: var(--on-mark, var(--bg));
 }
 
 .lockup {

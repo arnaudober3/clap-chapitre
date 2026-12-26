@@ -1,0 +1,477 @@
+/* The public site's visual vocabulary, shared by its shell and its pages.
+   Type sizes in use: 13 · 15 · 16 · 18 · 19 · 22 · 30 · 44 · 64. One breakpoint,
+   860px. Tokens only — no raw hex. The back-office does not read this file. */
+
+/* ---- Shell and reset ----
+   :where() keeps each reset at one class, so any rule below or in a page's own
+   module wins by coming later, and the global element styles always lose. */
+.shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--body);
+  font: 400 15px/1.55 var(--font-sans);
+  font-variation-settings: normal;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.shell :where(h1, h2, h3, p, ul, blockquote) {
+  margin: 0;
+  padding: 0;
+}
+
+.shell :where(h1, h2, h3) {
+  font-family: inherit;
+}
+
+.shell :where(p) {
+  color: inherit;
+}
+
+.shell :where(button) {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.shell :where(a) {
+  color: inherit;
+  text-decoration: none;
+}
+
+.shell :where(a):hover {
+  text-decoration: none;
+}
+
+.shell :where(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.shell :where(svg) {
+  display: block;
+  flex: none;
+}
+
+.wrap {
+  width: 100%;
+  max-width: var(--shell-max);
+  margin-inline: auto;
+  padding-inline: var(--main-pad);
+}
+
+.enter {
+  animation: enter 0.24s var(--ease-enter);
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* ---- Text ---- */
+.h1 {
+  font: 500 64px/1.02 var(--font-serif);
+  letter-spacing: -0.025em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+.mid {
+  font-size: 44px;
+  line-height: 1.08;
+}
+
+.h2 {
+  font: 500 30px/1.15 var(--font-serif);
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.lead {
+  font: italic 400 22px/1.4 var(--font-serif);
+  color: var(--soft);
+  text-wrap: pretty;
+}
+
+.small {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--soft);
+}
+
+.med {
+  font-weight: 600;
+}
+
+/* ---- Buttons ---- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 22px;
+  border-radius: var(--radius-pill);
+  background: var(--gold);
+  color: var(--on-gold);
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 0.15s, transform 0.12s;
+}
+
+.btn:hover {
+  background: var(--gold-hover);
+}
+
+.btn:active {
+  transform: scale(0.97);
+}
+
+.btn:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+.btnLine {
+  border: 1px solid var(--edge);
+  background: transparent;
+  color: var(--ink);
+}
+
+.btnLine:hover {
+  background: var(--surface);
+}
+
+.quiet {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--ink);
+  transition: color 0.15s;
+}
+
+.quiet:hover {
+  color: var(--accent);
+}
+
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--soft);
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.icon:hover {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+/* ---- Posters ---- */
+.cover {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  border-radius: 8px;
+  background-color: var(--bone);
+}
+
+/* No poster uploaded: the monogram's letter stands in. */
+.coverNone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: italic 400 64px/1 var(--font-serif);
+  color: var(--soft);
+}
+
+/* ---- Poster beside a title: the latest article, the 404 ---- */
+.hero {
+  display: grid;
+  grid-template-columns: 360px minmax(0, 1fr);
+  gap: 64px;
+  align-items: center;
+}
+
+.heroText {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
+}
+
+.heroText .btn {
+  margin-top: 12px;
+}
+
+/* The poster that isn't there. */
+.missing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1.5px dashed var(--edge);
+  background: transparent;
+}
+
+.missingCode {
+  font: 500 64px/1 var(--font-serif);
+  letter-spacing: -0.025em;
+  color: var(--soft);
+}
+
+/* ---- Cards ---- */
+.pagehead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 28px;
+  margin-bottom: 36px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 48px 28px;
+}
+
+.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 48px 40px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.card .cover {
+  margin-bottom: 10px;
+}
+
+.cardTitle {
+  font: 500 22px/1.18 var(--font-serif);
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+.card:hover .cardTitle {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.cardText {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-height: 1.5;
+}
+
+/* ---- Panels that open under a button ---- */
+.pop {
+  position: relative;
+}
+
+.panel {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 8px);
+  left: 0;
+  min-width: 200px;
+  padding: 8px;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  box-shadow: 0 12px 32px -12px rgba(36, 26, 18, 0.35);
+  animation: enter 0.16s var(--ease-enter);
+}
+
+.panelEntry {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 8px;
+  color: var(--ink);
+}
+
+.panelEntry:hover {
+  background: var(--surface);
+}
+
+/* ---- Forms ---- */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.field {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 16px;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 16px/1.5 var(--font-sans);
+  transition: border-color 0.15s;
+}
+
+.field::placeholder {
+  color: var(--soft);
+  opacity: 1;
+}
+
+.field:hover,
+.field:focus {
+  border-color: var(--ink);
+}
+
+.fieldBad {
+  border-color: var(--danger);
+}
+
+.row {
+  display: flex;
+  gap: 12px;
+}
+
+.row > .field {
+  flex: 1;
+  min-width: 0;
+}
+
+.err {
+  color: var(--danger);
+}
+
+.ok {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  color: var(--ink);
+  animation: enter 0.24s var(--ease-enter);
+}
+
+/* ---- Waiting, empty, failed ---- */
+.sk {
+  border-radius: 6px;
+  background: var(--bone);
+  animation: pulse 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes pulse {
+  to {
+    opacity: 0.5;
+  }
+}
+
+.note {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  max-width: 560px;
+  padding: 24px 0 120px;
+}
+
+@media (max-width: 860px) {
+  .wrap {
+    padding-inline: 20px;
+  }
+
+  .h1 {
+    font-size: 44px;
+  }
+
+  .mid {
+    font-size: 30px;
+  }
+
+  .lead {
+    font-size: 18px;
+  }
+
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  .hero > .cover {
+    width: 68%;
+  }
+
+  .heroText {
+    gap: 12px;
+  }
+
+  .pagehead {
+    margin-bottom: 20px;
+  }
+
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 32px 16px;
+  }
+
+  .grid .cardTitle {
+    font-size: 18px;
+  }
+
+  /* A short selection reads as rows: the poster beside its text. */
+  .three {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  .three .card {
+    display: grid;
+    grid-template-columns: 112px minmax(0, 1fr);
+    gap: 4px 18px;
+    align-content: center;
+  }
+
+  .three .cover {
+    grid-row: 1 / span 5;
+    margin: 0;
+  }
+
+  .three .cardTitle {
+    font-size: 22px;
+  }
+
+  .three .cardMedium {
+    align-self: end;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shell,
+  .shell *,
+  .shell *::before,
+  .shell *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

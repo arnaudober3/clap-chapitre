@@ -19,7 +19,7 @@ function inline(nodes: Inline[]): ReactNode[] {
 /** The text of an opinion or a résumé, from its stored Markdown. */
 export default function RichText({ source }: { source: string }) {
   return (
-    <div className={styles.rich} data-testid="article-rich-text" data-anim="stagger">
+    <div className={styles.prose} data-testid="article-rich-text">
       {parseRichText(source).map((block, index) => {
         switch (block.type) {
           case 'rule':

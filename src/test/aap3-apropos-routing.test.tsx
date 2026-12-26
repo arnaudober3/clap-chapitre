@@ -39,7 +39,7 @@ describe('AAP-3 admin À propos routing', () => {
     const { unmount } = renderAt('/a-propos');
     // Wait for the content, then re-query: the page swaps its loading shell for
     // the real one, so the node found first is no longer the node on screen.
-    await screen.findByTestId('a-propos-hero');
+    await screen.findByTestId('a-propos-portrait');
     expect(screen.getByTestId('a-propos-page')).toBeInTheDocument();
     expect(screen.queryByTestId('admin-apropos-page')).toBeNull();
     unmount();

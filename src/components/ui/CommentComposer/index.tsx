@@ -1,13 +1,16 @@
-import { useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { ApiError } from '../../../api/client';
 import { postComment } from '../../../api/mutations';
+import Honeypot from '../Honeypot';
+import SiteIcon from '../SiteIcon';
+import styles from '../site.module.css';
+
+const FAILED = 'Votre commentaire n’est pas parti. Il est toujours là, réessayez.';
 
 /**
- * The comment form, shared by the avis thread and the bilan thread.
+ * The comment form: one field, and the rest once the reader has gone into it.
  *
- * They were two near-identical inert forms; now that submitting writes, the two
- * copies would be two places to keep the anti-spam guards in step. Both are
- * carried here:
+ * It carries the two anti-spam guards of the endpoint:
  *
  *   * **the honeypot** — a field positioned off-screen and left empty by anyone
  *     who can see the form. A bot fills every input it finds.
@@ -24,32 +27,13 @@ import { postComment } from '../../../api/mutations';
 export interface CommentComposerProps {
   targetType: 'article' | 'bilan';
   targetId: string;
-  /** The class names each thread's own stylesheet provides. */
-  classes: {
-    form: string;
-    field: string;
-    row: string;
-    name: string;
-    button: string;
-    /** Optional: the acknowledgement and error lines. */
-    notice?: string;
-  };
-  /** Rendered before the fields — the bilan thread puts its label there. */
-  children?: ReactNode;
-  'data-testid'?: string;
 }
 
-export default function CommentComposer({
-  targetType,
-  targetId,
-  classes,
-  children,
-  'data-testid': testId = 'comment-composer',
-}: CommentComposerProps) {
+export default function CommentComposer({ targetType, targetId }: CommentComposerProps) {
   const [body, setBody] = useState('');
   const [name, setName] = useState('');
-  const [pending, setPending] = useState(false);
-  const [queued, setQueued] = useState(false);
+  const [opened, setOpened] = useState(false);
+  const [status, setStatus] = useState<'open' | 'pending' | 'queued'>('open');
   const [error, setError] = useState<string>();
 
   // A ref, not state: it is stamped once at mount and must survive every
@@ -59,81 +43,71 @@ export default function CommentComposer({
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (pending || !body.trim()) return;
+    if (status === 'pending' || !body.trim()) return;
 
-    setPending(true);
+    setStatus('pending');
     setError(undefined);
     try {
       await postComment({
         targetType,
         targetId,
-        // The design offers anonymity outright — the placeholder says so.
+        // The placeholder says the name is optional.
         author: name.trim() || 'Anonyme',
         body: body.trim(),
         trap: trap.current?.value ?? '',
         openedAt: openedAt.current,
       });
-      setQueued(true);
-      setBody('');
-      setName('');
+      setStatus('queued');
     } catch (cause: unknown) {
-      setError(
-        cause instanceof ApiError ? cause.message : "Le message n’a pas pu être envoyé.",
-      );
-    } finally {
-      setPending(false);
+      setStatus('open');
+      // "Réessayez" would be the wrong advice to someone who posted too much.
+      setError(cause instanceof ApiError && cause.status === 429 ? cause.message : FAILED);
     }
   }
 
-  return (
-    <form className={classes.form} onSubmit={submit} data-testid={testId}>
-      {children}
+  if (status === 'queued') {
+    return (
+      <p className={styles.ok} role="status">
+        <SiteIcon name="check" />
+        Merci ! Votre commentaire paraîtra après relecture.
+      </p>
+    );
+  }
 
+  return (
+    <form className={styles.form} onSubmit={submit} data-testid="comment-composer">
       <textarea
-        className={classes.field}
-        placeholder="Votre commentaire…"
+        className={styles.field}
+        rows={3}
+        placeholder="Votre commentaire"
         aria-label="Votre commentaire"
         value={body}
-        onChange={(event) => {
-          setBody(event.target.value);
-          setQueued(false);
-        }}
+        onFocus={() => setOpened(true)}
+        onChange={(event) => setBody(event.target.value)}
       />
-
-      {/* The honeypot. `aria-hidden` and `tabIndex={-1}` keep it away from
-          anyone using a screen reader or a keyboard; only a script fills it. */}
-      <input
-        ref={trap}
-        type="text"
-        name="website"
-        tabIndex={-1}
-        autoComplete="off"
-        aria-hidden="true"
-        style={{ position: 'absolute', left: '-9999px', width: '1px', height: '1px' }}
-      />
-
-      <div className={classes.row}>
-        <input
-          type="text"
-          className={classes.name}
-          placeholder="Nom — ou rester anonyme"
-          aria-label="Nom — ou rester anonyme"
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-        />
-        <button type="submit" className={classes.button} disabled={pending}>
-          {pending ? 'Envoi…' : 'Publier'}
-        </button>
-      </div>
-
-      {queued && (
-        <p className={classes.notice} role="status">
-          Merci ! Votre message sera publié après relecture.
-        </p>
+      <Honeypot ref={trap} />
+      {opened && (
+        <div className={styles.row}>
+          <input
+            type="text"
+            className={styles.field}
+            placeholder="Votre nom (facultatif)"
+            aria-label="Votre nom, facultatif"
+            autoComplete="name"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+          />
+          <button
+            type="submit"
+            className={styles.btn}
+            disabled={status === 'pending' || !body.trim()}
+          >
+            {status === 'pending' ? 'Envoi…' : 'Envoyer'}
+          </button>
+        </div>
       )}
-
       {error && (
-        <p className={classes.notice} role="alert">
+        <p className={styles.err} role="alert">
           {error}
         </p>
       )}

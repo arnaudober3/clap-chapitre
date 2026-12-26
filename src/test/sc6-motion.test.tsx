@@ -6,17 +6,11 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import Layout from '../components/layout/Layout';
-import HomePage from '../pages/Home';
+import MediumListPage from '../pages/MediumList';
 import AdminDashboardPage from '../pages/AdminDashboard';
 import useReveal from '../anim/useReveal';
 import { SEED } from './fixtures';
 import { useTestDb } from './api-server';
-
-/** A second film, so the home page has a hero *and* a grid under it. */
-const MORE_FILMS = `
-INSERT INTO articles (id,title,medium,excerpt,cover,author,status,published_at,likes,views)
-VALUES ('la-lumiere-du-nord','La lumière du Nord','film','Un drame glacé.','grad','Marie-Zoé','published','2026-07-10',0,0);
-`;
 
 const root = resolve(__dirname, '../..');
 const tokens = readFileSync(resolve(root, 'src/styles/tokens.css'), 'utf8');
@@ -84,25 +78,19 @@ describe('SC-6 reveal cascade — CSS', () => {
 });
 
 describe('SC-6 reveal cascade — markup', () => {
-  it('marks the public page roots and their grids', async () => {
-    // The grid only exists once the feed has arrived, so the page needs content
-    // for there to be anything to cascade over.
-    await useTestDb(SEED + MORE_FILMS);
+  it('leaves the public pages out: they have one entrance, in CSS', async () => {
+    await useTestDb(SEED);
     render(
       <MemoryRouter initialEntries={['/films']}>
         <Routes>
-          <Route path="/films" element={<HomePage />} />
+          <Route path="/films" element={<MediumListPage medium="film" />} />
         </Routes>
       </MemoryRouter>,
     );
-    const page = screen.getByTestId('home-page');
-    // The root is marked from the first render — before the data, during the
-    // loading line, and after: the cascade belongs to the page, not to its
-    // content.
-    expect(page).toHaveAttribute('data-anim', 'stagger');
-
-    await screen.findByRole('heading', { name: 'Avis récents' });
-    expect(page.querySelectorAll("[data-anim='stagger']").length).toBeGreaterThan(0);
+    await screen.findByTestId('avis-grid');
+    expect(document.querySelector('[data-anim]')).toBeNull();
+    const site = readFileSync(resolve(root, 'src/components/ui/site.module.css'), 'utf8');
+    expect(site).toMatch(/prefers-reduced-motion: reduce\)[\s\S]*animation: none !important/);
   });
 
   it('marks the admin page roots', async () => {
@@ -120,30 +108,29 @@ describe('SC-6 reveal cascade — markup', () => {
     expect(screen.getByTestId('admin-dashboard-page')).toHaveAttribute('data-anim', 'stagger');
   });
 
-  it('remounts the outlet on navigation so the cascade replays', async () => {
+  it('remounts the outlet on navigation, so no page inherits the state of another', async () => {
     await useTestDb(SEED);
-    // The case that matters: /films and /series render the very same HomePage,
-    // so without the key on <main> React would keep the DOM in place and the
-    // cascade would never restart. A new <main> node is what replays it.
+    // The case that matters: /films and /series render the very same page, so
+    // without the key on <main> the pages piled up by "Afficher plus" would
+    // follow the reader from one medium to the next.
     const user = userEvent.setup();
     const { container } = render(
       <MemoryRouter initialEntries={['/films']}>
         <Routes>
           <Route element={<Layout />}>
-            <Route path="/films" element={<HomePage />} />
-            <Route path="/series" element={<HomePage />} />
+            <Route path="/films" element={<MediumListPage medium="film" />} />
+            <Route path="/series" element={<MediumListPage medium="serie" />} />
           </Route>
         </Routes>
       </MemoryRouter>,
     );
     const before = container.querySelector('main');
 
-    // The rail and the drawer both render the nav, hence getAllByRole.
-    await user.click(screen.getAllByRole('link', { name: 'Séries' })[0]);
+    await user.click(screen.getByRole('link', { name: 'Séries' }));
 
     const after = container.querySelector('main');
     expect(after).not.toBe(before);
-    expect(after?.querySelector('[data-testid="home-page"]')).toHaveAttribute(
+    expect(after?.querySelector('[data-testid="medium-list-page"]')).toHaveAttribute(
       'data-medium',
       'serie',
     );

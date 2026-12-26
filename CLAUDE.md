@@ -23,9 +23,11 @@ alive locally.
 
 **The site writes too.** The four editors persist: avis and bilans can be
 created, saved, published, unpublished and deleted; the "À propos" and "Me
-suivre" pages are saved whole. Visitors can post comments — which land in a
+suivre" pages are saved whole. "Me suivre" has no public page any more: the footer
+lists its networks, the rest of the row is stored and unused. Visitors can post comments — which land in a
 moderation queue and stay invisible until released from `/admin/commentaires` —
-toggle a ♡, deduplicated per address, and share to a channel. Covers and the
+toggle a ♡, deduplicated per address, and share to a channel, on an avis. The API
+takes the same three on a month, which the public page no longer offers. Covers and the
 portrait are real images in R2, uploaded from the forms.
 
 **The admin dashboard's KPI band and 12-month trend are computed from real
@@ -147,13 +149,13 @@ token before each test so the whole suite runs signed in.
 **The API** — `functions/api/`.
 
 ```
-GET  /api/feed?medium=&limit=         the medium's newest avis (home)
-GET  /api/articles?medium=&page=      the medium's archive, paginated
+GET  /api/feed?medium=&limit=         the newest avis, all media or one (home)
+GET  /api/articles?medium=&page=      the medium's avis, paginated (its page)
 GET  /api/articles/:id                the avis view: avis, related, prev/next, bilan, thread
 GET  /api/bilans                      every published month + chips, counts, covers
 GET  /api/bilans/:id                  one month ('AAAA-MM' or 'latest') + its avis and thread
 GET  /api/pages/apropos               the "À propos" page
-GET  /api/pages/me-suivre             the "Me suivre" page
+GET  /api/pages/me-suivre             the "Me suivre" row (the footer's networks)
 GET  /api/media/:key                  an image, cached a year (see the R2 section)
 POST /api/comments                    deposits a comment in moderation → 201 { queued }
 POST /api/likes                       toggles a ♡ → 200 { likes, liked }
@@ -328,8 +330,8 @@ default texts and `migrations/0009_courrier-du-mois.sql` a third, and
 - `bilan_avis` is a **join table**, not a column: the editor's picker offers avis
   from other months, so the relation is genuinely n..n. `position` carries an
   editorial order, never a grouping by medium.
-- `bilan_counts` is **stored, not derived**. The archive months show their chips
-  without carrying their avis; counting would zero them out.
+- `bilan_counts` is **stored, not derived**. The listings show a month's chips
+  without carrying its avis; counting would zero them out.
 - **No display strings are stored.** `articles.published_at` is ISO and the
   French date is built at render time. `bilans.month_label` is the one exception,
   and only because the admin search reads it.
@@ -398,14 +400,17 @@ D1 is typed structurally in `functions/types.ts`, for the same reason `Env` is �
 also typechecks `src/`. Widen those interfaces as queries need more of the API.
 
 **Routing** (`src/App.tsx`): all routes render inside a shared `<Layout>` outlet.
-- `/` → redirects to `/films`. The four medium feeds `/films` `/series` `/livres`
-  `/docs` all render the **same** `HomePage`, filtered by medium.
+- `/` → `HomePage`: the newest avis of all media, the first one large.
+- `/films` `/series` `/livres` `/docs` → the same `MediumListPage`, one per medium,
+  eight avis at a time ("Afficher plus", `useArticlePages`).
 - `/article/:id` → `ArticlePage`.
-- `/archives` → redirects to `/archives/films`; `/archives/:medium` is always
-  medium-filtered via the URL.
-- `/coups-de-coeur`, `/coups-de-coeur/archives`, `/a-propos`, `/me-suivre`,
+- `/coups-de-coeur` (`?mois=AAAA-MM`, with a month picker), `/a-propos`,
   `/desinscription?token=...` (where a newsletter unsubscribe link lands), and
   a `*` NotFound.
+- Pages the site used to have redirect to what took over (a 301 in
+  `functions/_middleware.ts`, the same list in `src/App.tsx`): `/archives/:medium` →
+  the medium, `/coups-de-coeur/archives` → `/coups-de-coeur`, `/me-suivre` →
+  `/a-propos`.
 
 **The medium abstraction** (`src/media.ts`) is the single source of truth mapping
 `Medium` (`'film' | 'serie' | 'livre' | 'doc'`) ↔ URL segment (`films`/`series`/…)
@@ -415,9 +420,17 @@ also typechecks `src/`. Widen those interfaces as queries need more of the API.
 **The sections** (`src/sections.ts`) follow the same rule for
 `SectionKind`: order, labels, and the state pills' wording come from there.
 
-**Navigation model** (`src/components/layout/nav.ts`): `primaryNav` (medium feeds),
-`secondaryNav` (standalone pages), `drawerNav` (mobile). The `<Layout>` shell is a
-desktop left rail that collapses to a mobile top bar + drawer.
+**The public shell** (`src/components/layout/`): one top bar (`nav.ts`:
+`primaryNav`, the media, then `secondaryNav`, the pages), the page, the footer. On a
+phone the menu scrolls sideways under the brand; there is no drawer. Two signals go
+up from the page to its siblings: the medium of an avis (`activeMedium.tsx`) and
+"nothing to follow here", which hides the footer's e-mail form (`followForm.tsx`).
+The back-office has its own shell (`AdminLayout`, rail and drawer).
+
+**From a card to its article**: `ArticleLink` carries the avis in the navigation
+state, so the page opens at once on the poster and the title and only the text is
+waited for; `src/anim/posterFlight.ts` moves the poster from one place to the other.
+Always link to an avis through it.
 
 **Content types** (`shared/content.ts`): `Article` (an "avis"/review — the central
 type, reused by feeds, article view and bilans), `Bilan` and `Comment`, each in
@@ -446,6 +459,14 @@ takes the data as a prop.** One page per screen knows there is a network.
 `var(--…)` — never introduce raw palette hexes elsewhere. `src/styles/global.css` has
 the reset/base. Fonts (Newsreader serif, IBM Plex Sans) are loaded in `index.html`.
 Component styles use CSS Modules (`*.module.css`) colocated with their component.
+
+**The public site and the back-office no longer look alike.** The public one is
+drawn with `src/components/ui/site.module.css` — text, buttons, posters, cards,
+panels, fields, skeletons; one breakpoint, 860px — and the few tokens it does not
+share are scoped to `[data-shell='site']` in `tokens.css`. The back-office uses
+`ui.module.css` and its own modules. Newsreader is loaded with its optical sizes,
+which `global.css` pins to 16 for the back-office and the public shell releases.
+The reveal cascade (`data-anim`, `useReveal`) is the back-office's only.
 
 **Page structure**: each page is a folder under `src/pages/<Name>/` with an
 `index.tsx` entry, its own sub-components, and a colocated `*.module.css`.

@@ -1,49 +1,58 @@
-import { useRef } from 'react';
-import { Outlet, useLocation } from 'react-router-dom';
+import { useLayoutEffect } from 'react';
+import { Outlet, useLocation, useNavigationType } from 'react-router-dom';
 import Header from './Header';
 import Footer from './Footer';
 import { ActiveMediumProvider } from './activeMedium';
-import useReveal from '../../anim/useReveal';
+import { FollowFormProvider } from './followForm';
+import site from '../ui/site.module.css';
 import styles from './Layout.module.css';
 
 /**
- * Shared Salon shell: desktop rail / mobile top bar + drawer, main outlet, footer.
+ * A new page opens at its top. Going back is the browser's to restore.
  *
- * The provider wraps both the header and the outlet because it carries a signal
- * that travels upward: the avis page says which medium it is showing, and the
- * rail — a sibling mounted above it — is what reads that.
+ * A component rather than a hook of <Layout>, so its effect runs before the
+ * page's own: the article measures where its poster lands (`posterFlight.ts`),
+ * and that has to be after the scroll.
+ */
+function ScrollToTop({ pathname }: { pathname: string }) {
+  const navigation = useNavigationType();
+  useLayoutEffect(() => {
+    if (navigation === 'POP' || window.scrollY === 0) return;
+    window.scrollTo(0, 0);
+    // The navigation type belongs to the path it came with.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname]);
+  return null;
+}
+
+/**
+ * The public shell: one bar, the page, the footer.
+ *
+ * The providers wrap all three because they carry signals that travel upward:
+ * the page knows which medium it is showing and whether there is anything to
+ * follow, and the header and the footer — its siblings — are what read that.
+ *
+ * `data-shell` scopes the few tokens the public site does not share with the
+ * back-office (`tokens.css`).
  */
 export default function Layout() {
-  // Keying <main> on the location remounts the outlet on every navigation, so
-  // the cascade replays even when the same component stays on screen: /films →
-  // /series renders the very same HomePage. `search` is in the key because
-  // BilanCulturel is the one-page driven by a query param (?mois=).
-  const { pathname, search } = useLocation();
-  const routeKey = `${pathname}${search}`;
-
-  // Arms the reveal over the whole outlet subtree — no page has to know.
-  const mainRef = useRef<HTMLElement>(null);
-  useReveal(mainRef, routeKey);
-
-  // The avis view ends in a comment thread whose composer is a bar fixed to
-  // the viewport bottom below lg — .content needs room reserved so it doesn't
-  // cover the footer. No other route renders that fixed composer.
-  const hasFixedComposer = pathname.startsWith('/article/');
-  const contentClass = hasFixedComposer
-    ? `${styles.content} ${styles.contentWithComposer}`
-    : styles.content;
+  // Keyed on the path, so two addresses served by one component (/films →
+  // /series, an avis → the next) never share its state. The query is left out:
+  // `?mois=` changes the month inside a page that stays.
+  const { pathname } = useLocation();
 
   return (
     <ActiveMediumProvider>
-      <div className={styles.shell}>
-        <Header />
-        <div className={contentClass}>
-          <main className={styles.main} key={routeKey} ref={mainRef}>
+      <FollowFormProvider>
+        <div className={site.shell} data-shell="site">
+          <ScrollToTop pathname={pathname} />
+          <Header />
+          <main className={`${site.wrap} ${styles.page}`} key={pathname}>
             <Outlet />
           </main>
           <Footer />
         </div>
-      </div>
+      </FollowFormProvider>
     </ActiveMediumProvider>
   );
 }
