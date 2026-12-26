@@ -20,20 +20,10 @@ describe('AL-4 cross links between public site and admin', () => {
     expect(screen.queryByRole('link', { name: /Administration/ })).toBeNull();
   });
 
-  it('shows the admin link in the desktop rail once signed in', () => {
+  it('shows the admin link in the footer once signed in', () => {
     renderAt('/films');
-    // The drawer copy is aria-hidden while closed, so only the rail one shows.
     const link = screen.getByRole('link', { name: /Administration/ });
     expect(link).toHaveAttribute('href', '/admin');
-  });
-
-  it('also carries the admin link into the mobile drawer', async () => {
-    const user = userEvent.setup();
-    renderAt('/films');
-    await user.click(screen.getByRole('button', { name: 'Ouvrir le menu' }));
-    const links = screen.getAllByRole('link', { name: /Administration/ });
-    expect(links).toHaveLength(2);
-    links.forEach((link) => expect(link).toHaveAttribute('href', '/admin'));
   });
 
   it('mirrors the admin "Voir le site" link back to the public home', () => {

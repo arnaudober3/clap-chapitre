@@ -16,24 +16,21 @@ function hrefFor(channel: string, from: ShareTarget = target): string {
 }
 
 describe('SHARE channels', () => {
-  it('lists Facebook, X, WhatsApp and email, each with a label and an icon path', () => {
+  it('lists WhatsApp, Facebook, X and e-mail, each with a label', () => {
     expect(SHARE_CHANNELS.map((c) => c.channel)).toEqual([
+      'whatsapp',
       'facebook',
       'x',
-      'whatsapp',
       'email',
     ]);
     for (const entry of SHARE_CHANNELS) {
       expect(entry.label).toBeTruthy();
-      // A single filled path: starts on a move-to, holds only path syntax.
-      expect(entry.icon).toMatch(/^M[\d.]/);
-      expect(entry.icon).toMatch(/^[MmLlHhVvCcSsQqTtAaZz\d\s.,-]+$/);
     }
     // Only the three web intents leave the site in a new tab.
     expect(SHARE_CHANNELS.filter((c) => c.external).map((c) => c.channel)).toEqual([
+      'whatsapp',
       'facebook',
       'x',
-      'whatsapp',
     ]);
   });
 

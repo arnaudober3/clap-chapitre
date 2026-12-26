@@ -1,7 +1,7 @@
 import { beforeEach, describe, it, expect } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import AProposPage, { emphasize } from '../pages/APropos';
+import AProposPage from '../pages/APropos';
 import App from '../App';
 import { anApropos, SEED } from './fixtures';
 import { useTestDb } from './api-server';
@@ -10,7 +10,6 @@ import { readSource } from './sourceScan';
 const apropos = anApropos();
 
 const pageSource = readSource('src/pages/APropos/index.tsx');
-const heroSource = readSource('src/pages/APropos/Hero.tsx');
 const css = readSource('src/pages/APropos/APropos.module.css');
 
 function renderPage() {
@@ -26,7 +25,7 @@ describe('AP-4 À propos page', () => {
     useTestDb(SEED);
   });
 
-  it('renders the hero, the bio, the pull-quote and the aside', async () => {
+  it('renders the title, the bio, the pull quote and the stats', async () => {
     renderPage();
     const heading = await screen.findByRole('heading', { level: 1 });
     expect(heading.textContent).toContain(apropos.greeting);
@@ -39,59 +38,11 @@ describe('AP-4 À propos page', () => {
 
     const stats = screen.getByTestId('year-stats');
     expect(within(stats).getByText('Cette année')).toBeInTheDocument();
-    expect(within(stats).getAllByTestId('year-stat-row')).toHaveLength(apropos.stats.length);
-
-    const link = screen.getByRole('link', { name: 'Me suivre →' });
-    expect(link).toHaveAttribute('href', '/me-suivre');
-  });
-
-  it('bolds every bioEmphasis term without dropping or duplicating text', async () => {
-    renderPage();
-    await screen.findByTestId('a-propos-hero');
-    const paragraphs = screen.getAllByTestId('bio-paragraph');
-
-    paragraphs.forEach((paragraph, index) => {
-      // Nothing dropped or duplicated.
-      expect(paragraph.textContent).toBe(apropos.bio[index]);
-      // No empty emphasis element.
-      for (const strong of Array.from(paragraph.querySelectorAll('b'))) {
-        expect(strong.textContent?.length).toBeGreaterThan(0);
-      }
-    });
-
-    for (const term of apropos.bioEmphasis) {
-      const owner = paragraphs.find((p) => p.textContent?.includes(term));
-      expect(owner).toBeDefined();
-      const bolded = Array.from(
-        (owner as HTMLElement).querySelectorAll('b'),
-      ).map((b) => b.textContent);
-      expect(bolded).toContain(term);
-    }
-  });
-
-  it('emphasises whole words only, never a prefix inside a longer word', () => {
-    const render_ = (nodes: ReturnType<typeof emphasize>) =>
-      render(<p data-testid="frag">{nodes}</p>);
-
-    // Standalone occurrence is bolded.
-    const { unmount } = render_(emphasize('dans un bilan : voilà', ['bilan']));
-    let frag = screen.getByTestId('frag');
-    expect(Array.from(frag.querySelectorAll('b')).map((b) => b.textContent)).toEqual([
-      'bilan',
-    ]);
-    expect(frag.textContent).toBe('dans un bilan : voilà');
-    unmount();
-
-    // Same term inside a longer word is left alone — no "<b>bilan</b>s".
-    render_(emphasize('les bilans publiés et rebilan', ['bilan']));
-    frag = screen.getByTestId('frag');
-    expect(frag.querySelectorAll('b')).toHaveLength(0);
-    expect(frag.textContent).toBe('les bilans publiés et rebilan');
+    expect(within(stats).getAllByTestId('year-stat')).toHaveLength(apropos.stats.length);
   });
 
   it('never uses dangerouslySetInnerHTML', () => {
     expect(pageSource).not.toContain('dangerouslySetInnerHTML');
-    expect(heroSource).not.toContain('dangerouslySetInnerHTML');
   });
 
   it('keeps the routing test id and renders at /a-propos in the App router', async () => {
@@ -101,7 +52,7 @@ describe('AP-4 À propos page', () => {
       </MemoryRouter>,
     );
     expect(screen.getByTestId('a-propos-page')).toBeInTheDocument();
-    expect(await screen.findByTestId('a-propos-hero')).toBeInTheDocument();
+    expect(await screen.findByTestId('a-propos-portrait')).toBeInTheDocument();
   });
 
   it('uses tokens only — no raw hex color literal in the page or its CSS module', () => {
@@ -111,7 +62,7 @@ describe('AP-4 À propos page', () => {
 });
 
 describe('AP-4 À propos page empty content', () => {
-  it('renders the hero and does not throw with empty bio and stats', async () => {
+  it('leaves no trace of empty bio and stats', async () => {
     // A row with no bio and no stats — reachable by hand, so the page has to
     // survive it. No module stubbing needed: it is just a different row.
     await useTestDb(`
@@ -126,10 +77,10 @@ describe('AP-4 À propos page empty content', () => {
       ),
     ).not.toThrow();
 
-    expect(await screen.findByTestId('a-propos-hero')).toBeInTheDocument();
+    expect(await screen.findByTestId('a-propos-portrait')).toBeInTheDocument();
     expect(screen.queryByTestId('bio-paragraph')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('year-stat-row')).not.toBeInTheDocument();
-    expect(screen.getByText('Cette année')).toBeInTheDocument();
+    expect(screen.queryByTestId('year-stat')).not.toBeInTheDocument();
+    expect(screen.queryByText('Cette année')).not.toBeInTheDocument();
   });
 
   it('shows the empty-page state, not the load-error panel, when the row was never written', async () => {
@@ -142,7 +93,7 @@ describe('AP-4 À propos page empty content', () => {
     );
 
     expect(
-      await screen.findByText('Cette page n’a pas encore été écrite.'),
+      await screen.findByText('Rien ici pour l’instant.'),
     ).toBeInTheDocument();
     expect(screen.queryByTestId('page-error')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Réessayer' })).not.toBeInTheDocument();

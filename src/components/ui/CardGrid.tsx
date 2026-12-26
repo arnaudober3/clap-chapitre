@@ -1,33 +1,28 @@
 import type { ReactNode } from 'react';
-import styles from './ui.module.css';
+import styles from './site.module.css';
 
-/**
- * Page-agnostic responsive grid. Renders its children as grid cells: 3 columns
- * on desktop, 2 on mobile (via the token breakpoints in ui.module.css), with a
- * hover-lift on interactive children. Column count is driven by CSS tokens, not
- * hard-coded to any one page. Takes only props + children — no page/mock imports.
- *
- * Cells arrive one after the other on mount (the data-anim cascade in
- * global.css), chained onto the delay the enclosing page cascade gave the grid.
- * `animate={false}` opts a grid out without the primitive knowing why.
- */
+export interface CardGridProps {
+  children: ReactNode;
+  /**
+   * 4 for a feed, 3 for a short selection — which turns into rows on a phone,
+   * where a feed keeps two columns.
+   */
+  columns?: 3 | 4;
+  /** Plays the page's entrance. Off for a grid whose page already does. */
+  enter?: boolean;
+  'data-testid'?: string;
+}
+
+/** The grid the poster cards sit in. */
 export default function CardGrid({
   children,
-  className,
-  animate = true,
-  'data-testid': testId,
-}: {
-  children: ReactNode;
-  className?: string;
-  animate?: boolean;
-  'data-testid'?: string;
-}) {
+  columns = 4,
+  enter = false,
+  'data-testid': testId = 'card-grid',
+}: CardGridProps) {
+  const names = [styles.grid, columns === 3 ? styles.three : '', enter ? styles.enter : ''];
   return (
-    <div
-      className={className ? `${styles.grid} ${className}` : styles.grid}
-      data-testid={testId ?? 'card-grid'}
-      data-anim={animate ? 'stagger' : undefined}
-    >
+    <div className={names.filter(Boolean).join(' ')} data-testid={testId}>
       {children}
     </div>
   );

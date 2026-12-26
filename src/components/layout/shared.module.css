@@ -1,7 +1,6 @@
-/* Rules shared byte-for-byte between the public Layout and the admin shell —
-   composed via CSS Modules `composes` (see Layout.module.css and
-   AdminLayout.module.css) so the two shells' common nav-link and mobile-drawer
-   mechanics can't drift out of sync the way two copy-pasted blocks would. */
+/* The back-office's nav links and mobile drawer, composed by
+   AdminLayout.module.css. The public shell used to share them; it has neither a
+   rail nor a drawer any more. */
 
 .navGroup {
   display: flex;

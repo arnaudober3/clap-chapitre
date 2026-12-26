@@ -1,991 +1,314 @@
-/* Salon single-avis page (designs 4a desktop / 4b mobile). Tokens only — no
-   raw Salon hex values; the only literal colors are neutral rgba() overlays
-   used on top of an avis' own cover gradient.
+/* The avis page: the poster and its actions beside the reading column. */
 
-   Mobile-first (design 4b): the hero is a full-bleed band, the related
-   block stacks, the composer is a sticky bottom bar and prev/next is dropped.
-   At the lg breakpoint (--bp-lg = 1024px) design 4a takes over: cover beside
-   the headline, a two-column related grid, an inline composer card. Every swap
-   is CSS-only — no window-width JS, no duplicated headings. */
+.article {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 660px);
+  gap: 0 72px;
+  align-items: start;
+}
 
-.page {
+/* ---- Poster and actions ---- */
+.side {
+  position: sticky;
+  top: 32px;
+  grid-row: 1 / span 2;
+}
+
+.actions {
   display: flex;
-  flex-direction: column;
+  gap: 24px;
+  margin-top: 14px;
 }
 
-/* The reading column: everything below the hero shares one 660px measure. */
-.column {
-  display: flex;
-  flex-direction: column;
-  gap: 32px;
-  width: 100%;
-  max-width: 660px;
-  margin-top: 24px;
+.heart path {
+  transition: fill 0.15s;
 }
 
-/* With tabs, the column opens on them: closer to the hero, tighter below. */
-.columnTabbed {
-  gap: 26px;
-  margin-top: 18px;
+.liked .heart {
+  animation: pop 0.32s var(--ease-enter);
 }
 
-/* What the selected tab shows — or the avis itself when there are no tabs. */
-.panel {
-  display: flex;
-  flex-direction: column;
-  gap: inherit;
-  min-width: 0;
+.liked .heart path {
+  fill: var(--accent);
+  stroke: var(--accent);
 }
 
-/* ---- Opinion / résumé: the rich text ---- */
-.rich {
+@keyframes pop {
+  0% {
+    transform: scale(0.7);
+  }
+
+  45% {
+    transform: scale(1.25);
+  }
+}
+
+/* ---- Title ---- */
+.head {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  font-family: var(--font-serif), sans-serif;
-  font-size: 17px;
-  line-height: 1.7;
-  color: var(--ink);
-  overflow-wrap: anywhere;
-}
-
-.rich p {
-  margin: 0;
-  color: inherit;
-}
-
-.rich h2 {
-  margin: 14px 0 0;
-  font-size: 26px;
-  font-weight: 500;
-  line-height: 1.1;
-  letter-spacing: -0.01em;
-}
-
-.rich blockquote {
-  margin: 10px 0;
-  padding-left: 18px;
-  border-left: 3px solid var(--gold);
-  font-size: 23px;
-  font-style: italic;
-  line-height: 1.4;
-}
-
-.rich ul {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 0;
-  padding-left: 22px;
-}
-
-.rich a {
-  text-decoration: underline;
-}
-
-.rich hr {
-  width: 100%;
-  margin: 10px 0;
-  border: none;
-  border-top: 1px solid var(--border);
-}
-
-/* ---- Not-found state (AT-6) ---- */
-.notFound {
-  margin: 40px 0 12px;
-  font-family: var(--font-serif), sans-serif;
-  font-style: italic;
-  font-size: 20px;
-  color: var(--muted);
-}
-
-.notFoundLink {
-  font-size: 13px;
-  color: var(--accent);
-  text-decoration: none;
-}
-
-.notFoundLink:hover {
-  text-decoration: underline;
-}
-
-/* ---- Breadcrumb (AT-2) ---- */
-/* Design 4b replaces the breadcrumb with the band's back link. */
-.breadcrumb {
-  display: none;
-  align-items: center;
-  gap: 7px;
-  font-size: 12px;
-  color: var(--faint);
-}
-
-.crumbLead {
-  color: var(--accent);
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.crumbLink {
-  color: var(--body);
-  text-decoration: none;
-}
-
-.crumbLead:hover,
-.crumbLink:hover {
-  text-decoration: underline;
-}
-
-.crumbCurrent {
-  color: var(--faint);
-}
-
-.crumbSep {
-  color: var(--faint);
-}
-
-/* ---- Hero / cover band (AT-2) ---- */
-.hero {
-  display: flex;
-  flex-direction: column;
-}
-
-.heroMain {
-  display: flex;
-  flex-direction: column;
-}
-
-/* Mobile: the full-bleed band. It breaks out of <main>'s padding and its
-   --shell-max cap the same way the À propos hero does — 100cqi is the full
-   .content width, so the negative inline margin is exactly half the
-   difference. */
-.band {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 14px;
-  margin-top: -28px;
-  margin-inline: calc((100% - 100cqi) / 2);
-  padding: 24px 20px 22px;
-}
-
-.backLink {
-  flex-basis: 100%;
-  font-size: 12px;
-  color: var(--faint);
-  text-decoration: none;
-}
-
-.backLink:hover {
-  color: var(--accent);
-  text-decoration: none;
-}
-
-.cover {
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  width: 104px;
-  aspect-ratio: 2 / 3;
-  border-radius: var(--radius-card);
-  box-shadow: 0 14px 30px -12px rgba(36, 26, 18, 0.5);
-  padding: 10px;
-  overflow: hidden;
 }
 
 .headline {
-  flex: 1;
-  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
-.metaRow {
-  margin: 0 0 8px;
+.headline > p {
+  text-wrap: balance;
+}
+
+/* A link inside a line of small text, with room for a finger around it. */
+.metaLink {
+  display: inline-block;
+  margin-block: -12px;
+  padding-block: 12px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.metaLink:hover {
+  text-decoration: underline;
+}
+
+.tabs {
+  margin-top: 28px;
+}
+
+/* ---- Text ---- */
+.text {
+  min-width: 0;
+  margin-top: 28px;
+  animation: fade 0.18s ease-out;
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.prose {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  gap: 20px;
+  font: 400 19px/1.7 var(--font-serif);
+  color: var(--ink);
+  overflow-wrap: break-word;
+}
+
+.prose h2 {
+  margin-top: 16px;
+  font: 500 30px/1.15 var(--font-serif);
+}
+
+.prose blockquote {
+  margin: 12px 0;
+  padding-left: 40px;
+  font: italic 400 22px/1.4 var(--font-serif);
+}
+
+.prose ul {
+  display: flex;
+  flex-direction: column;
   gap: 8px;
-  flex-wrap: wrap;
+  padding-left: 1.2em;
 }
 
-/* The medium accent arrives as the --medium-accent custom property, set
-   inline by ArticleHero. */
-.mediumLabel {
-  font-size: 10px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  font-weight: 600;
-  color: var(--medium-accent, var(--accent));
+.prose hr {
+  width: 100%;
+  margin: 12px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
 }
 
-/* The genre meta line is a 4a detail — 4b's band carries the medium alone. */
-.metaDot,
-.genreMeta {
-  display: none;
-  font-size: 11px;
-}
-
-.title {
-  margin: 0;
-  font-family: var(--font-serif), sans-serif;
-  font-weight: 400;
-  font-size: 26px;
-  line-height: 1.1;
-  letter-spacing: -0.015em;
-  color: var(--ink);
-}
-
-.heroFoot {
-  padding: 18px 0 16px;
-  border-bottom: 1px solid var(--border);
-}
-
-.hook {
-  margin: 0 0 14px;
-  font-family: var(--font-serif), sans-serif;
-  font-style: italic;
-  font-size: 16px;
-  line-height: 1.4;
-  color: var(--muted);
-}
-
-.byline {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-}
-
-.avatar {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: var(--portrait-grad);
-  color: var(--bg);
-  font-family: var(--font-serif), sans-serif;
-  font-size: 12px;
-  letter-spacing: 0.04em;
-  /* Optically centre the capital glyph. The serif font's asymmetric leading
-     makes flex centre the line box, not the letter, so it rides high. Trimming
-     the line box to the cap-height/baseline edges lets flex centre the actual
-     letter block — metric-based, so it holds for any initial. The 2px top
-     padding is the residual optical bias (border-box keeps the circle 38px). */
-  text-box: trim-both cap alphabetic;
-  padding-top: 2px;
-}
-
-.bylineText {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.bylineAuthor {
-  font-size: 13px;
-  color: var(--body);
-}
-
-.bylineDate {
-  font-size: 11px;
-  color: var(--faint);
-}
-
-/* ---- Reading column (AT-3) ---- */
-.body {
-  min-width: 0;
-}
-
-.lead {
-  margin: 0 0 16px;
-  font-family: var(--font-serif), sans-serif;
-  font-size: 17px;
-  line-height: 1.7;
-  color: var(--ink);
-}
-
-.dropCap {
-  float: left;
-  margin: 6px 10px 0 0;
-  font-family: var(--font-serif), sans-serif;
-  font-size: 48px;
-  line-height: 0.8;
+.prose a {
   color: var(--accent);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
 }
 
-.paragraph {
-  margin: 0 0 15px;
-  font-size: 13px;
-  line-height: 1.75;
-  color: var(--body);
-}
-
-.pullQuote {
-  margin: 22px 0;
-  padding-left: 16px;
-  border-left: 3px solid var(--gold);
-  font-family: var(--font-serif), sans-serif;
+.prose .who {
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
   font-style: italic;
-  font-size: 17px;
-  line-height: 1.4;
-  color: var(--ink);
+  color: var(--soft);
 }
 
-.divider {
-  border: none;
-  border-top: 1px solid var(--border);
-  margin: 26px 0;
-}
-
-/* ---- À rapprocher de (AT-3) ---- */
-.related {
+/* ---- After the text ---- */
+.after {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-}
-
-.relatedEyebrow {
-  margin: 0;
-  font-size: 10px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--faint);
-}
-
-.relatedGrid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 12px;
-}
-
-.relatedCard {
-  display: flex;
-  align-items: flex-start;
-  gap: 13px;
-  padding: 13px;
-  border: 1px solid var(--border-2);
-  border-radius: var(--radius-card);
-  background: var(--surface);
-  text-decoration: none;
-  transition:
-    border-color 0.15s ease,
-    transform 0.15s ease;
-}
-
-.relatedCard:hover {
-  border-color: var(--accent);
-  transform: translateY(-2px);
-  text-decoration: none;
-}
-
-.relatedThumb {
-  flex: none;
-  width: 42px;
-  aspect-ratio: 2 / 3;
-  border-radius: 6px;
-}
-
-.relatedBody {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.relatedMedium {
-  font-size: 9px;
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
-  font-weight: 600;
-}
-
-.relatedTitle {
-  font-family: var(--font-serif), sans-serif;
-  font-size: 16px;
-  line-height: 1.2;
-  color: var(--ink);
-}
-
-.relatedNote {
-  font-size: 11px;
-  line-height: 1.45;
-  color: var(--muted-2);
-}
-
-/* ---- Pour ceux qui… (AT-3) ---- */
-.verdict {
-  padding: 16px 18px;
-  border: 1px solid var(--border-2);
-  border-radius: var(--radius-card);
-  background: var(--surface);
-}
-
-.verdictEyebrow {
-  margin: 0 0 8px;
-  font-size: 10px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  font-weight: 600;
-  color: var(--accent);
-}
-
-.verdictText {
-  margin: 0;
-  font-family: var(--font-serif), sans-serif;
-  font-style: italic;
-  font-size: 16px;
-  line-height: 1.4;
-  color: var(--ink);
-}
-
-/* ---- Social bar (AT-4) ---- */
-.social {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 16px 0;
-  border-top: 1px solid var(--border);
-  border-bottom: 1px solid var(--border);
-}
-
-.likePill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 9px 16px;
-  border: none;
-  border-radius: var(--radius-pill);
-  background: var(--ink);
-  color: var(--bg);
-  font-family: inherit;
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.likePill:hover {
-  background: var(--accent);
-}
-
-/* "J'aime ·" is a 4a detail — 4b's compact row shows "♡ n" alone. */
-.likeWord {
-  display: none;
-}
-
-.socialSpacer {
-  flex: 1;
-}
-
-.sharePill {
-  padding: 9px 16px;
-  border: 1px solid var(--border-pill);
-  border-radius: var(--radius-pill);
-  background: transparent;
-  color: var(--body);
-  font-family: inherit;
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.sharePill:hover {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-/* ---- Prev / next (AT-4) — desktop only per design 4b ---- */
-.prevNext {
-  display: none;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-}
-
-.prevCard,
-.nextCard {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  padding: 16px 18px;
-  border: 1px solid var(--border-2);
-  border-radius: var(--radius-card);
-  text-decoration: none;
-  transition: border-color 0.15s ease;
-}
-
-.prevCard {
-  grid-column: 1;
-}
-
-.nextCard {
   grid-column: 2;
-  text-align: right;
+  gap: 64px;
+  margin-top: 64px;
 }
 
-.prevCard:hover,
-.nextCard:hover {
-  border-color: var(--accent);
-  text-decoration: none;
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
 }
 
-.prevNextLabel {
-  font-size: 10px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--faint);
+.next {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px;
 }
 
-.prevNextTitle {
-  font-family: var(--font-serif), sans-serif;
-  font-size: 17px;
-  line-height: 1.2;
+.nextCard {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+}
+
+.nextCard .nextCover {
+  font-size: 30px;
+}
+
+.nextCard .nextTitle {
+  margin: 2px 0 4px;
+  font: 500 22px/1.18 var(--font-serif);
   color: var(--ink);
 }
 
-/* ---- Comments (AT-5) ---- */
-.comments {
+.nextCard:hover .nextTitle {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+/* ---- Comments ---- */
+.thread {
   display: flex;
   flex-direction: column;
   gap: 20px;
 }
 
-.commentsHeading {
-  margin: 0;
-  font-family: var(--font-serif), sans-serif;
-  font-weight: 400;
-  font-size: 22px;
-  color: var(--ink);
-}
-
-/* Mobile (4b): the composer is the sticky bottom bar. */
-.composer {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 20;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 16px;
-  background: var(--bg);
-  border-top: 1px solid var(--border);
-}
-
-.composerField {
-  flex: 1;
-  min-width: 0;
-  height: 40px;
-  min-height: 40px;
-  padding: 10px 16px;
-  border: 1px solid var(--border-pill);
-  border-radius: var(--radius-pill);
-  background: var(--surface);
-  color: var(--ink);
-  font-family: var(--font-sans), sans-serif;
-  font-size: 13px;
-  resize: none;
-}
-
-.composerField::placeholder {
-  color: var(--faint);
-}
-
-.composerRow {
-  flex: none;
-  display: flex;
-  gap: 8px;
-}
-
-/* The name field belongs to the 4a composer card only. */
-.composerName {
-  display: none;
-  flex: 1;
-  min-width: 180px;
-  padding: 11px 16px;
-  border: 1px solid var(--border-pill);
-  border-radius: var(--radius-pill);
-  background: var(--surface);
-  color: var(--ink);
-  font-family: var(--font-sans), sans-serif;
-  font-size: 13px;
-}
-
-.composerName::placeholder {
-  color: var(--faint);
-}
-
-.composerButton {
-  padding: 10px 18px;
-  border: none;
-  border-radius: var(--radius-pill);
-  background: var(--gold);
-  color: var(--ink);
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.composerButton:hover {
-  background: var(--gold-hover);
-}
-
-.thread {
+.comment,
+.reply {
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 4px;
 }
 
-.comment {
-  display: flex;
-  gap: 12px;
+.comment + .comment {
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
 }
 
-.commentReply {
-  display: flex;
-  gap: 12px;
-  margin-top: 16px;
-  margin-left: 36px;
+.comment > button {
+  align-self: flex-start;
 }
 
-.commentAvatar {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: var(--gold);
-  color: var(--ink);
-  font-family: var(--font-serif), sans-serif;
-  font-size: 14px;
-  line-height: 1;
-  /* Optically centre the capital glyph. The serif font's asymmetric leading
-     makes flex centre the line box, not the letter, so it rides high. Trimming
-     the line box to the cap-height/baseline edges lets flex centre the actual
-     letter block — metric-based, so it holds for any initial. The 2px top
-     padding is the residual optical bias (border-box keeps the circle 38px). */
-  text-box: trim-both cap alphabetic;
-  padding-top: 2px;
-}
-
-.commentAvatarAuthor {
-  background: var(--ink);
-  color: var(--bg);
-}
-
-.commentAvatarAnon {
-  background: var(--border);
-  color: var(--muted-2);
-}
-
-.commentBody {
-  min-width: 0;
-  flex: 1;
-}
-
-.commentHead {
-  margin: 0 0 5px;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  flex-wrap: wrap;
+.reply {
+  margin: 14px 0 0 24px;
 }
 
 .commentName {
-  font-size: 13px;
   font-weight: 600;
   color: var(--ink);
 }
 
-.authorBadge {
-  padding: 2px 8px;
-  border-radius: var(--radius-pill);
-  background: var(--accent);
-  color: var(--bg);
-  font-size: 9px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.commentDate {
-  font-size: 11px;
-  color: var(--faint);
-}
-
-.commentText {
-  margin: 0 0 7px;
-  font-size: 13px;
-  line-height: 1.55;
-  color: var(--body);
-}
-
-.commentActions {
-  margin: 0;
-  display: flex;
-  gap: 16px;
-}
-
-.commentAction {
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--muted-2);
-  font-family: inherit;
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.commentAction:hover {
-  color: var(--accent);
-}
-
-/* The editor's inline reply form, opened by "Répondre" under a root comment. */
-.replyForm {
-  margin-top: 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.replyField {
-  min-height: 60px;
-  padding: 8px 12px;
-  border: 1px solid var(--border-pill);
-  border-radius: 12px;
-  background: var(--surface);
+.comment .commentText {
   color: var(--ink);
-  font-family: var(--font-sans), sans-serif;
-  font-size: 13px;
-  resize: vertical;
+  white-space: pre-line;
+  overflow-wrap: break-word;
 }
 
-.replyField::placeholder {
-  color: var(--faint);
-}
-
-.replyActions {
-  display: flex;
-  gap: 8px;
-}
-
-.replyButton {
-  padding: 7px 14px;
-  border: none;
-  border-radius: var(--radius-pill);
-  background: var(--gold);
-  color: var(--ink);
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.replyButton:hover {
-  background: var(--gold-hover);
-}
-
-.replyButton:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-
-.replyCancel {
-  padding: 7px 14px;
-  border: 1px solid var(--border-pill);
-  border-radius: var(--radius-pill);
-  background: none;
-  color: var(--muted-2);
-  font-family: inherit;
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.replyCancel:hover {
-  color: var(--accent);
-}
-
-.replyNotice {
-  margin: 0;
-  font-size: 12px;
-  color: var(--muted-2);
-}
-
-/* ---- Desktop (lg) — design 4a ---- */
-@media (min-width: 1024px) {
-  .column {
-    gap: 36px;
-    margin-top: 30px;
+/* On a phone the poster shrinks beside the title, and the actions move between
+   the text and what follows it. */
+@media (max-width: 860px) {
+  .article {
+    grid-template-columns: 104px minmax(0, 1fr);
+    gap: 0 18px;
+    align-items: end;
   }
 
-  .columnTabbed {
-    gap: 26px;
-    margin-top: 36px;
-  }
-
-  .breadcrumb {
-    display: flex;
-    margin-bottom: 22px;
-  }
-
-  /* The band stops being a band: its children become grid items of .heroMain,
-     so the cover sits beside the headline with the hook + byline underneath. */
-  .heroMain {
-    display: grid;
-    grid-template-columns: 250px minmax(0, 660px);
-    grid-template-areas:
-      "cover headline"
-      "cover foot";
-    /* The cover spans both rows and is taller than the headline; without a
-       pinned first row the leftover height is split between the two auto rows
-       and the foot drifts down the cover instead of sitting under the H1. */
-    grid-template-rows: auto 1fr;
-    align-items: start;
-    column-gap: 40px;
-  }
-
-  .band {
+  .side,
+  .head {
     display: contents;
   }
 
-  .backLink {
-    display: none;
-  }
-
-  .cover {
-    grid-area: cover;
-    width: 250px;
-    padding: 16px;
-    box-shadow: 0 22px 44px -16px rgba(36, 26, 18, 0.55);
+  .side > :first-child {
+    grid-row: 1;
   }
 
   .headline {
-    grid-area: headline;
+    grid-row: 1;
+    grid-column: 2;
   }
 
-  .heroFoot {
-    grid-area: foot;
-    padding: 0;
-    border-bottom: none;
+  .headline h1 {
+    font-size: 30px;
   }
 
-  .title {
-    font-size: 46px;
-    line-height: 1.04;
-    letter-spacing: -0.02em;
-  }
-
-  .metaDot,
-  .genreMeta {
-    display: inline;
-    color: var(--faint);
+  .hook,
+  .date,
+  .tabs,
+  .text,
+  .actions,
+  .likeError,
+  .after {
+    grid-column: 1 / -1;
   }
 
   .hook {
-    margin: 16px 0 20px;
-    font-size: 20px;
+    margin-top: 20px;
   }
 
-  .avatar {
-    width: 38px;
-    height: 38px;
-    font-size: 13px;
+  .date {
+    margin-top: 10px;
   }
 
-  .lead {
-    font-size: 17px;
+  .dot {
+    display: none;
   }
 
-  .dropCap {
-    margin: 8px 12px 0 0;
-    font-size: 62px;
-  }
-
-  .paragraph {
-    font-size: 14px;
-    line-height: 1.8;
-  }
-
-  .pullQuote {
-    margin: 26px 0;
-    padding-left: 22px;
-    font-size: 23px;
-  }
-
-  .relatedGrid {
-    grid-template-columns: 1fr 1fr;
-    gap: 14px;
-  }
-
-  .relatedThumb {
-    width: 52px;
-  }
-
-  .likeWord {
-    display: inline;
-  }
-
-  .prevNext {
-    display: grid;
-  }
-
-  /* The composer returns to an inline card. */
-  .composer {
-    position: static;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 10px;
-    padding: 18px;
-    border: 1px solid var(--border-2);
-    border-top: 1px solid var(--border-2);
-    border-radius: var(--radius-card);
-    background: var(--surface);
-  }
-
-  .composerField {
-    height: auto;
-    min-height: 84px;
-    padding: 12px 14px;
-    border-radius: var(--radius-nav);
-    background: var(--bg);
-    resize: vertical;
-  }
-
-  .composerRow {
-    flex: none;
-    flex-wrap: wrap;
-  }
-
-  .composerName {
+  .month {
     display: block;
-    background: var(--bg);
+    margin-block: -6px;
   }
 
-  .thread {
-    gap: 26px;
-    padding-bottom: 0;
+  .tabs {
+    margin-top: 12px;
   }
 
-  .commentAvatar {
-    width: 36px;
-    height: 36px;
-    font-size: 15px;
-    /* Optically centre the capital glyph. The serif font's asymmetric leading
-     makes flex centre the line box, not the letter, so it rides high. Trimming
-     the line box to the cap-height/baseline edges lets flex centre the actual
-     letter block — metric-based, so it holds for any initial. The 2px top
-     padding is the residual optical bias (border-box keeps the circle 38px). */
-  text-box: trim-both cap alphabetic;
-  padding-top: 2px;
+  .text {
+    margin-top: 22px;
   }
-}
 
-/* The composer's answer line: the acknowledgement that a comment went to
-   moderation, and the failure when it did not go at all. */
-.composerNotice {
-    grid-column: 1 / -1;
-    font-size: 12px;
-    line-height: 1.5;
-    color: var(--muted-2);
-    margin: 8px 0 0;
+  .prose {
+    font-size: 18px;
+  }
+
+  .prose blockquote {
+    padding-left: 24px;
+  }
+
+  .actions,
+  .likeError {
+    order: 5;
+  }
+
+  .actions {
+    justify-content: space-between;
+    margin-top: 24px;
+    border-block: 1px solid var(--line);
+  }
+
+  .after {
+    order: 6;
+    gap: 48px;
+    margin-top: 48px;
+  }
+
+  .next {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
 }

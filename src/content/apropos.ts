@@ -10,30 +10,35 @@
 export interface YearStat {
   /** Row label, e.g. 'Films & séries'. */
   label: string;
-  /** The number shown in serif --accent, e.g. 63. */
+  /** The number, e.g. 63. A row at zero is not shown. */
   value: number;
 }
 
+/**
+ * The whole row. The public page shows the title, the intro, the bio, the quote,
+ * the portrait and the stats; `eyebrow`, `bioEmphasis` and `follow` belong to an
+ * earlier layout and are only carried through a save.
+ */
 export interface AProposContent {
-  /** Uppercase --accent eyebrow: 'À propos'. */
+  /** 'À propos'. Not shown. */
   eyebrow: string;
-  /** H1, split so the name can be italic --accent. */
+  /** The H1, in two halves. */
   greeting: string;
   name: string;
-  /** Serif --muted standfirst under the H1. */
+  /** The standfirst under the H1. */
   intro: string;
   /** R2 key of the portrait, or '' while none has been uploaded. */
   portraitImage: string;
   /** Bio paragraphs, in order. */
   bio: string[];
-  /** Substrings inside `bio` rendered semi-bold. */
+  /** Substrings of `bio`. Not shown. */
   bioEmphasis: string[];
-  /** The gold-rule pull-quote (guillemets included). */
+  /** The pull quote (guillemets included). */
   quote: string;
-  /** 'Cette année' panel heading. */
+  /** 'Cette année', over the stats. */
   statsTitle: string;
   stats: YearStat[];
-  /** Dark follow CTA card. */
+  /** The former follow card. Not shown. */
   follow: { title: string; copy: string; cta: string; to: string };
 }
 
@@ -158,9 +163,7 @@ export function aproposPayload(
  *
  * The greeting is preserved whenever the editor left it alone, which is the
  * common case — the two are one field on screen precisely because only the name
- * ever changes. Otherwise the last word becomes the name: it is what the H1
- * italicises, and a wrong guess is visible and fixable, where dropping the split
- * would silently lose the styling.
+ * ever changes. Otherwise the last word becomes the name.
  */
 function splitTitle(content: AProposContent, title: string): { greeting: string; name: string } {
   const trimmed = title.trim();

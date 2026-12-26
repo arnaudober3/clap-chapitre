@@ -1,66 +1,139 @@
-import { describe, it, expect } from 'vitest';
+import { beforeEach, describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import Layout from '../components/layout/Layout';
-import styles from '../components/layout/Layout.module.css';
+import { MissingPage } from '../components/ui';
+import { ThemeProvider } from '../theme/ThemeContext';
+import { AuthProvider } from '../auth/AuthContext';
+import { aMeSuivre, SEED } from './fixtures';
+import { useTestDb } from './api-server';
 
 function renderLayout(initialPath = '/') {
   return render(
-    <MemoryRouter initialEntries={[initialPath]}>
-      <Routes>
-        <Route element={<Layout />}>
-          <Route path="*" element={<div>page body</div>} />
-        </Route>
-      </Routes>
-    </MemoryRouter>,
+    <ThemeProvider>
+      <AuthProvider>
+        <MemoryRouter initialEntries={[initialPath]}>
+          <Routes>
+            <Route element={<Layout />}>
+              <Route path="/perdu" element={<MissingPage />} />
+              <Route path="*" element={<div>page body</div>} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </AuthProvider>
+    </ThemeProvider>,
   );
 }
 
-const NAV_LABELS = [
-  'Films',
-  'Séries',
-  'Livres',
-  'Docs',
-  'Coups de cœur',
-  'À propos',
-  'Me suivre',
-];
+const menu = () => within(screen.getByRole('navigation', { name: 'Menu' }));
 
-describe('SC-4 Layout', () => {
-  it('renders the brand and all seven nav labels', () => {
+beforeEach(() => {
+  useTestDb(SEED);
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe('SC-4 header', () => {
+  it('holds the brand, which leads home, and one menu', () => {
     renderLayout();
-    // Brand appears (rail + drawer + topbar wordmark); at least one present.
-    expect(screen.getAllByText('et').length).toBeGreaterThan(0);
-    for (const label of NAV_LABELS) {
-      // Rail + drawer each render the nav, so every label appears >= 1 time.
-      expect(screen.getAllByRole('link', { name: label }).length).toBeGreaterThan(0);
-    }
+    expect(screen.getByRole('link', { name: 'Clap et chapitre, accueil' })).toHaveAttribute(
+      'href',
+      '/',
+    );
+    expect(menu().getAllByRole('link').map((link) => link.textContent)).toEqual([
+      'Films',
+      'Séries',
+      'Livres',
+      'Docs',
+      'Coups de cœur',
+      'À propos',
+    ]);
+    // Nothing is hidden behind a button on a phone any more.
+    expect(screen.queryByRole('button', { name: /menu/i })).toBeNull();
   });
 
-  it('marks the NavLink matching the current route with aria-current="page"', () => {
+  it('marks the entry of the current route, and that one only', () => {
     renderLayout('/livres');
-    const active = screen.getAllByRole('link', { name: 'Livres' });
-    expect(active.some((el) => el.getAttribute('aria-current') === 'page')).toBe(true);
-    const inactive = screen.getAllByRole('link', { name: 'Films' });
-    expect(inactive.every((el) => el.getAttribute('aria-current') !== 'page')).toBe(true);
+    const current = menu()
+      .getAllByRole('link')
+      .filter((link) => link.getAttribute('aria-current') === 'page');
+    expect(current.map((link) => link.textContent)).toEqual(['Livres']);
   });
 
-  it('opens the drawer on ☰ and closes it via the close control', async () => {
+  it('switches between light and dark from one button', async () => {
     const user = userEvent.setup();
-    const { container } = renderLayout();
-    const drawerRoot = container.querySelector(`.${styles.drawerRoot}`) as HTMLElement;
-    expect(drawerRoot).toBeTruthy();
-    // Hidden by default.
-    expect(drawerRoot.className).not.toContain(styles.drawerOpen);
+    renderLayout();
+    await user.click(screen.getByRole('button', { name: 'Passer au thème sombre' }));
+    expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
+    await user.click(screen.getByRole('button', { name: 'Passer au thème clair' }));
+    expect(document.documentElement).not.toHaveAttribute('data-theme', 'dark');
+  });
+});
 
-    await user.click(screen.getByRole('button', { name: 'Ouvrir le menu' }));
-    expect(drawerRoot.className).toContain(styles.drawerOpen);
+describe('SC-4 footer', () => {
+  it('lists the networks of "Me suivre", each in a new tab', async () => {
+    renderLayout();
+    const networks = within(await screen.findByRole('navigation', { name: 'Réseaux' }));
+    const links = networks.getAllByRole('link');
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(
+      aMeSuivre().socials.map((social) => social.url),
+    );
+    for (const link of links) expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+  });
 
-    const dialog = within(drawerRoot).getByRole('dialog');
-    expect(within(dialog).getByRole('button', { name: 'Fermer le menu' })).toBeInTheDocument();
+  it('subscribes for real, once the address holds up', async () => {
+    const user = userEvent.setup();
+    const db = await useTestDb(SEED);
+    renderLayout();
+    const field = screen.getByLabelText('Votre e-mail');
 
-    await user.click(screen.getByRole('button', { name: 'Fermer le menu' }));
-    expect(drawerRoot.className).not.toContain(styles.drawerOpen);
+    await user.type(field, 'sacha');
+    await user.click(screen.getByRole('button', { name: 'S’abonner' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Il manque quelque chose');
+    expect(field).toHaveAttribute('aria-invalid', 'true');
+
+    await user.type(field, '@exemple.fr');
+    expect(screen.queryByRole('alert')).toBeNull();
+    // Past the three seconds under which the server takes a form for a script's.
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 5000);
+    await user.click(screen.getByRole('button', { name: 'S’abonner' }));
+    expect(await screen.findByText('C’est noté, à bientôt par e-mail.')).toBeInTheDocument();
+
+    const row = await db
+      .prepare('SELECT email FROM newsletter_subscribers')
+      .first<{ email: string }>();
+    expect(row?.email).toBe('sacha@exemple.fr');
+  });
+
+  it('still subscribes from a tab left open for days', async () => {
+    const user = userEvent.setup();
+    const db = await useTestDb(SEED);
+    renderLayout();
+    await user.type(screen.getByLabelText('Votre e-mail'), 'sacha@exemple.fr');
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 3 * 24 * 60 * 60 * 1000);
+    await user.click(screen.getByRole('button', { name: 'S’abonner' }));
+    await screen.findByText('C’est noté, à bientôt par e-mail.');
+    const row = await db
+      .prepare('SELECT count(*) AS total FROM newsletter_subscribers')
+      .first<{ total: number }>();
+    expect(row?.total).toBe(1);
+  });
+
+  it('says so when the subscription did not go through, and keeps the address', async () => {
+    const user = userEvent.setup();
+    renderLayout();
+    await user.type(screen.getByLabelText('Votre e-mail'), 'sacha@exemple.fr');
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('offline'));
+    await user.click(screen.getByRole('button', { name: 'S’abonner' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('L’inscription n’est pas passée.');
+    expect(screen.getByLabelText('Votre e-mail')).toHaveValue('sacha@exemple.fr');
+  });
+
+  it('offers no subscription on a page with nothing to follow', () => {
+    renderLayout('/perdu');
+    expect(screen.queryByTestId('follow-form')).toBeNull();
   });
 });

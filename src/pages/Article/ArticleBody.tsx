@@ -100,114 +100,38 @@ function blocksOf(article: Article): Block[] {
 }
 
 /**
- * The reading column: the essay itself. The first text block is serif with an
- * `--accent` drop cap on its initial letter, the rest are sans `--body`, and
- * the pull quote (when present) sits mid-body behind a gold rule.
- *
- * A missing `body` falls back to the `excerpt` as the single lead block, so
- * the column is never empty; a missing `pullQuote` renders no blockquote at all.
+ * The critique: its paragraphs, its pull quote mid-body, and the "Pour ceux
+ * qui…" line that closes it. A missing `body` falls back to the `excerpt`; the
+ * two others leave no trace when they were not written.
  */
 export default function ArticleBody({ article }: { article: Article }) {
   const blocks = blocksOf(article);
-
-  // Find the first text block to apply drop cap styling.
-  let firstTextIndex = -1;
-  for (let i = 0; i < blocks.length; i++) {
-    if (blocks[i].type === 'text') {
-      firstTextIndex = i;
-      break;
-    }
-  }
-
   // Mid-body: after the 3rd block when long enough, else at the end.
   const quoteAfter = Math.min(3, blocks.length);
 
   return (
-    <div className={styles.body} data-testid="article-body" data-anim="stagger">
-      {blocks.map((block, index) => {
-        let element: JSX.Element;
-
-        if (block.type === 'hr') {
-          element = <hr key={`hr-${index}`} className={styles.divider} />;
-        } else if (block.type === 'quote') {
-          const segments = tokenize(block.content);
-          element = (
-            <blockquote
-              key={`q-${index}`}
-              className={styles.pullQuote}
-              data-testid="article-inline-quote"
-            >
-              {renderSegments(segments)}
+    <div className={styles.prose} data-testid="article-body">
+      {blocks.map((block, index) => (
+        <Fragment key={index}>
+          {block.type === 'hr' && <hr />}
+          {block.type === 'quote' && (
+            <blockquote data-testid="article-inline-quote">
+              {renderSegments(tokenize(block.content))}
             </blockquote>
-          );
-        } else {
-          const segments = tokenize(block.content);
-          const isLead = index === firstTextIndex;
-
-          if (isLead) {
-            const firstSegment = segments[0];
-            const firstChar = firstSegment.text.charAt(0);
-            const firstSegmentRest = firstSegment.text.slice(1);
-
-            // Render the rest of the first segment with formatting, then other segments
-            const restOfFirst: Segment = { ...firstSegment, text: firstSegmentRest };
-            const restSegments = [restOfFirst, ...segments.slice(1)];
-
-            element = (
-              <p
-                key={`p-${index}`}
-                className={styles.lead}
-                data-testid="article-paragraph"
-              >
-                <span className={styles.dropCap} data-testid="drop-cap">
-                  {firstChar}
-                </span>
-                {renderSegments(restSegments)}
-              </p>
-            );
-          } else {
-            element = (
-              <p
-                key={`p-${index}`}
-                className={styles.paragraph}
-                data-testid="article-paragraph"
-              >
-                {renderSegments(segments)}
-              </p>
-            );
-          }
-        }
-
-        if (article.pullQuote && index + 1 === quoteAfter) {
-          return (
-            <Fragment key={`${block.type}-${index}-q`}>
-              {element}
-              <blockquote
-                className={styles.pullQuote}
-                data-testid="article-pull-quote"
-              >
-                {article.pullQuote}
-              </blockquote>
-            </Fragment>
-          );
-        }
-
-        return element;
-      })}
+          )}
+          {block.type === 'text' && (
+            <p data-testid="article-paragraph">{renderSegments(tokenize(block.content))}</p>
+          )}
+          {article.pullQuote && index + 1 === quoteAfter && (
+            <blockquote data-testid="article-pull-quote">{article.pullQuote}</blockquote>
+          )}
+        </Fragment>
+      ))}
+      {article.forThoseWho && (
+        <p className={styles.who} data-testid="article-for-those-who">
+          {article.forThoseWho}
+        </p>
+      )}
     </div>
-  );
-}
-
-/**
- * The "Pour ceux qui…" verdict panel. Renders nothing when the avis carries no
- * `forThoseWho` line.
- */
-export function ForThoseWho({ article }: { article: Article }) {
-  if (!article.forThoseWho) return null;
-  return (
-    <aside className={styles.verdict} data-testid="article-for-those-who">
-      <p className={styles.verdictEyebrow}>Pour ceux qui…</p>
-      <p className={styles.verdictText}>{article.forThoseWho}</p>
-    </aside>
   );
 }

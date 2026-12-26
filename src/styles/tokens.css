@@ -44,22 +44,21 @@
   --border-2: #ece1cf;      /* card borders */
   --border-pill: #e0d4c0;   /* pill/chip borders */
 
+  /* Public site */
+  --soft: #6f5a46;          /* secondary text: facts, dates, standfirsts */
+  --line: #e3d7c3;          /* hairlines and panel borders */
+  --edge: #94816a;          /* borders of fields and outlined buttons (3:1 on --bg) */
+  --bone: #ebe0cd;          /* a poster not painted yet, skeletons */
+
   /* Medium (category) accents */
   --medium-livre: #6a7a45;
   --medium-serie: #4f6f7c;
   --medium-docs: #8a5a7a;
   --medium-film: #b0502f;
 
-  /* Social swatches (Me suivre, design 3c) */
-  --social-threads: #221a14;
-  --social-letterboxd: #2b6a4a;
-  --social-babelio: #9a3b2a;
-  --social-linkedin: #1f5079;
-
   /* Chip tints — admin "Me suivre" editor (design 6g/7f). Pastel plate + accent
      mark, one pair per network. These sit on a light card, so all of them get
-     overridden in dark — where --social-* only flips the one hue that drowns in
-     the night background (Threads). The light marks coincide with the --medium-*
+     overridden in dark. The light marks coincide with the --medium-*
      accents: same Salon accent family, different axis — kept separate so the two
      can drift. */
   --chip-threads-bg: #f6e4dc;
@@ -157,18 +156,17 @@
   --border-2: #423930;      /* card borders */
   --border-pill: #4a4034;   /* pill/chip borders */
 
+  /* Public site */
+  --soft: #b8a48c;
+  --line: #3f352b;
+  --edge: #857460;
+  --bone: #332a21;
+
   /* Medium (category) accents — brightened for dark */
   --medium-livre: #92a86a;
   --medium-serie: #6fa0b0;
   --medium-docs: #b884a6;
   --medium-film: #e0714a;
-
-  /* Social swatches — only Threads changes sides. Its near-black plate (#221a14)
-     sat a hair away from --bg, and the glyph, painted in var(--bg), vanished
-     with it. In dark it inverts to cream, like the brand itself does and like
-     the component's --ink fallback. The other three are saturated mid-tones:
-     they hold on the night background, so they stay put. */
-  --social-threads: #f2e8d8;
 
   /* Chip tints — plates desaturated down to --surface-inset's range, marks
      brightened like the medium accents above. */
@@ -191,4 +189,21 @@
      it stays distinct from the page on a dark background. */
   --dark-grad: linear-gradient(120deg, #2c2318, #3a2c1e);
   --scrim: rgba(0, 0, 0, 0.6); /* mobile drawer scrim */
+}
+
+/*
+ * The public site alone (`data-shell` is set by <Layout>). Its monogram keeps
+ * its colours at night, and its night accents are a notch brighter than the
+ * back-office's, which stays on the values above.
+ */
+[data-shell='site'] {
+  --mark: #b0502f;
+  --on-mark: #fdf8f0;
+}
+
+:root[data-theme='dark'] [data-shell='site'] {
+  --accent: #e8815c;
+  --gold: #d8a24a;
+  --gold-hover: #e6b45f;
+  --danger: #e08a74;
 }

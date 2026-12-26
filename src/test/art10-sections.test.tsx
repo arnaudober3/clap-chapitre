@@ -52,9 +52,9 @@ describe('ART-10 section tabs', () => {
     expect(screen.queryByText(/^Et si le dernier été/)).toBeNull();
     expect(screen.queryByTestId('article-body')).toBeNull();
     expect(screen.queryByTestId('article-for-those-who')).toBeNull();
-    expect(screen.getByText('Publié le 22 juillet 2026 · 1 min de lecture')).toBeInTheDocument();
+    expect(screen.getByText(/^22 juillet 2026 · 1 min de lecture/)).toBeInTheDocument();
     // Below the tabs, nothing moves.
-    expect(screen.getByTestId('article-social')).toBeInTheDocument();
+    expect(screen.getByTestId('article-actions')).toBeInTheDocument();
   });
 
   it('opens on the tab an e-mail links to, and ignores one that is not online', async () => {

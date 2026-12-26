@@ -1,15 +1,10 @@
 /**
- * Which medium the rail should look selected on, when the URL alone cannot say.
+ * Which medium the menu should look selected on, when the URL alone cannot say.
  *
- * On `/article/:id` no feed route matches, so the rail would lose its selection.
- * The header used to work it out by resolving the avis itself — fine while the
- * data was a synchronous import, unthinkable now: the header is mounted on every
- * page of the site, and giving it a fetch would put a request behind every
- * navigation just to underline a word.
- *
- * So the page that already has the avis says what it is, and the header listens.
- * The selection lights up when the data lands, which is also when the article
- * itself appears — there is nothing to highlight before that.
+ * On `/article/:id` no menu entry matches. The page that has the avis says which
+ * medium it is, and the header listens — rather than fetching: it is mounted on
+ * every page of the site, and a request behind every navigation is a lot to pay
+ * for underlining a word.
  */
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Medium } from '../../../shared/content';
@@ -37,7 +32,7 @@ export function useActiveMedium(): Medium | undefined {
 
 /**
  * Publish the medium of whatever the page is showing, and clear it on the way
- * out — otherwise leaving an avis for a standalone page would leave the rail
+ * out — otherwise leaving an avis for a standalone page would leave the menu
  * pointing at the medium of the avis before it.
  */
 export function useSetActiveMedium(medium: Medium | undefined): void {

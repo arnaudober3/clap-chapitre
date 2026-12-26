@@ -29,6 +29,17 @@ body {
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  /* Newsreader is loaded with its optical sizes for the public site, which gives
+     them back to the browser; the back-office keeps the text cut at every size. */
+  font-variation-settings: 'opsz' 16;
+}
+
+/* The browser's own rule for form controls resets it. */
+input,
+textarea,
+select,
+button {
+  font-variation-settings: inherit;
 }
 
 h1,

@@ -1,13 +1,51 @@
 .tabs {
   display: flex;
-  gap: 26px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-2);
+}
+
+/* The article page's: the underline slides in under the word. */
+.reading {
+  gap: 28px;
+  border-bottom-color: var(--line);
+}
+
+.reading .tab {
+  position: relative;
+  min-height: 48px;
+  color: var(--soft);
+  transition: color 0.15s;
+}
+
+.reading .tab::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: -2px;
+  left: 0;
+  height: 2px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.28s var(--ease-enter);
+}
+
+.reading .active {
+  border-bottom-color: transparent;
+  font-weight: 400;
+}
+
+.reading .active::after {
+  transform: none;
+}
+
+.reading .tab:hover,
+.reading .active {
+  color: var(--ink);
 }
 
 /* The editor's: each tab carries its state, so they need more air. */
 .withState {
   gap: 30px;
-  border-bottom-color: var(--border-2);
   overflow-x: auto;
   /* Room for the active underline, which overlaps the list's own border. */
   padding-bottom: 1px;

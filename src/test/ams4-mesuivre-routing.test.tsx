@@ -23,8 +23,8 @@ describe('AMS-4 admin Me suivre routing', () => {
     renderAt('/admin/me-suivre');
     expect(await screen.findByTestId('admin-mesuivre-page')).toBeInTheDocument();
     expect(screen.queryByTestId('admin-not-found-page')).toBeNull();
-    // The public Me suivre page must not be the one that answered.
-    expect(screen.queryByTestId('me-suivre-page')).toBeNull();
+    // The public redirect of that name must not be the one that answered.
+    expect(screen.queryByTestId('a-propos-page')).toBeNull();
   });
 
   it('marks the rail entry as the current section', async () => {
@@ -37,7 +37,8 @@ describe('AMS-4 admin Me suivre routing', () => {
 
   it('leaves the public page and the neighbouring editor untouched', async () => {
     const { unmount } = renderAt('/me-suivre');
-    expect(await screen.findByTestId('me-suivre-page')).toBeInTheDocument();
+    // The page is gone; its address leads to "À propos".
+    expect(await screen.findByTestId('a-propos-page')).toBeInTheDocument();
     expect(screen.queryByTestId('admin-mesuivre-page')).toBeNull();
     unmount();
 
