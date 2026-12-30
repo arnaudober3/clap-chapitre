@@ -38,6 +38,59 @@ export interface EmailEdition {
   cta: string;
 }
 
+/** Each month's background, and the bottom edge of the sheets laid on it. */
+const MONTH_COLORS: ReadonlyArray<{ background: string; edge: string }> = [
+  { background: '#e4eaec', edge: '#d4d5d4' },
+  { background: '#ebe6ec', edge: '#dad2d4' },
+  { background: '#e6ece8', edge: '#d6d7d0' },
+  { background: '#ebeede', edge: '#dad9c7' },
+  { background: '#e4edda', edge: '#d4d8c4' },
+  { background: '#edf0d3', edge: '#dcdabe' },
+  { background: '#f7eed4', edge: '#e5d9bf' },
+  { background: '#f7e7cf', edge: '#e5d3ba' },
+  { background: '#f3e6c9', edge: '#e1d2b5' },
+  { background: '#f4dfcd', edge: '#e2ccb9' },
+  { background: '#ebe1d8', edge: '#dacdc2' },
+  { background: '#e2e7e4', edge: '#d3d3cd' },
+];
+
+/** What a month's e-mail wears. The images are files of `public/courrier/`. */
+export interface MonthDesign {
+  background: string;
+  edge: string;
+  paysage: string;
+  rabat: string;
+  timbre: string;
+}
+
+/** Whether Easter Sunday falls in March — the Gregorian computus. */
+function easterInMarch(year: number): boolean {
+  const a = year % 19;
+  const b = Math.floor(year / 100);
+  const c = year % 100;
+  const d = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30;
+  const e = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - d - (c % 4)) % 7;
+  const f = Math.floor((a + 11 * d + 22 * e) / 451);
+  return Math.floor((d + e - 7 * f + 114) / 31) === 3;
+}
+
+/**
+ * The design of the month an edition covers. The Easter eggs of `timbre-04` go to
+ * March when Easter does, and April then takes the spare stamp. `src/newsletter.ts`
+ * has the same rule.
+ */
+export function monthDesign(year: number, month: number): MonthDesign {
+  const number = String(month).padStart(2, '0');
+  let stamp = number;
+  if ((month === 3 || month === 4) && easterInMarch(year)) stamp = month === 3 ? '04' : 'livre';
+  return {
+    ...MONTH_COLORS[month - 1],
+    paysage: `paysage-${number}.png`,
+    rabat: `rabat-${number}.png`,
+    timbre: `timbre-${stamp}.png`,
+  };
+}
+
 type Row = Record<string, unknown>;
 
 function text(value: unknown): string {
