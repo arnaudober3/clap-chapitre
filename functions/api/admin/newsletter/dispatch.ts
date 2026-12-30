@@ -14,7 +14,8 @@
 import { requireDb, requireCronSecret, requireNewsletterFrom, requireResendKey, requireUnsubSecret } from '../../../_lib/env';
 import { sendBatch } from '../../../_lib/email';
 import { dbUnavailable, json, misconfigured, postOnly, unauthorized } from '../../../_lib/http';
-import { buildEdition, renderEmailHtml, unsubscribeToken } from '../../../_lib/newsletter-email';
+import { loadEdition } from '../../../_lib/newsletter-edition';
+import { renderEmailHtml, unsubscribeToken } from '../../../_lib/newsletter-email';
 import { timingSafeEqualHex } from '../../../_lib/crypto';
 import { now } from '../../../_lib/write';
 import type { D1Database, Handler } from '../../../types';
@@ -71,18 +72,7 @@ export const onRequestPost: Handler = async ({ request, env }) => {
         continue;
       }
 
-      const avis = await db
-        .prepare(
-          `SELECT a.id, a.medium, a.title, a.hook, a.excerpt, a.cover
-             FROM bilan_avis ba
-             JOIN published_articles a ON a.id = ba.article_id
-            WHERE ba.bilan_id = ?
-            ORDER BY ba.position`,
-        )
-        .bind(row.bilan_id)
-        .all();
-
-      const edition = buildEdition(bilan, avis.results, siteOrigin, row.subject);
+      const edition = await loadEdition(db, bilan, siteOrigin, row.subject);
       const bilanUrl = `${siteOrigin}/coups-de-coeur?mois=${row.bilan_id}`;
 
       const subscribers = await db
