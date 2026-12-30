@@ -63,8 +63,8 @@ export function isMediaKey(value: string): boolean {
  * Called after every write that replaces or removes a `cover`, with the key that
  * was there before. The check matters because keys are content-addressed: two
  * avis that were given the same file share one object, so "this row stopped
- * using it" is not the same as "nobody uses it". Both tables are consulted —
- * an image can perfectly well be a cover and the portrait.
+ * using it" is not the same as "nobody uses it". Every table holding a key is
+ * consulted — an image can perfectly well be a cover, a brève's and the portrait.
  *
  * Best-effort by design. A failed delete leaves an unreferenced object in the
  * bucket, which costs a fraction of a cent; failing the editor's save over it
@@ -79,13 +79,12 @@ export async function forget(
   if (!key || key === replacement || !isMediaKey(key)) return;
 
   try {
-    const [articles, portrait] = await db.batch<{ used: number }>([
+    const counts = await db.batch<{ used: number }>([
       db.prepare('SELECT count(*) AS used FROM articles WHERE cover = ?').bind(key),
       db.prepare('SELECT count(*) AS used FROM page_apropos WHERE portrait_image = ?').bind(key),
+      db.prepare('SELECT count(*) AS used FROM bilan_breves WHERE cover = ?').bind(key),
     ]);
-    const used =
-      (articles?.results[0]?.used ?? 0) + (portrait?.results[0]?.used ?? 0);
-    if (used === 0) await bucket.delete(key);
+    if (counts.every(({ results }) => (results[0]?.used ?? 0) === 0)) await bucket.delete(key);
   } catch {
     // See above: an orphan is cheaper than a failed save.
   }

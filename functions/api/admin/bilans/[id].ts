@@ -1,5 +1,5 @@
 /**
- * GET    /api/admin/bilans/:id   → 200 { bilan, mail } | 404
+ * GET    /api/admin/bilans/:id   → 200 { bilan, mail, breves } | 404
  * GET    /api/admin/bilans/next  → 200 { next: { id, year, month } | null }
  * PUT    /api/admin/bilans/:id   → 200 { id, publishedAt, cancelled } | 404
  * DELETE /api/admin/bilans/:id   → 204           | 404
@@ -18,7 +18,9 @@ import { requireAdminDb } from '../../../_lib/admin';
 import { nextBilanMonth } from '../../../_lib/bilan-month';
 import { cancelBooking, mailOf, mailRows } from '../../../_lib/bilan-mail';
 import { mediaOf, selection, updateBilan } from '../../../_lib/bilan-write';
+import { breveRows, rowToBreve } from '../../../_lib/breves';
 import { BodyError, MalformedBody, readJson } from '../../../_lib/body';
+import { requireBucket } from '../../../_lib/env';
 import {
   badRequest,
   dbUnavailable,
@@ -29,6 +31,7 @@ import {
   unprocessable,
 } from '../../../_lib/http';
 import { readBilanInput } from '../../../_lib/inputs';
+import { forget } from '../../../_lib/media';
 import { groupCounts, rowToBilan, rowToPublishedArticle, type Row } from '../../../_lib/rows';
 import { changes, now, publication } from '../../../_lib/write';
 import { ARTICLE_COLUMNS_FULL } from '../../../_lib/articles';
@@ -51,7 +54,7 @@ export const onRequestGet: Handler = async ({ request, env, params }) => {
     const bilan = await db.prepare('SELECT * FROM bilans WHERE id = ?').bind(id).first();
     if (!bilan) return notFound();
 
-    const [avis, counts, mail] = await db.batch([
+    const [avis, counts, mail, breves] = await db.batch([
       db
         .prepare(
           `SELECT ${ARTICLE_COLUMNS_FULL}
@@ -63,6 +66,7 @@ export const onRequestGet: Handler = async ({ request, env, params }) => {
         .bind(id),
       db.prepare('SELECT bilan_id, medium, count FROM bilan_counts WHERE bilan_id = ?').bind(id),
       mailRows(db, id),
+      breveRows(db, id),
     ]);
 
     return json({
@@ -71,6 +75,7 @@ export const onRequestGet: Handler = async ({ request, env, params }) => {
         avis: avis.results.map(rowToPublishedArticle),
       },
       mail: mailOf(mail.results, id),
+      breves: breves.results.map(rowToBreve),
     });
   } catch {
     return dbUnavailable();
@@ -81,6 +86,9 @@ export const onRequestGet: Handler = async ({ request, env, params }) => {
  * Replaces a month: its own columns, its ordered selection and its chips — one
  * batch, so the selection and the chips can never end up describing different
  * months' worth of avis. A month saved as a draft loses its booked e-mail.
+ *
+ * Its brèves are neither received nor touched: they have their own route,
+ * `newsletter/breves/:bilanId`.
  *
  * The answer carries what an "Annuler" needs: the publication date found on file
  * and the booking just cancelled, if any.
@@ -142,7 +150,7 @@ export const onRequestPut: Handler = async ({ request, env, params }) => {
 };
 
 /**
- * Removes a month. `bilan_avis` and `bilan_counts` cascade; the avis themselves
+ * Removes a month. `bilan_avis`, `bilan_counts` and `bilan_breves` cascade; the avis themselves
  * do not — they are reviews in their own right and stay in the feed. Only the
  * grouping disappears, which is what deleting a bilan means. A booked e-mail goes
  * with it; the history of what was sent stays.
@@ -156,6 +164,9 @@ export const onRequestDelete: Handler = async ({ request, env, params }) => {
   if (!id || id === NEXT) return notFound();
 
   try {
+    // Read before the cascade takes them.
+    const breves = (await breveRows(db, id).all()).results.map(rowToBreve);
+
     const [removal] = await db.batch([
       db.prepare('DELETE FROM bilans WHERE id = ?').bind(id),
       // As on an avis: `comments.target_id` carries no foreign key, so the
@@ -166,6 +177,14 @@ export const onRequestDelete: Handler = async ({ request, env, params }) => {
     ]);
 
     if (changes(removal?.meta ?? {}) === 0) return notFound();
+
+    try {
+      const bucket = requireBucket(env);
+      for (const { cover } of breves) await forget(db, bucket, cover, '');
+    } catch {
+      /* no bucket configured — see `forget` */
+    }
+
     return noContent();
   } catch {
     return dbUnavailable();
