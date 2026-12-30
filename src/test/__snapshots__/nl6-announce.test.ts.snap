@@ -1,0 +1,113 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`NL-6 the e-mail itself > keeps its own look, whatever the monthly e-mail becomes > bare 1`] = `
+"<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Clap et chapitre — Nouvelle critique : Un &lt;été&gt;</title>
+  </head>
+  <body style="margin:0;padding:0;background:#f6efe3;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f6efe3;">
+      <tr>
+        <td align="center" style="padding:32px 12px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:620px;">
+            <tr>
+              <td style="background:#fdf8f0;border-radius:12px;padding:32px 28px;">
+                <p style="font:500 18px/1.2 Newsreader,Georgia,'Times New Roman',serif;color:#3f2e20;margin:0;">
+                  Clap <em style="color:#b0502f;">et</em> chapitre
+                </p>
+                <p style="font:600 13px/1.5 'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;color:#6f5a46;margin:16px 0 0;">
+                  Nouvelle critique · Film
+                </p>
+                
+                <h1 style="font:500 30px/1.15 Newsreader,Georgia,'Times New Roman',serif;letter-spacing:-.01em;color:#3f2e20;margin:16px 0 0;">
+                  Un &lt;été&gt;
+                </h1>
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:28px;">
+                  <tr>
+                    <td align="center">
+                      <a href="https://site.test/article/un-ete?section=critique"
+                         style="display:inline-block;background:#d8a24a;color:#3f2e20;
+                                font:600 15px/1 'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;text-decoration:none;
+                                padding:15px 22px;border-radius:999px;">
+                        Lire l’article
+                      </a>
+                    </td>
+                  </tr>
+                </table>
+                <p style="font:400 13px/1.5 'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;color:#6f5a46;text-align:center;
+                          margin:28px 0 0;padding-top:20px;border-top:1px solid #e3d7c3;">
+                  Vous recevez ce courrier, car vous êtes abonné·e à Clap et chapitre.<br />
+                  <a href="https://site.test/desinscription?token=t" style="color:#6f5a46;">Se désabonner</a>
+                  ·
+                  <a href="https://site.test/article/un-ete?section=critique" style="color:#6f5a46;">Voir sur le site</a>
+                </p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>"
+`;
+
+exports[`NL-6 the e-mail itself > keeps its own look, whatever the monthly e-mail becomes > with a cover 1`] = `
+"<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Clap et chapitre — Nouvelle critique : Un &lt;été&gt;</title>
+  </head>
+  <body style="margin:0;padding:0;background:#f6efe3;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f6efe3;">
+      <tr>
+        <td align="center" style="padding:32px 12px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:620px;">
+            <tr>
+              <td style="background:#fdf8f0;border-radius:12px;padding:32px 28px;">
+                <p style="font:500 18px/1.2 Newsreader,Georgia,'Times New Roman',serif;color:#3f2e20;margin:0;">
+                  Clap <em style="color:#b0502f;">et</em> chapitre
+                </p>
+                <p style="font:600 13px/1.5 'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;color:#6f5a46;margin:16px 0 0;">
+                  Nouvelle critique · Film
+                </p>
+                <img src="https://site.test/api/media/cover-abc.jpg" width="160" height="240" alt=""
+                            style="display:block;margin:16px 0 0;border-radius:8px;object-fit:cover;" />
+                <h1 style="font:500 30px/1.15 Newsreader,Georgia,'Times New Roman',serif;letter-spacing:-.01em;color:#3f2e20;margin:16px 0 0;">
+                  Un &lt;été&gt;
+                </h1>
+                <p style="font:italic 400 18px/1.4 Newsreader,Georgia,'Times New Roman',serif;color:#6f5a46;margin:16px 0 0;">
+                  Accroche &amp; co
+                </p>
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:28px;">
+                  <tr>
+                    <td align="center">
+                      <a href="https://site.test/article/un-ete?section=critique"
+                         style="display:inline-block;background:#d8a24a;color:#3f2e20;
+                                font:600 15px/1 'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;text-decoration:none;
+                                padding:15px 22px;border-radius:999px;">
+                        Lire l’article
+                      </a>
+                    </td>
+                  </tr>
+                </table>
+                <p style="font:400 13px/1.5 'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;color:#6f5a46;text-align:center;
+                          margin:28px 0 0;padding-top:20px;border-top:1px solid #e3d7c3;">
+                  Vous recevez ce courrier, car vous êtes abonné·e à Clap et chapitre.<br />
+                  <a href="https://site.test/desinscription?token=t" style="color:#6f5a46;">Se désabonner</a>
+                  ·
+                  <a href="https://site.test/article/un-ete?section=critique" style="color:#6f5a46;">Voir sur le site</a>
+                </p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>"
+`;

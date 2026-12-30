@@ -63,6 +63,45 @@ export function editionFor(bilan: Bilan): NewsletterEdition {
   };
 }
 
+/** What a month's e-mail wears: two theme tokens and three files of `public/courrier/`. */
+export interface MonthDesign {
+  /** Names of custom properties, without `var()`. */
+  background: string;
+  edge: string;
+  paysage: string;
+  rabat: string;
+  timbre: string;
+}
+
+/** Whether Easter Sunday falls in March — the Gregorian computus. */
+function easterInMarch(year: number): boolean {
+  const a = year % 19;
+  const b = Math.floor(year / 100);
+  const c = year % 100;
+  const d = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30;
+  const e = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - d - (c % 4)) % 7;
+  const f = Math.floor((a + 11 * d + 22 * e) / 451);
+  return Math.floor((d + e - 7 * f + 114) / 31) === 3;
+}
+
+/**
+ * The design of the month an edition covers, whenever it is sent. The Easter eggs of
+ * `timbre-04` go to March when Easter does, and April then takes the spare stamp.
+ * `functions/_lib/newsletter-email.ts` has the same rule.
+ */
+export function monthDesign(year: number, month: number): MonthDesign {
+  const number = String(month).padStart(2, '0');
+  let stamp = number;
+  if ((month === 3 || month === 4) && easterInMarch(year)) stamp = month === 3 ? '04' : 'livre';
+  return {
+    background: `--month-${number}`,
+    edge: `--month-${number}-edge`,
+    paysage: `paysage-${number}.png`,
+    rabat: `rabat-${number}.png`,
+    timbre: `timbre-${stamp}.png`,
+  };
+}
+
 /** A stored UTC instant ("2026-07-18 07:00:00"), as the clock reads in Paris. */
 export function slotOf(utcInstant: string): ScheduleSlot {
   return parisSlot(new Date(`${utcInstant.replace(' ', 'T')}Z`));

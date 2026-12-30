@@ -17,7 +17,8 @@ import { sendBatch } from '../../../../_lib/email';
 import { conflict, created, dbUnavailable, notFound, postOnly, unprocessable } from '../../../../_lib/http';
 import { readNewsletterSendInput } from '../../../../_lib/inputs';
 import { requireNewsletterSendContext } from '../../../../_lib/newsletter-context';
-import { buildEdition, renderEmailHtml, unsubscribeToken } from '../../../../_lib/newsletter-email';
+import { loadEdition } from '../../../../_lib/newsletter-edition';
+import { renderEmailHtml, unsubscribeToken } from '../../../../_lib/newsletter-email';
 import { now, slug, uniqueIdIn } from '../../../../_lib/write';
 import type { Handler } from '../../../../types';
 
@@ -48,19 +49,8 @@ export const onRequestPost: Handler = async ({ request, env, params }) => {
       .first();
     if (already) return conflict('Cette édition a déjà été envoyée.');
 
-    const avis = await db
-      .prepare(
-        `SELECT a.id, a.medium, a.title, a.hook, a.excerpt, a.cover
-           FROM bilan_avis ba
-           JOIN published_articles a ON a.id = ba.article_id
-          WHERE ba.bilan_id = ?
-          ORDER BY ba.position`,
-      )
-      .bind(bilanId)
-      .all();
-
     const siteOrigin = new URL(request.url).origin;
-    const edition = buildEdition(bilan, avis.results, siteOrigin, subject);
+    const edition = await loadEdition(db, bilan, siteOrigin, subject);
     const bilanUrl = `${siteOrigin}/coups-de-coeur?mois=${bilanId}`;
 
     const subscribers = await db

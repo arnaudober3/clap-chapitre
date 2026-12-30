@@ -19,6 +19,10 @@ export interface ImageFieldProps {
   kind?: 'cover' | 'portrait';
   /** The field's accessible name. */
   label: string;
+  /** A small frame with fewer words, for a cover beside its text. */
+  compact?: boolean;
+  /** Told when a file starts going up, and when it is done. */
+  onBusy?(busy: boolean): void;
   'data-testid'?: string;
 }
 
@@ -31,13 +35,19 @@ export default function ImageField({
   onChange,
   kind = 'cover',
   label,
+  compact = false,
+  onBusy,
   'data-testid': testId = 'image-field',
 }: ImageFieldProps) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [over, setOver] = useState(false);
   const [error, setError] = useState<string>();
-  const shape = kind === 'portrait' ? `${styles.frame} ${styles.portrait}` : styles.frame;
+  const shape = [
+    styles.frame,
+    kind === 'portrait' ? styles.portrait : '',
+    compact ? styles.compact : '',
+  ].join(' ');
 
   async function accept(file: File | undefined) {
     if (!file || busy) return;
@@ -48,6 +58,7 @@ export default function ImageField({
 
     setError(undefined);
     setBusy(true);
+    onBusy?.(true);
     try {
       // Only covers are re-encoded: a portrait is shown larger, and only once.
       const { key } = await uploadImage(kind === 'cover' ? await toCoverWebp(file) : file, kind);
@@ -56,6 +67,7 @@ export default function ImageField({
       setError('L’image n’est pas partie. Réessayez.');
     } finally {
       setBusy(false);
+      onBusy?.(false);
     }
   }
 
@@ -98,14 +110,14 @@ export default function ImageField({
             role="status"
             aria-label="Envoi de l’image"
           />
-          <p className={site.small}>Envoi de l’image…</p>
+          {!compact && <p className={site.small}>Envoi de l’image…</p>}
         </>
       ) : value ? (
         <>
           <div {...drop}>
             <Cover cover={value} className={shape} />
           </div>
-          <div className={styles.actions}>
+          <div className={compact ? `${styles.actions} ${styles.stacked}` : styles.actions}>
             <button type="button" className={admin.link} onClick={pick}>
               Remplacer
             </button>
@@ -129,15 +141,17 @@ export default function ImageField({
             onClick={pick}
             {...drop}
           >
-            <SiteIcon name="image" size={28} />
-            <span className={site.small}>Déposer une image ou parcourir</span>
+            <SiteIcon name="image" size={compact ? 24 : 28} />
+            <span className={site.small}>
+              {compact ? 'Image' : 'Déposer une image ou parcourir'}
+            </span>
           </button>
-          {!error && <p className={site.small}>{RULE}</p>}
+          {!error && !compact && <p className={site.small}>{RULE}</p>}
         </>
       )}
 
       {error && (
-        <p className={site.err} role="alert">
+        <p className={compact ? `${site.err} ${styles.narrow}` : site.err} role="alert">
           {error}
         </p>
       )}

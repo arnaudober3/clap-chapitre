@@ -69,6 +69,10 @@ const ROUTES: ReadonlyArray<RoutePattern<string>> = [
     target: '/functions/api/admin/newsletter/announce-test/[articleId].ts',
   },
   {
+    pattern: '/api/admin/newsletter/breves/:bilanId',
+    target: '/functions/api/admin/newsletter/breves/[bilanId].ts',
+  },
+  {
     pattern: '/api/admin/newsletter/schedule/:bilanId',
     target: '/functions/api/admin/newsletter/schedule/[bilanId].ts',
   },

@@ -14,7 +14,7 @@ import { email, ids, objects, oneOf, optionalText, text, BodyError } from './bod
 import { isMediaKey } from './media';
 import { MEDIA } from './query';
 import { slug, today } from './write';
-import type { AdminSection, Medium, SectionKind } from '../../shared/content';
+import type { AdminSection, Breve, Medium, SectionKind } from '../../shared/content';
 
 const STATUSES = ['draft', 'published'] as const;
 export type Status = (typeof STATUSES)[number];
@@ -178,6 +178,30 @@ export function readBilanInput(body: Record<string, unknown>): BilanInput {
     avis: ids(body, 'avis', { max: 60 }),
     publishedAt: pastDate(body, 'publishedAt'),
   };
+}
+
+/** Twenty paragraphs, accents included. */
+export const BREVES_MAX_BYTES = 128 * 1024;
+
+/** A brève that is already stored comes back with its id. */
+export type BreveInput = Omit<Breve, 'id'> & { id?: string };
+
+/**
+ * A month's brèves, in order. The list itself is required: a body that forgot it
+ * would otherwise read as "remove them all".
+ */
+export function readBrevesInput(body: Record<string, unknown>): BreveInput[] {
+  if (!Array.isArray(body.breves)) throw new BodyError('breves');
+  const breves = objects(body, 'breves', { max: 20 }).map((entry) => ({
+    id: optionalText(entry, 'id', { max: 40 }),
+    medium: oneOf(entry, 'medium', MEDIA),
+    title: text(entry, 'title', { max: 200 }),
+    body: text(entry, 'body', { max: 2000 }),
+    cover: coverKey(entry),
+  }));
+  const known = breves.flatMap((breve) => breve.id ?? []);
+  if (new Set(known).size !== known.length) throw new BodyError('breves');
+  return breves;
 }
 
 export interface AproposInput {

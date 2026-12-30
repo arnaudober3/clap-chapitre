@@ -16,6 +16,7 @@ import type {
   Article,
   Bilan,
   BilanMail,
+  Breve,
   PublishedArticle,
   SectionStates,
   WireArticle,
@@ -153,15 +154,19 @@ export function useAdminBilans(): Mapped<AdminBilanList> {
   }));
 }
 
-/** One month in full, for the editor and the e-mail. */
+/** One month in full, for the editor and the e-mail — which alone shows its brèves. */
 export function useAdminBilan(
   id: string | undefined,
-): Mapped<{ bilan: Bilan; mail: BilanMail | null }> {
-  const result = useApi<{ bilan: WireBilan; mail: BilanMail | null }>(
+): Mapped<{ bilan: Bilan; mail: BilanMail | null; breves: Breve[] }> {
+  const result = useApi<{ bilan: WireBilan; mail: BilanMail | null; breves: Breve[] }>(
     id ? `/api/admin/bilans/${encodeURIComponent(id)}` : null,
     ADMIN,
   );
-  return useMapped(result, (payload) => ({ bilan: toBilan(payload.bilan), mail: payload.mail }));
+  return useMapped(result, (payload) => ({
+    bilan: toBilan(payload.bilan),
+    mail: payload.mail,
+    breves: payload.breves,
+  }));
 }
 
 /** The month a new bilan would cover: last month. Absent once it has its bilan. */

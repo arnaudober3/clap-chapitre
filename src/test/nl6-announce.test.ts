@@ -254,6 +254,14 @@ describe('NL-6 the e-mail itself', () => {
     );
   });
 
+  it('keeps its own look, whatever the monthly e-mail becomes', () => {
+    const unsubscribe = `${SITE}/desinscription?token=t`;
+    const render = (over = {}) =>
+      renderAnnouncementHtml(buildAnnouncement({ ...source, kind: 'critique', ...over }, SITE), unsubscribe);
+    expect(render()).toMatchSnapshot('with a cover');
+    expect(render({ cover: '', hook: '' })).toMatchSnapshot('bare');
+  });
+
   it('takes the Accroche of the section asked for, and leaves its text on the site', async () => {
     db.exec(SECTIONS);
     const mail = await loadAnnouncement(db, 'un-dernier-ete', 'opinion', SITE, { publishedOnly: true });
