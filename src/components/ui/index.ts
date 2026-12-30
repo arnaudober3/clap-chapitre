@@ -16,7 +16,7 @@ export { default as ArticleLink, linkedArticle } from './ArticleLink';
 export { default as SiteIcon } from './SiteIcon';
 export { default as ThemeButton } from './ThemeButton';
 export { default as Segments } from './Segments';
-export { default as Menu } from './Menu';
+export { default as Menu, MoreMenu } from './Menu';
 export { default as Dialog } from './Dialog';
 export { default as ArticlePicker, SearchField } from './ArticlePicker';
 export { default as EditorBar } from './EditorBar';

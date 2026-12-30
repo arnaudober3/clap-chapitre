@@ -60,8 +60,14 @@ export default function Menu<T extends string>({
   );
 }
 
-/** The rarer actions of an editor, behind three dots. Any click inside closes it. */
-export function MoreMenu({ children }: { children: ReactNode }) {
+/** The rarer actions of an editor or a row, behind three dots. Any click inside closes it. */
+export function MoreMenu({
+  label = 'Autres actions',
+  children,
+}: {
+  label?: string;
+  children: ReactNode;
+}) {
   const { open, setOpen, rootRef, triggerRef } = usePopover();
   return (
     <div className={styles.menu} ref={rootRef}>
@@ -69,7 +75,7 @@ export function MoreMenu({ children }: { children: ReactNode }) {
         type="button"
         ref={triggerRef}
         className={site.icon}
-        aria-label="Autres actions"
+        aria-label={label}
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >

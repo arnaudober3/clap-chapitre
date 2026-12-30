@@ -31,6 +31,8 @@ export interface SendPanelProps {
   onSubject(subject: string): void;
   stats: NewsletterStats;
   booked?: NewsletterSchedule;
+  /** A brève is open: the e-mail waits until it is saved. */
+  writing: boolean;
   /** Something left, was booked or was cancelled: the page's figures are stale. */
   onChanged(): void;
 }
@@ -46,6 +48,7 @@ export default function SendPanel({
   onSubject,
   stats,
   booked,
+  writing,
   onChanged,
 }: SendPanelProps) {
   const { toast, ask } = useAdminShell();
@@ -58,7 +61,8 @@ export default function SendPanel({
 
   const departure = booked && slotOf(booked.scheduledAt);
   const readers = subscribersLabel(stats.total);
-  const ready = subject.trim() !== '';
+  const titled = subject.trim() !== '';
+  const ready = titled && !writing;
 
   function askSend() {
     ask({
@@ -188,7 +192,7 @@ export default function SendPanel({
             Départ <b className={admin.ink}>{slotLabel(departure)}</b>
           </p>
           {/* The subject leaves with the booking: a new one has to be booked again. */}
-          {subject.trim() !== booked.subject && ready && (
+          {subject.trim() !== booked.subject && titled && (
             <button
               type="button"
               className={`${site.btn} ${admin.wide}`}
@@ -223,7 +227,7 @@ export default function SendPanel({
         <>
           <button
             type="button"
-            className={`${site.btn} ${admin.wide}`}
+            className={`${site.btn} ${writing ? site.btnLine : ''} ${admin.wide}`}
             disabled={send.pending || !ready}
             onClick={askSend}
           >
@@ -245,14 +249,18 @@ export default function SendPanel({
         </>
       )}
 
-      <button
-        type="button"
-        className={`${admin.link} ${admin.centred}`}
-        disabled={test.pending || !ready}
-        onClick={() => void sendTest()}
-      >
-        {test.pending ? 'Envoi du test…' : 'M’envoyer un test'}
-      </button>
+      {writing ? (
+        <p className={`${site.small} ${styles.first}`}>Enregistrez d’abord la brève.</p>
+      ) : (
+        <button
+          type="button"
+          className={`${admin.link} ${admin.centred}`}
+          disabled={test.pending || !ready}
+          onClick={() => void sendTest()}
+        >
+          {test.pending ? 'Envoi du test…' : 'M’envoyer un test'}
+        </button>
+      )}
       {test.error && !test.pending && (
         <p className={site.err} role="alert">
           Le test n’est pas parti. Réessayez.

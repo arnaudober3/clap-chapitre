@@ -3,24 +3,44 @@
   gap: 0 56px;
 }
 
+/* ---- The e-mail. `--month` and `--edge-of-sheet` come from its `Stage`, which also
+   brings the day's colours back: nothing here follows the theme. ---- */
 .stage {
-  display: flex;
-  justify-content: center;
   padding: 40px;
   border-radius: 16px;
-  background: var(--surface);
+  background: var(--month, var(--surface));
+  color: var(--body);
+  color-scheme: light;
 }
 
 .mail {
+  max-width: 620px;
+  margin: 0 auto;
+  overflow-wrap: anywhere;
+}
+
+.sheet {
+  border-bottom: 3px solid var(--edge-of-sheet, var(--line));
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+.sheet + .sheet {
+  margin-top: 20px;
+}
+
+.picture {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px 12px 0 0;
+}
+
+.letter {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  width: 100%;
-  max-width: 620px;
-  padding: 36px 44px;
-  border-radius: 12px;
-  background: var(--bg);
-  overflow-wrap: anywhere;
+  padding: 16px 28px 32px;
 }
 
 .brand {
@@ -36,24 +56,28 @@
   font-size: 18px;
 }
 
-.pick {
+.picks {
+  margin-top: 4px;
+}
+
+.work {
   display: grid;
   grid-template-columns: 72px minmax(0, 1fr);
   gap: 18px;
   align-items: center;
-  padding-top: 20px;
+  padding: 20px 0;
   border-top: 1px solid var(--line);
 }
 
-.pick.bare {
+.work.bare {
   grid-template-columns: minmax(0, 1fr);
 }
 
-.pick [data-poster] {
+.work [data-poster] {
   border-radius: 4px;
 }
 
-.pickTitle.pickTitle {
+.workTitle.workTitle {
   font-size: 22px;
 }
 
@@ -68,9 +92,132 @@
 }
 
 .why {
-  margin-top: 8px;
-  padding-top: 20px;
-  border-top: 1px solid var(--line);
+  margin-top: 24px;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* ---- "En bref" ---- */
+.bref {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 28px 12px;
+}
+
+.bref p {
+  margin-top: 6px;
+  color: var(--soft);
+  line-height: 1.5;
+}
+
+.brefTitle {
+  font: 500 38px/1.1 var(--font-serif);
+  letter-spacing: -0.015em;
+}
+
+.stamp {
+  flex: none;
+  margin: -38px 10px 0 0;
+}
+
+.breves {
+  padding: 0 28px 24px;
+}
+
+.breves ul {
+  list-style: none;
+}
+
+.breve.breve {
+  align-items: start;
+}
+
+.breve:last-child {
+  padding-bottom: 0;
+}
+
+.breve .workTitle {
+  margin-bottom: 4px;
+}
+
+.breveHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.controls {
+  display: flex;
+  flex: none;
+  margin: -6px -8px -8px 0;
+}
+
+.words {
+  white-space: pre-line;
+}
+
+.add {
+  margin-top: 36px;
+}
+
+/* Not part of the e-mail: where the first brève starts. */
+.none {
+  margin-top: 20px;
+  padding: 26px 26px 14px;
+  border: 1.5px dashed var(--edge);
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+.none p {
+  margin: 6px 0 8px;
+}
+
+/* ---- A brève being written ---- */
+.cardItem {
+  margin: 0 -12px 20px;
+}
+
+.card {
+  display: grid;
+  grid-template: auto auto 1fr / 72px minmax(0, 1fr);
+  gap: 14px 18px;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--bg);
+  box-shadow: 0 12px 32px -12px rgba(36, 26, 18, 0.35);
+}
+
+.card .cardCover {
+  grid-row: 1 / span 3;
+}
+
+.card .cardFacts {
+  display: grid;
+  grid-template-columns: 176px minmax(0, 1fr);
+  gap: 14px 12px;
+}
+
+.card .cardFacts > *,
+.card .cardText {
+  margin: 0;
+}
+
+.cardActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 20px;
+}
+
+.cardActions p {
+  flex: 1 0 100%;
+}
+
+/* ---- The send panel ---- */
+.first {
   text-align: center;
 }
 
@@ -80,12 +227,17 @@
   gap: 12px;
 }
 
-.when button[aria-expanded] {
-  width: 100%;
+.when button[aria-expanded],
+.choice button[aria-expanded] {
   min-height: 48px;
   padding: 0 14px;
   border-radius: 10px;
   font-weight: 400;
+}
+
+.when button[aria-expanded],
+.card .choice button[aria-expanded] {
+  width: 100%;
 }
 
 /* The panels: two weeks, or sixteen hours, in a box that scrolls. */
@@ -106,7 +258,42 @@
     padding: 12px;
   }
 
-  .mail {
-    padding: 24px 18px;
+  .letter {
+    padding: 14px 20px 24px;
+  }
+
+  .bref {
+    padding: 4px 20px 12px;
+  }
+
+  .stamp {
+    margin: -20px -14px 0 0;
+  }
+
+  .breves {
+    padding: 0 20px 20px;
+  }
+
+  .card {
+    grid-template-rows: none;
+    gap: 14px;
+    padding: 16px 12px;
+  }
+
+  .card .cardCover {
+    grid-row: auto;
+  }
+
+  .card .cardFacts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .card .cardText,
+  .cardActions {
+    grid-column: 1 / -1;
+  }
+
+  .cardText textarea {
+    min-height: 190px;
   }
 }

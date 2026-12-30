@@ -104,6 +104,18 @@ INSERT INTO bilan_counts (bilan_id, medium, count) VALUES
   ('2026-07', 'film', 1),
   ('2026-07', 'livre', 1);
 
+-- Les brèves : écrites pour le courrier du mois, et visibles nulle part ailleurs.
+INSERT INTO bilan_breves (id, bilan_id, medium, title, body, cover, position) VALUES
+  ('2026-07-1', '2026-07', 'serie', 'Les Heures creuses',
+   'Six épisodes de vingt minutes, une station-service, la nuit. On croit qu''il ne se passe rien, puis on pense aux personnages pendant une semaine.',
+   '', 1),
+  ('2026-07-2', '2026-07', 'livre', 'Petit traité des siestes',
+   'Quatre-vingts pages à glisser dans un sac de plage. Drôle, un peu savant, et parfait pour s''endormir au chapitre trois.',
+   '', 2),
+  ('2026-07-3', '2026-07', 'doc', 'Ce que garde la mer',
+   'Des plongeurs remontent des objets perdus et cherchent à qui les rendre. Le dernier quart d''heure m''a eue.',
+   '', 3);
+
 -- ---------------------------------------------------------------------------
 -- Deux fils de commentaires
 -- ---------------------------------------------------------------------------
