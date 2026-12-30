@@ -45,7 +45,7 @@ describe('AN-4 the preview', () => {
     expect(mail.getAllByTestId('mail-highlight')).toHaveLength(2);
 
     await user.type(subject, ' !');
-    expect(mail.getByRole('heading')).toHaveTextContent('Les longues soirées !');
+    expect(mail.getByRole('heading', { name: 'Les longues soirées !' })).toBeInTheDocument();
   });
 
   it('switches month, and can be opened on one', async () => {

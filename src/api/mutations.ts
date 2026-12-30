@@ -12,7 +12,7 @@
  */
 import { apiSend, apiUpload } from './client';
 import { notifyContentChanged, notifyCommentsChanged } from './adminEvents';
-import type { AdminSection, Medium, SectionKind } from '../../shared/content';
+import type { AdminSection, Breve, Medium, SectionKind } from '../../shared/content';
 
 const ADMIN = { admin: true } as const;
 
@@ -174,6 +174,18 @@ export function uploadImage(
   kind: 'cover' | 'portrait' = 'cover',
 ): Promise<{ key: string }> {
   return apiUpload<{ key: string }>(`/api/admin/uploads?kind=${kind}`, file, ADMIN);
+}
+
+/**
+ * The bytes behind a key. Keys are made from the content, so uploading them again
+ * gives the same key back: what an "Annuler" needs once the image has been swept.
+ * Undefined when there is no such image; throws when it could not be read.
+ */
+export async function fetchImage(key: string): Promise<Blob | undefined> {
+  const response = await fetch(mediaUrl(key));
+  if (response.status === 404) return undefined;
+  if (!response.ok) throw new Error('Image introuvable.');
+  return response.blob();
 }
 
 /** The URL a stored key renders at. '' stays '' so a caller can test for it. */
@@ -369,6 +381,19 @@ export function sendAnnouncementTest(
     `/api/admin/newsletter/announce-test/${encodeURIComponent(articleId)}`,
     'POST',
     { section, email },
+    ADMIN,
+  );
+}
+
+/** Replaces a month's brèves, and answers them as stored: a new one has no id yet. */
+export function saveBreves(
+  bilanId: string,
+  breves: Array<Omit<Breve, 'id'> & { id?: string }>,
+): Promise<{ breves: Breve[] }> {
+  return apiSend(
+    `/api/admin/newsletter/breves/${encodeURIComponent(bilanId)}`,
+    'PUT',
+    { breves },
     ADMIN,
   );
 }

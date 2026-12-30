@@ -1,8 +1,12 @@
 /*
  * Salon design tokens — the ONE place palette hexes live. Every component reads
  * them via var(--…). The public site and the back-office share all of them.
+ *
+ * `data-theme="light"` on an element gives it, and what it holds, the day's colours
+ * in both themes: the preview of an e-mail, which is always light.
  */
-:root {
+:root,
+[data-theme='light'] {
   /* Surfaces & text */
   --bg: #fdf8f0;            /* page background (cream) */
   --surface: #f6efe3;       /* panels, segments, the e-mail's stage */
@@ -25,6 +29,33 @@
   --on-gold: #3f2e20;       /* text on the main button */
   --mark: #b0502f;          /* the monogram */
   --on-mark: #fdf8f0;
+
+  /* The monthly e-mail: each month's background, and its sheets' bottom edge.
+     `functions/_lib/newsletter-email.ts` holds the same values. */
+  --month-01: #e4eaec;
+  --month-01-edge: #d4d5d4;
+  --month-02: #ebe6ec;
+  --month-02-edge: #dad2d4;
+  --month-03: #e6ece8;
+  --month-03-edge: #d6d7d0;
+  --month-04: #ebeede;
+  --month-04-edge: #dad9c7;
+  --month-05: #e4edda;
+  --month-05-edge: #d4d8c4;
+  --month-06: #edf0d3;
+  --month-06-edge: #dcdabe;
+  --month-07: #f7eed4;
+  --month-07-edge: #e5d9bf;
+  --month-08: #f7e7cf;
+  --month-08-edge: #e5d3ba;
+  --month-09: #f3e6c9;
+  --month-09-edge: #e1d2b5;
+  --month-10: #f4dfcd;
+  --month-10-edge: #e2ccb9;
+  --month-11: #ebe1d8;
+  --month-11-edge: #dacdc2;
+  --month-12: #e2e7e4;
+  --month-12-edge: #d3d3cd;
 
   /* Fonts */
   --font-serif: 'Newsreader', Georgia, 'Times New Roman', serif;

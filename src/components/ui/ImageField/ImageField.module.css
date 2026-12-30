@@ -7,6 +7,11 @@
   aspect-ratio: 4 / 5;
 }
 
+/* Two classes deep: it wins over `.drop`, declared below. */
+.frame.compact {
+  width: 72px;
+}
+
 .drop {
   display: flex;
   flex-direction: column;
@@ -23,6 +28,11 @@
   transition: border-color 0.15s, color 0.15s;
 }
 
+.drop.compact {
+  gap: 6px;
+  padding: 6px;
+}
+
 .drop.portrait {
   aspect-ratio: 4 / 5;
 }
@@ -36,6 +46,22 @@
 .actions {
   display: flex;
   gap: 20px;
+}
+
+.stacked {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  font-size: 13px;
+}
+
+.stacked button {
+  min-width: 44px;
+}
+
+.narrow {
+  width: 72px;
+  font-size: 13px;
 }
 
 /* Out of sight, not out of reach: the buttons above click it. */

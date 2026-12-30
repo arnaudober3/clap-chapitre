@@ -101,7 +101,27 @@ on that tab (`?section=`). **The avis proof copy is local and Preview only**:
 it — production leaves the variable unset. The bilan's `test/:bilanId` is not
 affected. The subject typed is also
 the e-mail's heading. Unpublishing or deleting a month cancels its booked e-mail
-(`_lib/bilan-mail.ts`). Scheduled sends fire unattended: `functions/api/admin/newsletter/dispatch.ts`
+(`_lib/bilan-mail.ts`).
+
+**The brèves exist only in that e-mail.** Short pieces (medium, title, a paragraph,
+an optional cover) in `bilan_breves`, read by the admin month and by the mail
+(`functions/_lib/breves.ts`) and by **no public route**. They are written in one
+place, inside the preview of `/admin/courrier-du-mois` (`Breves.tsx`), not in the
+coups de cœur form, and are read-only once the month's e-mail has left. Each write
+replaces the whole list, so the client sends them one at a time. A removed cover is
+swept from R2 at once; the toast's "Annuler" sends the same bytes back first, which
+gives the same key.
+
+**Each month has its design**: `monthDesign(year, month)`, in `src/newsletter.ts`
+(names of the `--month-NN` tokens) and in `newsletter-email.ts` (their hexes — an
+e-mail has no custom properties). Change both. The Easter stamp,
+`timbre-04`, is April's; when Easter Sunday falls in March, March takes it and April
+gets a spare. The pictures are in `public/courrier/`, and e-mails already delivered point at them:
+**a file there is never renamed, overwritten or deleted** — a changed picture gets a
+new name. The preview is an e-mail, always light: its `Stage` carries
+`data-theme="light"`. Announcements keep their own shell, without any of this.
+
+Scheduled sends fire unattended: `functions/api/admin/newsletter/dispatch.ts`
 is polled by a small, **separate** Cloudflare Worker with a Cron Trigger —
 `cron-newsletter/`, its own `wrangler.toml`, deployed on its own — since Pages
 Functions carry no cron support. `src/mock/` no longer exists.
@@ -177,7 +197,7 @@ PUT    /api/admin/articles/:id                                  replaces it whol
 DELETE /api/admin/articles/:id                                  204
 GET    /api/admin/bilans                                        every month + the one that can be started
 POST   /api/admin/bilans                                        creates → 201 | 409
-GET    /api/admin/bilans/:id                                    one month, or 'next', + its e-mail
+GET    /api/admin/bilans/:id                                    one month, or 'next', + its e-mail and brèves
 PUT    /api/admin/bilans/:id                                    month + selection + chips
 DELETE /api/admin/bilans/:id                                    204
 PUT    /api/admin/pages/apropos                                 upserts the page
@@ -190,6 +210,7 @@ GET    /api/admin/dashboard?period=                             what waits, KPIs
 GET    /api/admin/newsletter                                    audience stats, send history, what's scheduled
 POST   /api/admin/newsletter/send/:bilanId                      sends the edition now → 201 | 404 | 409
 POST   /api/admin/newsletter/test/:bilanId                      sends one proof copy → 200 { sent: true }
+PUT    /api/admin/newsletter/breves/:bilanId                    replaces the month's brèves → 200 { breves } | 404 | 409 once sent | 422
 POST   /api/admin/newsletter/schedule/:bilanId                  books a future send → 201 | 422 | 409
 DELETE /api/admin/newsletter/schedule/:bilanId                  cancels a booking → 204
 POST   /api/admin/newsletter/dispatch                           fires due sends; X-Cron-Secret, not the admin JWT
@@ -327,7 +348,8 @@ audience events (`view_hits`, `share_hits`) the dashboard now reads, and
 `migrations/0007_sections.sql` adds `article_sections`, `articles.critique_held` and
 the `published_articles` view, and `migrations/0008_coups-de-coeur.sql` rewords two
 default texts and `migrations/0009_courrier-du-mois.sql` a third, and
-`migrations/0010_annonce-par-section.sql` keys the announcements on the section. Its decisions, worth knowing before changing a query:
+`migrations/0010_annonce-par-section.sql` keys the announcements on the section, and
+`migrations/0011_breves.sql` adds `bilan_breves`. Its decisions, worth knowing before changing a query:
 
 - **One `articles` table** for the feed avis and the bilan ones alike. The
   prototype kept two sets, which is why an avis could be reachable at

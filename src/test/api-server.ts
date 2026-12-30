@@ -41,6 +41,7 @@ import { onRequest as adminNewsletterRoute } from "../../functions/api/admin/new
 import { onRequest as adminNewsletterDispatchRoute } from "../../functions/api/admin/newsletter/dispatch";
 import { onRequest as adminNewsletterSendRoute } from "../../functions/api/admin/newsletter/send/[bilanId]";
 import { onRequest as adminNewsletterTestRoute } from "../../functions/api/admin/newsletter/test/[bilanId]";
+import { onRequest as adminNewsletterBrevesRoute } from "../../functions/api/admin/newsletter/breves/[bilanId]";
 import { onRequest as adminNewsletterScheduleRoute } from "../../functions/api/admin/newsletter/schedule/[bilanId]";
 import { onRequest as adminNewsletterAnnounceRoute } from "../../functions/api/admin/newsletter/announce/[articleId]";
 import { onRequest as adminNewsletterAnnounceTestRoute } from "../../functions/api/admin/newsletter/announce-test/[articleId]";
@@ -178,6 +179,10 @@ const ROUTES: ReadonlyArray<RoutePattern<Handler>> = [
   {
     pattern: "/api/admin/newsletter/test/:bilanId",
     target: adminNewsletterTestRoute,
+  },
+  {
+    pattern: "/api/admin/newsletter/breves/:bilanId",
+    target: adminNewsletterBrevesRoute,
   },
   {
     pattern: "/api/admin/newsletter/schedule/:bilanId",

@@ -244,5 +244,19 @@ export interface Comment {
   reply?: Comment;
 }
 
+/**
+ * A mini-article of the monthly e-mail. It exists there and in the admin, never on
+ * the site.
+ */
+export interface Breve {
+  id: string;
+  medium: Medium;
+  title: string;
+  /** One paragraph, plain text. */
+  body: string;
+  /** An R2 key, or '' for none. */
+  cover: string;
+}
+
 /** Where a month's e-mail stands. Both instants are UTC, as stored. */
 export type BilanMail = { sentAt: string } | { scheduledAt: string; subject: string };
