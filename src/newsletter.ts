@@ -39,7 +39,7 @@ export interface ScheduleSlot {
 export const HIGHLIGHTS_IN_EMAIL = 2;
 
 /** Where "M'envoyer un test" goes. The server has no notion of "the editor's e-mail". */
-export const EDITOR_EMAIL = 'marie-zoe@clapetchapitre.fr';
+export const EDITOR_EMAIL = 'marie-zoe@clapchapitre.com';
 
 /** How far ahead a departure can be booked, today included. */
 const DAYS_AHEAD = 14;
