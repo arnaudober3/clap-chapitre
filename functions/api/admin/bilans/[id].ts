@@ -10,7 +10,7 @@
  *
  * `next` is the odd one: it answers the month a new bilan would cover, which the
  * "nouveau bilan" form needs and which has no row to return — see
- * `_lib/bilan-month.ts`. Null when last month's bilan is already on file.
+ * `_lib/bilan-month.ts`. Null when the current month's bilan is already on file.
  *
  * Behind the admin JWT.
  */

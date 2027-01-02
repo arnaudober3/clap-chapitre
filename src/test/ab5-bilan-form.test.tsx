@@ -12,8 +12,8 @@ const BOOKED = `INSERT INTO newsletter_sends (id,bilan_id,subject,title,status,s
 let db: D1Database;
 
 beforeEach(async () => {
-  // A new month covers the one that has just ended: in September, August.
-  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-09-10T12:00:00Z') });
+  // A new month covers the current one: in August, August.
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-08-10T12:00:00Z') });
   db = await useTestDb(SEED);
 });
 afterEach(() => {
@@ -39,7 +39,7 @@ async function pick(user: ReturnType<typeof openAdmin>['user'], title: string) {
 }
 
 describe('AB-5 starting a month', () => {
-  it('is headed by last month, and cannot go online empty', async () => {
+  it('is headed by the current month, and cannot go online empty', async () => {
     const { user } = openAdmin('/admin/coups-de-coeur/nouveau');
     expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Août 2026');
     expect(screen.getByText('Aucun choix pour l’instant.')).toBeInTheDocument();
@@ -66,8 +66,8 @@ describe('AB-5 starting a month', () => {
     );
   });
 
-  it('goes back to the listing when last month is already on file', async () => {
-    vi.setSystemTime(new Date('2026-08-10T12:00:00Z'));
+  it('goes back to the listing when the current month is already on file', async () => {
+    vi.setSystemTime(new Date('2026-07-20T12:00:00Z'));
     openAdmin('/admin/coups-de-coeur/nouveau');
     expect(await screen.findByTestId('admin-bilans-page')).toBeInTheDocument();
   });

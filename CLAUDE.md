@@ -250,10 +250,11 @@ accepting slightly different things.
   `UNIQUE (bilan_id, position)`, `mesuivre_socials` a UNIQUE `position`: moving a
   row into an occupied slot aborts the statement. `reorder()` deletes then
   re-inserts, inside `batch()` — D1's only transaction.
-- **A new bilan covers last month**, on the Paris calendar (`_lib/bilan-month.ts`):
-  the one written in February is January's, whatever is already on file. Once
+- **A new bilan covers the current month**, on the Paris calendar (`_lib/bilan-month.ts`):
+  the one started in January is January's, whatever is already on file. Once
   that month has its bilan there is nothing to start, and the listing drops its
-  "Préparer …" button until the month is over.
+  "Préparer …" button until the next month begins. A month
+  never started can no longer be: nothing offers an earlier one.
 - Saving a bilan never touches its avis: an article is edited on its own page only.
 - Anything a foreign key would reject is checked first (`hasMissingRelated`,
   `mediaOf`), because a constraint abort is indistinguishable from "the

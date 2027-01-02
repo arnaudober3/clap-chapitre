@@ -184,21 +184,21 @@ describe('DB-4 /api/admin/bilans', () => {
     }
   }
 
-  it('offers last month, whatever is on file', async () => {
-    expect(await nextAt('2026-02-10T12:00:00Z', '')).toEqual({ id: '2026-01', year: 2026, month: 1 });
-    expect(await nextAt('2026-01-10T12:00:00Z', '')).toEqual({ id: '2025-12', year: 2025, month: 12 });
+  it('offers the current month, whatever is on file', async () => {
+    expect(await nextAt('2026-02-10T12:00:00Z', '')).toEqual({ id: '2026-02', year: 2026, month: 2 });
+    expect(await nextAt('2027-01-02T12:00:00Z', '')).toEqual({ id: '2027-01', year: 2027, month: 1 });
     // SEED stops at July: the months since are not made up for, one at a time.
-    expect(await nextAt('2026-10-10T12:00:00Z', SEED)).toMatchObject({ id: '2026-09' });
+    expect(await nextAt('2026-10-10T12:00:00Z', SEED)).toMatchObject({ id: '2026-10' });
   });
 
   it('reads the month on the Paris calendar', async () => {
     // Already the 1st of September there.
-    expect(await nextAt('2026-08-31T22:30:00Z', '')).toMatchObject({ id: '2026-08' });
-    expect(await nextAt('2026-08-31T21:30:00Z', '')).toMatchObject({ id: '2026-07' });
+    expect(await nextAt('2026-08-31T22:30:00Z', '')).toMatchObject({ id: '2026-09' });
+    expect(await nextAt('2026-08-31T21:30:00Z', '')).toMatchObject({ id: '2026-08' });
   });
 
-  it('has nothing to offer once last month has its bilan', async () => {
-    expect(await nextAt('2026-08-10T12:00:00Z', SEED)).toBeNull();
+  it('has nothing to offer once the current month has its bilan', async () => {
+    expect(await nextAt('2026-07-20T12:00:00Z', SEED)).toBeNull();
   });
 });
 
