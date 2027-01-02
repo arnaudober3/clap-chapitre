@@ -52,7 +52,8 @@ describe('AB-3 the months', () => {
     expect(december).toHaveTextContent('Envoyé le3 janvier');
   });
 
-  it('offers last month only while it has not been started', async () => {
+  it('offers the current month only while it has not been started', async () => {
+    vi.setSystemTime(new Date('2026-08-20T12:00:00Z'));
     openAdmin('/admin/coups-de-coeur');
     await screen.findAllByTestId('bilan-row');
     expect(screen.queryByRole('link', { name: /^Préparer/ })).toBeNull();
@@ -62,7 +63,7 @@ describe('AB-3 the months', () => {
     await useTestDb();
     openAdmin('/admin/coups-de-coeur');
     expect(await screen.findByText('Aucun mois publié pour l’instant.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Préparer août 2026' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Préparer septembre 2026' })).toHaveAttribute(
       'href',
       '/admin/coups-de-coeur/nouveau',
     );

@@ -169,7 +169,7 @@ export function useAdminBilan(
   }));
 }
 
-/** The month a new bilan would cover: last month. Absent once it has its bilan. */
+/** The month a new bilan would cover: the current one. Absent once it has its bilan. */
 export function useNextBilanMonth(): Mapped<BilanMonth | undefined> {
   const result = useApi<{ next: BilanMonth | null }>(
     '/api/admin/bilans/next',
